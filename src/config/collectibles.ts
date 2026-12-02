@@ -1,0 +1,72 @@
+// Data-driven collectibles. Add an entry here (plus an icon shape in art/icons.ts or a
+// PNG with the key `col_<id>`) and place it in a scene with addPickup('<id>', x, y).
+
+export type Category = 'bug' | 'rock' | 'trinket' | 'space';
+export type Display = 'jars' | 'shelf' | 'box';
+
+export interface CollectibleDef {
+  id: string;
+  name: string;
+  category: Category;
+  fact: string;
+  rare?: boolean;
+  /** icon recipe for the procedural placeholder art */
+  icon: { shape: string; colors: string[] };
+}
+
+export const COLLECTIBLES: CollectibleDef[] = [
+  // ---- bugs (yard)
+  { id: 'ladybug', name: 'Ladybug', category: 'bug', fact: 'Ladybugs eat the tiny bugs that hurt plants. Gardeners love them!', icon: { shape: 'ladybug', colors: ['#c94f3d'] } },
+  { id: 'monarch', name: 'Monarch Butterfly', category: 'bug', fact: 'Monarch butterflies fly thousands of miles to stay warm in winter.', icon: { shape: 'butterfly', colors: ['#e8973f'] } },
+  { id: 'rolypoly', name: 'Roly-Poly', category: 'bug', fact: 'Roly-polies curl into a ball when they feel shy. They breathe with gills, like a crab!', icon: { shape: 'rolypoly', colors: ['#7d8590'] } },
+  { id: 'grasshopper', name: 'Grasshopper', category: 'bug', fact: 'A grasshopper can jump twenty times the length of its own body.', icon: { shape: 'grasshopper', colors: ['#8fae5b'] } },
+  { id: 'snail', name: 'Garden Snail', category: 'bug', fact: 'A snail carries its house on its back and has thousands of tiny teeth.', icon: { shape: 'snail', colors: ['#c9a36b', '#e2c9a4'] } },
+  { id: 'firefly', name: 'Firefly', category: 'bug', rare: true, fact: 'Fireflies make light in their tummies to say hello to each other. They come out at dusk.', icon: { shape: 'firefly', colors: ['#f4e07a'] } },
+  { id: 'cicada', name: 'Cicada Shell', category: 'bug', rare: true, fact: 'When a cicada grows up it climbs out of its old skin and leaves it on a tree.', icon: { shape: 'cicada', colors: ['#c79a5a'] } },
+  // ---- rocks (yard)
+  { id: 'quartz', name: 'Quartz', category: 'rock', fact: 'Quartz is one of the most common crystals on Earth. It sparkles in the sun.', icon: { shape: 'crystal', colors: ['#efe6f2', '#d9c8e6'] } },
+  { id: 'riverstone', name: 'River Stone', category: 'rock', fact: 'Water tumbled this stone for many, many years until it was smooth.', icon: { shape: 'rock', colors: ['#8b98a3', '#b9c3c9'] } },
+  { id: 'granite', name: 'Granite', category: 'rock', fact: 'Granite is melted rock that cooled very slowly deep underground.', icon: { shape: 'speckle', colors: ['#c9a9a0', '#5a4a48'] } },
+  { id: 'mica', name: 'Mica', category: 'rock', rare: true, fact: 'Mica peels into thin, shiny sheets like the pages of a book.', icon: { shape: 'layers', colors: ['#c8b98a', '#efe3b8'] } },
+  { id: 'geode', name: 'Geode', category: 'rock', rare: true, fact: 'A geode looks plain on the outside but hides sparkly crystals inside.', icon: { shape: 'geode', colors: ['#8a7f78', '#a98fd0'] } },
+  // ---- trinkets (yard)
+  { id: 'marble', name: 'Glass Marble', category: 'trinket', fact: 'Glass is made by melting sand until it glows. This marble was sand once!', icon: { shape: 'marble', colors: ['#6fb3c9', '#f2b78f'] } },
+  { id: 'dino', name: 'Toy Triceratops', category: 'trinket', fact: 'Triceratops means "three-horned face". It ate plants, not people.', icon: { shape: 'dino', colors: ['#8fae7a'] } },
+  { id: 'oldkey', name: 'Old Key', category: 'trinket', rare: true, fact: 'Nobody knows what this old key opens. Maybe a treasure chest?', icon: { shape: 'key', colors: ['#b98f4a'] } },
+  { id: 'bottlecap', name: 'Bottle Cap', category: 'trinket', fact: 'Count the bumps around the edge. Most bottle caps have exactly twenty-one.', icon: { shape: 'cap', colors: ['#c9785a', '#f4ead6'] } },
+  { id: 'acorn', name: 'Acorn', category: 'trinket', rare: true, fact: 'One little acorn can grow into a giant oak tree that lives for hundreds of years.', icon: { shape: 'acorn', colors: ['#b98a5e', '#7a5a3c'] } },
+  // ---- space world
+  { id: 'moonrock', name: 'Moon Rock', category: 'space', fact: 'The real Moon is covered in gray dust and rocks. Astronauts brought some home.', icon: { shape: 'rock', colors: ['#b9b3c9', '#dcd6e8'] } },
+  { id: 'starshard', name: 'Star Shard', category: 'space', fact: 'Stars look tiny, but they are giant balls of glowing gas, just like our Sun.', icon: { shape: 'star', colors: ['#f6d77a'] } },
+  { id: 'spacecrystal', name: 'Space Crystal', category: 'space', rare: true, fact: 'Tiny green crystals have been found inside real rocks that fell from space.', icon: { shape: 'crystal', colors: ['#a8e0c0', '#6fc0a0'] } },
+  { id: 'cometice', name: 'Comet Ice', category: 'space', rare: true, fact: 'Comets are giant snowballs of ice and dust. They grow long tails near the Sun.', icon: { shape: 'ice', colors: ['#bfe3ee', '#e8f6fa'] } },
+  { id: 'glowpebble', name: 'Glow Pebble', category: 'space', rare: true, fact: 'A thank-you gift from a shy friend. Being gentle helps shy friends feel safe.', icon: { shape: 'pebble', colors: ['#9fe0c8'] } },
+  { id: 'meteornugget', name: 'Meteor Nugget', category: 'space', rare: true, fact: 'Shooting stars are tiny space rocks that glow as they zoom through the air.', icon: { shape: 'speckle', colors: ['#7a6a66', '#f2b05a'] } },
+  { id: 'ringcharm', name: 'Ring Charm', category: 'space', rare: true, fact: "Saturn's rings are made of ice and rock. Some pieces are as small as sand.", icon: { shape: 'ring', colors: ['#e8c98a', '#d9a8a0'] } },
+  { id: 'stardust', name: 'Jar of Stardust', category: 'space', rare: true, fact: 'You are made of stardust! The stuff in your body was made inside old stars.', icon: { shape: 'jar', colors: ['#f6d77a'] } },
+  { id: 'starmap', name: 'Star Map', category: 'space', rare: true, fact: 'Long ago, people connected the stars into pictures and told stories about them.', icon: { shape: 'map', colors: ['#3d4a78'] } },
+];
+
+export const COLLECTIBLE_BY_ID: Record<string, CollectibleDef> = Object.fromEntries(COLLECTIBLES.map((c) => [c.id, c]));
+
+export function displayOf(c: CollectibleDef): Display {
+  return c.category === 'bug' ? 'jars' : c.category === 'rock' ? 'shelf' : 'box';
+}
+
+export const DISPLAY_TITLES: Record<Display, string> = { jars: 'Bug Jars', shelf: 'Rock Shelf', box: 'Treasure Box' };
+
+export interface StickerDef {
+  id: string;
+  name: string;
+  how: string;
+  color: string;
+  shape: string;
+}
+export const STICKERS: StickerDef[] = [
+  { id: 'space', name: 'Moon Explorer', how: 'Light the Star Lantern on the moon.', color: '#a99cc5', shape: 'rocket' },
+  { id: 'pancakes', name: 'Pancake Pro', how: 'Flip a stack of pancakes.', color: '#e2b46a', shape: 'pancake' },
+  { id: 'socks', name: 'Sock Sorter', how: 'Match all the socks.', color: '#d98f8f', shape: 'sock' },
+  { id: 'dog', name: 'Best Friend', how: 'Give the dog a pet.', color: '#8fa58a', shape: 'paw' },
+  { id: 'fetch', name: 'Fetch Champ', how: 'Play fetch three times.', color: '#7fa3b8', shape: 'ball' },
+  { id: 'rainbow', name: 'Rainbow Maker', how: 'Make a rainbow in the yard.', color: '#f2b78f', shape: 'rainbow' },
+];

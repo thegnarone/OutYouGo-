@@ -1,0 +1,418 @@
+// The dog: a 70 lb black Staffordshire terrier. He is never player-controlled. He waits
+// to be invited, follows the kids, minds the toddler, digs up finds, fetches, shakes off
+// puddles, does idle gags and gets the zoomies.
+import Phaser from 'phaser';
+import { Audio } from '../core/Audio';
+import type { PlayScene, DigSpot } from '../scenes/PlayScene';
+import type { Kid } from './Kid';
+import { bubble } from '../ui/widgets';
+import { DOG_ORIGIN_Y } from '../art/characters';
+
+type State = 'wait' | 'follow' | 'gag' | 'zoom' | 'dig' | 'fetch' | 'return' | 'boost';
+
+export class Dog extends Phaser.Physics.Arcade.Sprite {
+  mode: State = 'follow';
+  tex: string;
+  facing = 1;
+  wet = false;
+  inPuddle = false;
+  /** flopped over asking for belly rubs */
+  belly = false;
+  private until = 0;
+  private nextGag = 0;
+  private nextZoom = 0;
+  private nextDigCheck = 0;
+  private zoomLegs = 0;
+  private zoomDir = 1;
+  private zoomL = 0;
+  private zoomR = 0;
+  private spot?: DigSpot;
+  private digging = false;
+  private ball?: Phaser.GameObjects.Image;
+  private hasBall = false;
+  private boostKid?: Kid;
+  private snack?: Phaser.GameObjects.Image;
+  private lastLeaf = 0;
+  fetchCount = 0;
+
+  constructor(private ps: PlayScene, x: number, y: number, costume: string, waiting: boolean) {
+    super(ps, x, y, costume ? `dog_${costume}` : 'dog', 0);
+    this.tex = costume ? `dog_${costume}` : 'dog';
+    ps.add.existing(this);
+    ps.physics.add.existing(this);
+    this.setOrigin(80 / 176, DOG_ORIGIN_Y);
+    const b = this.body as Phaser.Physics.Arcade.Body;
+    b.setSize(64, 46);
+    b.setOffset(48, 70);
+    this.setDepth(20);
+    this.setCollideWorldBounds(true);
+    this.mode = waiting ? 'wait' : 'follow';
+    const now = ps.time.now;
+    this.nextGag = now + Phaser.Math.Between(7000, 12000);
+    this.nextZoom = now + Phaser.Math.Between(28000, 45000);
+    this.nextDigCheck = now + 4000;
+    this.play(`${this.tex}_${waiting ? 'sit' : 'idle'}`);
+  }
+
+  get pettable() {
+    return this.mode === 'wait' || this.mode === 'follow' || (this.mode === 'gag' && this.belly);
+  }
+  get withKids() {
+    return this.mode !== 'wait';
+  }
+  private get onFloor() {
+    const b = this.body as Phaser.Physics.Arcade.Body;
+    return b.blocked.down || b.touching.down;
+  }
+  private anim(name: string) {
+    this.play(`${this.tex}_${name}`, true);
+  }
+  private face(dir: number) {
+    if (!dir) return;
+    this.facing = dir > 0 ? 1 : -1;
+    this.setFlipX(this.facing < 0);
+  }
+
+  // ---------------------------------------------------------- invitations
+  call() {
+    if (this.mode === 'wait') this.join();
+    else if (this.mode === 'gag' && !this.belly) this.endGag();
+  }
+  private join() {
+    this.mode = 'follow';
+    this.ps.game.registry.set('dogWith', true);
+    Audio.sfx('bark');
+    this.anim('bark');
+    this.ps.fx.heart.emitParticleAt(this.x, this.y - 80, 2);
+    this.nextGag = this.ps.time.now + 9000;
+  }
+  pet(_kid: Kid) {
+    const s = this.ps;
+    s.fx.heart.emitParticleAt(this.x, this.y - 70, 3);
+    s.awardSticker('dog');
+    if (this.mode === 'wait') {
+      this.join();
+      return;
+    }
+    if (this.belly) {
+      Audio.sfx('giggle');
+      this.until = Math.max(this.until, s.time.now + 1800);
+    } else if (this.mode === 'follow') {
+      this.anim('sit');
+      this.mode = 'gag';
+      this.until = s.time.now + 1200;
+    }
+  }
+
+  // ---------------------------------------------------------- helpers for scenes
+  canBoost(kid: Kid) {
+    return this.mode === 'follow' && Math.abs(this.x - kid.x) < 420 && Math.abs(this.y - kid.y) < 120;
+  }
+  boost(kid: Kid) {
+    this.mode = 'boost';
+    this.boostKid = kid;
+    this.until = this.ps.time.now + 3000;
+  }
+  fetch(ball: Phaser.GameObjects.Image) {
+    if (this.mode !== 'follow' && this.mode !== 'gag') return false;
+    this.endGag();
+    this.ball = ball;
+    this.hasBall = false;
+    this.mode = 'fetch';
+    return true;
+  }
+  /** called by the scene while he is standing in a puddle or sprinkler */
+  splash() {
+    this.inPuddle = true;
+    this.wet = true;
+  }
+
+  // ---------------------------------------------------------- brain
+  tick(time: number, _delta: number) {
+    const s = this.ps;
+    const b = this.body as Phaser.Physics.Arcade.Body;
+    if (this.snack) this.snack.setPosition(this.x + this.facing * 58, this.y - 52);
+    if (this.hasBall && this.ball) this.ball.setPosition(this.x + this.facing * 60, this.y - 50);
+
+    if (this.mode === 'wait') {
+      b.velocity.x = 0;
+      this.anim('sit');
+      return;
+    }
+    if (s.busy && this.mode !== 'zoom') {
+      b.velocity.x *= 0.8;
+      if (this.mode === 'follow') this.anim('idle');
+      return;
+    }
+
+    switch (this.mode) {
+      case 'follow':
+        this.follow(time);
+        break;
+      case 'gag':
+        b.velocity.x *= 0.8;
+        if (time > this.until) this.endGag();
+        break;
+      case 'zoom':
+        this.zoom(time);
+        break;
+      case 'dig':
+        this.dig(time);
+        break;
+      case 'fetch':
+        if (this.ball && this.ball.getData('landed')) {
+          if (this.moveTo(this.ball.x, 480, 26)) {
+            this.hasBall = true;
+            this.mode = 'return';
+          }
+        } else if (this.ball) this.moveTo(this.ball.x, 480, 60);
+        break;
+      case 'return':
+        if (this.moveTo(s.kid1.x, 420, 80)) {
+          this.hasBall = false;
+          this.fetchCount++;
+          this.mode = 'follow';
+          const ball = this.ball!;
+          this.ball = undefined;
+          ball.setPosition(this.x + this.facing * 50, s.groundY - 18);
+          ball.setData('landed', false);
+          ball.setData('free', true);
+          s.fx.heart.emitParticleAt(this.x, this.y - 80, 2);
+          this.anim('bark');
+          Audio.sfx('bark');
+          s.events.emit('fetched', this.fetchCount);
+        }
+        break;
+      case 'boost': {
+        const kid = this.boostKid!;
+        if (time > this.until) {
+          this.mode = 'follow';
+        } else if (this.moveTo(kid.x, 380, 34)) {
+          // a leg up from a sturdy friend
+          this.anim('bark');
+          Audio.sfx('bark');
+          if (kid.onFloor) (kid.body as Phaser.Physics.Arcade.Body).velocity.y = kid.jumpV * 1.75;
+          s.fx.dust.emitParticleAt(kid.x, kid.y, 5);
+          this.mode = 'gag';
+          this.until = time + 700;
+        }
+        break;
+      }
+    }
+
+    // shake off after a puddle
+    if (this.wet && !this.inPuddle && this.mode === 'follow' && this.onFloor) {
+      this.wet = false;
+      this.startGag('shake', time);
+    }
+    this.inPuddle = false;
+  }
+
+  /** run toward x; returns true on arrival */
+  private moveTo(tx: number, speed: number, arrive: number) {
+    const b = this.body as Phaser.Physics.Arcade.Body;
+    const d = tx - this.x;
+    if (Math.abs(d) <= arrive) {
+      b.velocity.x *= 0.6;
+      this.anim('idle');
+      return true;
+    }
+    this.face(d);
+    b.velocity.x += (Math.sign(d) * speed - b.velocity.x) * 0.2;
+    if (this.onFloor && (b.blocked.left || b.blocked.right)) b.velocity.y = -520;
+    this.anim(speed > 300 ? 'run' : 'walk');
+    return false;
+  }
+
+  private follow(time: number) {
+    const s = this.ps;
+    const b = this.body as Phaser.Physics.Arcade.Body;
+    // stay with the toddler when the toddler wanders or lags behind
+    const apart = Math.abs(s.kid1.x - s.kid2.x) > 280;
+    const t = (s.brain.wandering || apart) && !s.kid2.riding ? s.kid2 : s.kid1;
+    const side = t === s.kid2 ? -t.facing : -t.facing;
+    const tx = t.x + side * 110;
+    const d = tx - this.x;
+    const far = Math.abs(t.x - this.x);
+
+    if (far > 1150 || this.y > s.worldH + 200 || Math.abs(t.y - this.y) > 800) {
+      // catch up with a bound from off-screen
+      this.setPosition(Phaser.Math.Clamp(t.x - t.facing * 500, 80, s.worldW - 80), t.y - 30);
+      b.reset(this.x, this.y);
+      s.fx.dust.emitParticleAt(this.x, this.y, 4);
+      return;
+    }
+    if (Math.abs(d) > 46) {
+      this.moveTo(tx, far > 300 ? 470 : far > 170 ? 300 : 200, 30);
+    } else {
+      b.velocity.x *= 0.7;
+      if (Math.abs(b.velocity.x) < 12) {
+        this.face(t.x - this.x);
+        this.anim('idle');
+      }
+    }
+    // hop up toward a kid standing on something
+    if (this.onFloor && t.onFloor && t.y < this.y - 70 && Math.abs(t.x - this.x) < 160 && Math.random() < 0.03) {
+      b.velocity.y = -Math.min(760, Math.sqrt(2 * s.physics.world.gravity.y * (this.y - t.y + 50)));
+    }
+
+    const calm = Math.abs(b.velocity.x) < 12 && this.onFloor && Math.abs(d) <= 60;
+    if (calm && time > this.nextZoom && s.flatCam !== undefined) {
+      this.startZoom(time);
+      return;
+    }
+    if (calm && time > this.nextGag) {
+      this.startGag(Phaser.Utils.Array.GetRandom(['roll', 'sneeze', 'bark', 'belly', 'snack', 'sit']), time);
+      return;
+    }
+    if (time > this.nextDigCheck && this.onFloor) {
+      this.nextDigCheck = time + 2500;
+      const spot = s.digSpots.find((p) => !p.dug && Math.abs(p.x - this.x) < 520 && Math.abs(p.x - s.kid1.x) < 620);
+      if (spot && Math.random() < 0.7) {
+        this.spot = spot;
+        this.digging = false;
+        this.mode = 'dig';
+      }
+    }
+  }
+
+  private startGag(kind: string, time: number) {
+    const s = this.ps;
+    this.mode = 'gag';
+    this.belly = false;
+    (this.body as Phaser.Physics.Arcade.Body).velocity.x = 0;
+    switch (kind) {
+      case 'roll':
+        this.anim('roll');
+        this.until = time + 2400;
+        break;
+      case 'belly':
+        this.anim('roll');
+        this.belly = true;
+        this.until = time + 6000;
+        bubble(s, this.x, this.y - 70, 'Belly rubs?', 2200, this, -70, true);
+        break;
+      case 'sneeze':
+        this.anim('sneeze');
+        Audio.sfx('sneeze');
+        s.fx.dust.emitParticleAt(this.x + this.facing * 60, this.y - 30, 3);
+        this.until = time + 700;
+        break;
+      case 'bark':
+        this.anim('bark');
+        Audio.sfx('bark');
+        bubble(s, this.x, this.y - 80, 'Woof!', 900, this, -80, true);
+        s.time.delayedCall(950, () => {
+          if (!this.active) return;
+          bubble(s, this.x + this.facing * 240, this.y - 150, '...woof', 1100, undefined, 0, true).setAlpha(0.6);
+          s.time.delayedCall(700, () => this.active && bubble(s, this.x, this.y - 80, '?', 900, this, -80, true));
+        });
+        this.until = time + 2800;
+        break;
+      case 'snack':
+        this.snack = s.add.image(this.x, this.y, 'cookie').setDepth(this.depth + 1);
+        this.anim('sit');
+        bubble(s, this.x, this.y - 80, 'Munch munch', 1500, this, -80, true);
+        this.until = time + 2000;
+        break;
+      case 'shake':
+        this.anim('shake');
+        Audio.sfx('splash');
+        s.fx.drop.emitParticleAt(this.x, this.y - 50, 16);
+        s.time.delayedCall(350, () => this.active && s.fx.drop.emitParticleAt(this.x, this.y - 50, 12));
+        this.until = time + 900;
+        break;
+      default:
+        this.anim('sit');
+        this.until = time + 2200;
+    }
+  }
+  private endGag() {
+    if (this.mode !== 'gag') return;
+    this.mode = 'follow';
+    this.belly = false;
+    this.snack?.destroy();
+    this.snack = undefined;
+    this.nextGag = this.ps.time.now + Phaser.Math.Between(9000, 17000);
+  }
+
+  private startZoom(time: number) {
+    const s = this.ps;
+    const cam = s.cameras.main;
+    const view = cam.worldView;
+    this.zoomL = Math.max(90, view.x + 70);
+    this.zoomR = Math.min(s.worldW - 90, view.right - 70);
+    this.zoomLegs = 5;
+    this.zoomDir = this.facing;
+    this.mode = 'zoom';
+    this.until = time + 9000;
+    bubble(s, this.x, this.y - 90, 'ZOOMIES!', 1300, this, -90);
+    Audio.sfx('bark');
+    s.events.emit('zoomies', this);
+  }
+  private zoom(time: number) {
+    const s = this.ps;
+    const b = this.body as Phaser.Physics.Arcade.Body;
+    const tx = this.zoomDir > 0 ? this.zoomR : this.zoomL;
+    this.face(this.zoomDir);
+    b.velocity.x += (this.zoomDir * 660 - b.velocity.x) * 0.15;
+    this.anim('run');
+    if (this.onFloor && (b.blocked.left || b.blocked.right)) b.velocity.y = -420;
+    if (time - this.lastLeaf > 70) {
+      this.lastLeaf = time;
+      s.fx.leaf.emitParticleAt(this.x - this.facing * 40, this.y - 8, 1);
+      s.fx.dust.emitParticleAt(this.x - this.facing * 50, this.y - 6, 1);
+    }
+    for (const sh of s.shakeables) {
+      if (!sh.done && Math.abs(sh.x - this.x) < 60) {
+        sh.done = true;
+        sh.shake();
+      }
+    }
+    if ((this.zoomDir > 0 && this.x >= tx) || (this.zoomDir < 0 && this.x <= tx)) {
+      this.zoomDir *= -1;
+      this.zoomLegs--;
+    }
+    if (this.zoomLegs <= 0 || time > this.until) {
+      this.mode = 'follow';
+      this.nextZoom = time + Phaser.Math.Between(55000, 100000);
+      this.nextGag = time + 6000;
+    }
+  }
+
+  private dig(time: number) {
+    const s = this.ps;
+    const spot = this.spot!;
+    if (spot.dug) {
+      this.mode = 'follow';
+      return;
+    }
+    if (!this.digging) {
+      if (this.moveTo(spot.x - 30, 300, 14)) {
+        this.digging = true;
+        this.face(1);
+        this.until = time + 2600;
+        this.anim('dig');
+      }
+      return;
+    }
+    (this.body as Phaser.Physics.Arcade.Body).velocity.x = 0;
+    this.anim('dig');
+    if (Math.random() < 0.3) s.fx.dirt.emitParticleAt(spot.x - 10, s.groundY - 6, 2);
+    if (Math.random() < 0.06) Audio.sfx('dig');
+    if (time > this.until) {
+      spot.dug = true;
+      spot.mound?.destroy();
+      s.addPickup(spot.id, spot.x + 20, s.groundY - 30, 'still', true);
+      Audio.sfx('bark');
+      this.anim('bark');
+      this.mode = 'gag';
+      this.until = time + 900;
+    }
+  }
+
+  destroy(fromScene?: boolean) {
+    this.snack?.destroy();
+    super.destroy(fromScene);
+  }
+}

@@ -1,0 +1,523 @@
+// Hub, part two: the backyard. Puddles, tire swing, sandbox, sprinkler rainbow, bugs,
+// the cat, the wagon, fetch with the dog, and the hidden imagination props that lead to
+// the fantasy worlds when you walk out through the gate on the right.
+import Phaser from 'phaser';
+import { controls } from '../core/Controls';
+import { Audio } from '../core/Audio';
+import { Save } from '../core/Save';
+import { COLLECTIBLES } from '../config/collectibles';
+import { WORLDS } from '../config/worlds';
+import { Kid } from '../entities/Kid';
+import { PlayScene } from './PlayScene';
+import { tileStrip } from '../ui/widgets';
+
+const W = 4300;
+const G = 610;
+
+export class Yard extends PlayScene {
+  private dusk = false;
+  private puddles: { x: number; w: number }[] = [];
+  private lastSplash = 0;
+  private tire!: Phaser.GameObjects.Image;
+  private swing?: { kid: Kid; t: number };
+  private swings = 0;
+  private sandDigs = 0;
+  private sprinklerOn = false;
+  private sprinkler!: Phaser.GameObjects.Image;
+  private rainbow!: Phaser.GameObjects.Image;
+  private water!: Phaser.GameObjects.Particles.ParticleEmitter;
+  private cat?: Phaser.GameObjects.Sprite;
+  private ball!: Phaser.GameObjects.Image;
+  private wagon!: Phaser.GameObjects.Image;
+  private wagonOwner?: Kid;
+  private wagonRider?: Kid;
+  private box?: Phaser.GameObjects.Image;
+  private bush!: Phaser.GameObjects.Image;
+  private flies: Phaser.GameObjects.Sprite[] = [];
+  private hinted = 0;
+  private launching = false;
+
+  constructor() {
+    super('Yard');
+  }
+
+  create(data: { from?: string }) {
+    this.dusk = !!this.game.registry.get('dinner');
+    this.setupWorld(W, 720, G, 1500, true);
+    this.puddles = [];
+    this.flies = [];
+    this.swing = undefined;
+    this.swings = 0;
+    this.sandDigs = 0;
+    this.sprinklerOn = false;
+    this.wagonOwner = undefined;
+    this.wagonRider = undefined;
+    this.box = undefined;
+    this.cat = undefined;
+    this.launching = false;
+    Audio.setMood(this.dusk ? 'dusk' : 'yard');
+    this.game.registry.set('modal', false);
+
+    // ---- backdrop: sky, hills, trees, fence, lawn (soft parallax)
+    this.backdrop(this.dusk ? 'sky_dusk' : 'sky_day');
+    if (!this.dusk) {
+      [[300, 110, 0.9], [900, 190, 0.7], [1500, 90, 1]].forEach(([x, y, s]) => {
+        const c = this.add.image(x, y, 'cloud').setScrollFactor(0.06).setDepth(-95).setAlpha(0.8).setScale(s);
+        this.tweens.add({ targets: c, x: x + 60, duration: 30000, yoyo: true, repeat: -1 });
+      });
+    }
+    tileStrip(this, 'hills', -700, W * 0.2 + 2200, G - 460, -90, 0.2);
+    tileStrip(this, 'trees_far', -700, W * 0.45 + 2200, G - 470, -85, 0.45).forEach((t) => t.setAlpha(0.92));
+    tileStrip(this, 'fence', -700, W + 700, G - 181, -70);
+    tileStrip(this, 'grass', -700, W + 700, G - 29, -60);
+
+    // ---- the house and porch
+    this.add.image(-100, G + 12, 'house_back').setOrigin(0, 1).setDepth(-20);
+    this.add.image(150, G + 2, 'door').setOrigin(0.5, 1).setDepth(-19);
+    this.addInteract({ x: 150, y: G - 110, r: 95, action: () => this.go('House', { from: 'yard' }) });
+    this.add.image(380, G + 6, 'dogbed').setOrigin(0.5, 1).setDepth(1);
+
+    // ---- big tree with the tire swing
+    this.add.image(840, G + 14, 'tree').setOrigin(0.5, 1).setDepth(-10);
+    this.tire = this.add.image(986, G - 372, 'tire').setOrigin(0.5, 0).setDepth(15);
+    this.addInteract({ x: 986, y: G - 110, r: 85, enabled: () => !this.swing, action: (k) => this.startSwing(k) });
+    this.shakeables.push({ x: 840, done: false, shake: () => this.shakeTree(840, 'acorn') });
+
+    // wagon
+    this.wagon = this.add.image(1180, G + 4, 'wagon').setOrigin(0.5, 1).setDepth(19);
+    this.addInteract({ x: 0, y: 0, target: this.wagon, r: 90, enabled: () => !this.swing, action: (k) => this.toggleWagon(k) });
+
+    // ball for fetch
+    this.ball = this.add.image(600, G - 18, 'ball').setDepth(23).setData('free', true);
+    this.addInteract({ x: 0, y: 0, target: this.ball, r: 70, enabled: () => !!this.ball.getData('free') && !this.kid1.carrying && !this.kid2.carrying, action: (k) => this.pickBall(k) });
+    this.events.off('fetched');
+    this.events.on('fetched', (n: number) => n >= 3 && this.awardSticker('fetch'));
+
+    // ---- sandbox
+    this.add.image(1560, G + 10, 'sandbox').setOrigin(0.5, 1).setDepth(1);
+    this.addInteract({ x: 1560, y: G - 40, r: 110, action: (k) => this.digSand(k) });
+    this.pois.push({ x: 1470, onPoke: () => this.fx.dust.emitParticleAt(1490, G - 30, 3) });
+
+    // ---- sprinkler and its rainbow
+    this.rainbow = this.add.image(2050, G - 10, 'rainbow').setOrigin(0.5, 1).setDepth(-12).setAlpha(0);
+    this.sprinkler = this.add.image(2050, G + 6, 'sprinkler').setOrigin(0.5, 1).setDepth(16);
+    this.water = this.add.particles(2050, G - 44, 'p_drop', { speed: { min: 380, max: 600 }, angle: { min: 215, max: 325 }, gravityY: 800, lifespan: 1200, scale: { start: 1.5, end: 0.8 }, alpha: { start: 0.95, end: 0.4 }, frequency: 9, emitting: false }).setDepth(17);
+    this.addInteract({ x: 2050, y: G - 30, r: 80, action: () => this.toggleSprinkler() });
+
+    // ---- puddles
+    [[2480, 280], [3080, 240]].forEach(([x, w]) => {
+      this.add.image(x, G + 4, 'puddle').setDepth(-5).setDisplaySize(w, 36);
+      this.puddles.push({ x, w });
+    });
+    this.pois.push({ x: 2480, onPoke: () => this.fx.drop.emitParticleAt(2460, G - 6, 6) });
+
+    // ---- flower bed with bugs and butterflies
+    for (let i = 0; i < 16; i++) {
+      const x = 2620 + i * 28 + ((i * 37) % 13);
+      const f = this.add.image(x, G + 8 + (i % 3) * 3, `flower_${i % 5}`).setOrigin(0.5, 1).setDepth(i % 2 ? 24 : 3).setScale(0.8 + ((i * 7) % 5) * 0.08);
+      this.tweens.add({ targets: f, angle: { from: -3, to: 3 }, duration: 1800 + i * 90, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    }
+    this.pois.push({ x: 2700 }, { x: 2900 });
+    if (!this.dusk) {
+      ['butterfly_b', 'butterfly_c', 'butterfly_b'].forEach((key, i) => {
+        const b = this.add.sprite(2650 + i * 170, G - 130 - i * 30, key).play(`${key}_fly`).setDepth(25).setScale(0.8);
+        b.setData('hx', b.x).setData('hy', b.y).setData('ph', i * 2.1).setData('flee', 0);
+        this.flies.push(b);
+      });
+    }
+
+    // flat rock hiding a roly-poly
+    const rock = this.add.image(3330, G + 6, 'flatrock').setOrigin(0.2, 1).setDepth(3);
+    let flipped = Save.has('rolypoly');
+    this.addInteract({
+      x: 3350,
+      y: G - 30,
+      r: 80,
+      enabled: () => !flipped,
+      action: () => {
+        flipped = true;
+        this.tweens.add({ targets: rock, angle: -38, duration: 400, ease: 'Back.out' });
+        this.addPickup('rolypoly', 3380, G - 20, 'still', true);
+      },
+    });
+
+    // second tree: the cat sits under it, and zoomies shake loose a cicada shell
+    this.add.image(3560, G + 14, 'tree').setOrigin(0.5, 1).setDepth(-10).setFlipX(true).setScale(0.86);
+    this.shakeables.push({ x: 3560, done: false, shake: () => this.shakeTree(3560, 'cicada') });
+    if (!this.dusk) {
+      this.cat = this.add.sprite(3440, G - 150, 'cat', 0).setDepth(-65).setOrigin(0.5, 1);
+    }
+
+    // ---- collectibles lying around
+    if (!this.dusk) {
+      this.addPickup('ladybug', 2780, G - 76);
+      this.addPickup('monarch', 2900, G - 150, 'flutter');
+      this.addPickup('grasshopper', 1900, G - 22, 'hop');
+      this.addPickup('snail', 2330, G - 22);
+      this.addPickup('quartz', 1330, G - 24);
+      this.addPickup('riverstone', 3110, G - 16);
+      this.addPickup('granite', 3760, G - 24);
+    } else {
+      this.addPickup('firefly', 1750, G - 150, 'flutter');
+    }
+    // dog-only dig spots
+    [[1820, 'mica'], [3220, 'geode']].forEach(([x, id]: any) => {
+      if (Save.has(id)) return;
+      const mound = this.add.image(x, G + 4, 'mound').setOrigin(0.5, 1).setDepth(2);
+      const spot = { x, id, dug: false, mound };
+      this.digSpots.push(spot);
+      this.addInteract({
+        x,
+        y: G - 20,
+        r: 70,
+        enabled: () => !spot.dug,
+        action: (k) => this.say(k, this.dog?.withKids ? 'Here, boy! Dig!' : 'Too hard to dig.\nA dog could help!', 2200, -130, true),
+      });
+    });
+
+    // ---- hidden imagination props and the gate out to the worlds
+    this.bush = this.add.image(3900, G + 12, 'bush').setOrigin(0.5, 1).setDepth(12);
+    this.add.image(W - 90, G + 8, 'gate').setOrigin(0.5, 1).setDepth(-15);
+    const space = WORLDS[0];
+    if (Save.prop(space.id)) this.placeBox(false);
+    else if (!this.dusk) {
+      this.tweens.add({ targets: this.bush, angle: { from: -1.5, to: 1.5 }, duration: 240, yoyo: true, repeat: -1, repeatDelay: 2600 });
+      const spark = this.time.addEvent({ delay: 1400, loop: true, callback: () => this.fx.spark.emitParticleAt(3900 + Phaser.Math.Between(-70, 70), G - 80 - Math.random() * 60, 1) });
+      this.addInteract({
+        x: 3900,
+        y: G - 60,
+        r: 100,
+        enabled: () => !Save.prop(space.id),
+        action: (k) => {
+          spark.remove();
+          Save.setProp(space.id);
+          this.tweens.killTweensOf(this.bush);
+          this.tweens.add({ targets: this.bush, angle: { from: -6, to: 6 }, duration: 90, yoyo: true, repeat: 5, onComplete: () => this.bush.setAngle(0) });
+          this.fx.leaf.emitParticleAt(3900, G - 90, 16);
+          this.placeBox(true);
+          Audio.sfx('cheer');
+          this.say(k, 'A rocket ship!', 2400, -130);
+          this.game.events.emit('toast', { icon: 'stk_space', text: space.prop.name, sub: 'Hop in, or walk out the gate!' });
+        },
+      });
+    }
+
+    // ---- decorations that grow with the collection
+    this.decorate();
+
+    // ---- kids and dog
+    const fromWorld = data?.from && data.from !== 'house';
+    this.spawnKids(fromWorld ? W - 560 : 250, G - 4);
+    if (fromWorld) {
+      this.kid1.facing = -1;
+      this.kid1.setFlipX(true);
+    }
+    const dogWith = !!this.game.registry.get('dogWith');
+    this.spawnDog(dogWith ? this.kid1.x - 140 : 380, G - 4, '', !dogWith);
+
+    if (this.dusk) {
+      this.add.rectangle(W / 2, 300, W + 1600, 2400, 0x6a4a7a, 0.3).setDepth(60).setBlendMode(Phaser.BlendModes.MULTIPLY);
+      for (let i = 0; i < 16; i++) {
+        const f = this.add.image(200 + i * 250 + Phaser.Math.Between(-60, 60), G - Phaser.Math.Between(60, 260), 'p_spark').setDepth(61).setScale(0.6).setBlendMode('ADD');
+        this.tweens.add({ targets: f, alpha: 0.1, x: f.x + Phaser.Math.Between(-50, 50), y: f.y + Phaser.Math.Between(-30, 30), duration: Phaser.Math.Between(900, 1900), yoyo: true, repeat: -1 });
+      }
+      this.time.delayedCall(900, () => this.game.events.emit('hint', 'Dinner time! Walk home to the door'));
+    } else if (!Save.flag('yardHint')) {
+      Save.setFlag('yardHint');
+      this.time.delayedCall(1200, () => this.game.events.emit('hint', 'Pet the dog to bring him along. Explore to the right!'));
+    }
+    this.softGlow(this.dusk ? 0.16 : 0.12);
+  }
+
+  // ------------------------------------------------------------ pieces
+  private decorate() {
+    const rocks = COLLECTIBLES.filter((c) => c.category === 'rock' && Save.has(c.id));
+    rocks.forEach((r, i) => this.add.image(470 + i * 46, G + 2, `col_${r.id}`).setOrigin(0.5, 1).setScale(0.4).setDepth(2));
+    if (Save.count() >= 5) {
+      const p = this.add.image(300, G + 6, 'pinwheel').setOrigin(0.5, 1).setDepth(2);
+      this.tweens.add({ targets: p, angle: { from: -2, to: 2 }, duration: 900, yoyo: true, repeat: -1 });
+    }
+    if (Save.hasSticker('space')) this.add.image(520, G - 300, 'moonflag').setOrigin(0.16, 1).setDepth(-18).setAngle(-8);
+    const bugs = COLLECTIBLES.filter((c) => c.category === 'bug' && Save.has(c.id)).length;
+    for (let i = 0; i < Math.min(3, Math.floor(bugs / 2)); i++) this.add.image(230 + i * 30, G - 34, 'jar').setOrigin(0.5, 1).setScale(0.6).setDepth(-18);
+  }
+
+  private placeBox(pop: boolean) {
+    const x = 4100;
+    this.box = this.add.image(x, G + 6, 'box_rocket').setOrigin(0.5, 1).setDepth(18).setScale(0.86);
+    if (pop) {
+      this.box.setPosition(3900, G - 30).setScale(0.2);
+      this.tweens.add({ targets: this.box, x, y: G + 6, scale: 0.86, duration: 700, ease: 'Back.out' });
+    }
+    this.addInteract({ x, y: G - 80, r: 95, enabled: () => !this.dusk && !this.launching, action: () => this.launch() });
+  }
+
+  private launch() {
+    if (this.launching || !this.box) return;
+    const world = WORLDS[0];
+    this.launching = true;
+    this.busy = true;
+    this.detachWagon();
+    Audio.sfx('launch');
+    const box = this.box;
+    const riders: Phaser.GameObjects.Sprite[] = [this.kid1, this.kid2];
+    if (this.dog?.withKids) riders.push(this.dog);
+    riders.forEach((r, i) => {
+      (r.body as Phaser.Physics.Arcade.Body).enable = false;
+      this.tweens.add({ targets: r, x: box.x + (i - 1) * 16, y: box.y - 90, scale: 0.4, alpha: 0, duration: 500, delay: i * 120, ease: 'Cubic.in' });
+    });
+    this.time.delayedCall(900, () => {
+      this.tweens.add({ targets: box, x: { from: box.x - 4, to: box.x + 4 }, duration: 60, yoyo: true, repeat: 8 });
+      const flame = this.add.particles(0, 0, 'p_flame', { follow: box, followOffset: { x: 0, y: 0 }, speedY: { min: 120, max: 320 }, speedX: { min: -50, max: 50 }, lifespan: 500, scale: { start: 1.3, end: 0 }, blendMode: 'ADD', frequency: 20 }).setDepth(17);
+      this.time.delayedCall(700, () => {
+        this.tweens.add({ targets: box, y: -400, angle: 8, duration: 1300, ease: 'Cubic.in' });
+        this.time.delayedCall(700, () => {
+          flame.stop();
+          this.launchDone(world.scene);
+        });
+      });
+    });
+  }
+  private launchDone(scene: string) {
+    this.busy = false;
+    this.go(scene, { from: 'yard' }, [58, 54, 96]);
+    this.busy = true;
+  }
+
+  private shakeTree(x: number, id: string) {
+    this.fx.leaf.emitParticleAt(x, G - 380, 24);
+    if (!this.dusk) this.addPickup(id, x + 80, G - 330, 'still', true);
+  }
+
+  // ---- tire swing
+  private startSwing(kid: Kid) {
+    if (kid.carrying) return;
+    if (kid === this.wagonOwner) this.detachWagon();
+    if (kid === this.kid2 && this.handsLinked) this.handsLinked = false;
+    kid.setRiding(true);
+    this.swing = { kid, t: 0 };
+    this.swings++;
+    Audio.sfx('giggle');
+    if (this.swings === 2) this.time.delayedCall(1500, () => {
+      this.fx.leaf.emitParticleAt(986, G - 380, 10);
+      this.addPickup('oldkey', 1040, G - 360, 'still', true);
+    });
+  }
+  private updateSwing(delta: number) {
+    const s = this.swing;
+    if (!s) {
+      this.tire.angle *= 0.96;
+      return;
+    }
+    s.t += delta / 1000;
+    const amp = 34 * Math.min(1, s.t / 1.2) * (s.t > 5 ? Math.max(0, 1 - (s.t - 5) / 1.5) : 1);
+    this.tire.angle = Math.sin(s.t * 2.4) * amp;
+    const a = Phaser.Math.DegToRad(this.tire.angle);
+    const L = 200;
+    s.kid.setPosition(this.tire.x - Math.sin(a) * L, this.tire.y + Math.cos(a) * L + 34);
+    s.kid.setAngle(this.tire.angle * 0.6);
+    if (s.t > 6.5) {
+      s.kid.setAngle(0);
+      s.kid.setPosition(this.tire.x + 60, G - 4);
+      s.kid.setRiding(false);
+      (s.kid.body as Phaser.Physics.Arcade.Body).reset(s.kid.x, s.kid.y);
+      s.kid.pose('cheer', 800);
+      this.swing = undefined;
+    }
+  }
+
+  // ---- sandbox
+  private digSand(kid: Kid) {
+    this.sandDigs++;
+    Audio.sfx('dig');
+    this.fx.dust.emitParticleAt(kid.x + kid.facing * 30, G - 30, 5);
+    this.fx.dirt.emitParticleAt(kid.x + kid.facing * 30, G - 30, 5);
+    if (this.sandDigs === 2) this.addPickup('marble', 1560, G - 60, 'still', true);
+    else if (this.sandDigs === 4) this.addPickup('dino', 1600, G - 60, 'still', true);
+    else if (this.sandDigs > 4 && this.sandDigs % 3 === 0) this.say(kid, 'Just sand!', 1200, -130, true);
+  }
+
+  // ---- sprinkler
+  private toggleSprinkler() {
+    this.sprinklerOn = !this.sprinklerOn;
+    if (this.sprinklerOn) {
+      this.water.start();
+      Audio.sfx('splash');
+      this.tweens.add({ targets: this.rainbow, alpha: 0.9, duration: 1800 });
+      this.time.delayedCall(1800, () => this.sprinklerOn && this.awardSticker('rainbow'));
+    } else {
+      this.water.stop();
+      this.tweens.add({ targets: this.rainbow, alpha: 0, duration: 1200 });
+    }
+  }
+
+  // ---- fetch
+  private pickBall(kid: Kid) {
+    this.ball.setData('free', false).setVisible(false);
+    kid.setCarry('ball', 'ball');
+  }
+  protected useCarried(kid: Kid) {
+    if (kid.carrying !== 'ball') return;
+    kid.setCarry(null);
+    kid.pose('cheer', 400);
+    const ball = this.ball;
+    ball.setVisible(true).setPosition(kid.x + kid.facing * 24, kid.y - 70).setData('landed', false);
+    const tx = Phaser.Math.Clamp(kid.x + kid.facing * 520, 80, W - 80);
+    Audio.sfx('flip');
+    this.tweens.add({ targets: ball, x: tx, duration: 900, ease: 'Sine.out' });
+    this.tweens.add({
+      targets: ball,
+      y: kid.y - 240,
+      duration: 420,
+      ease: 'Quad.out',
+      yoyo: false,
+      onComplete: () =>
+        this.tweens.add({
+          targets: ball,
+          y: G - 18,
+          duration: 480,
+          ease: 'Bounce.out',
+          onComplete: () => {
+            ball.setData('landed', true);
+            if (!this.dog?.withKids || !this.dog.fetch(ball)) ball.setData('free', true);
+          },
+        }),
+    });
+    this.tweens.add({ targets: ball, angle: 720 * kid.facing, duration: 900 });
+  }
+
+  // ---- wagon
+  private toggleWagon(kid: Kid) {
+    if (this.wagonOwner) {
+      this.detachWagon();
+      return;
+    }
+    if (kid.toddler) {
+      // the little one climbs in and waits for a ride
+      this.seat(kid);
+      return;
+    }
+    this.wagonOwner = kid;
+    const other = this.kid2;
+    if (!other.riding && Math.abs(other.x - this.wagon.x) < 260) this.seat(other);
+  }
+  private seat(kid: Kid) {
+    if (this.handsLinked) this.handsLinked = false;
+    this.wagonRider = kid;
+    kid.setRiding(true);
+    Audio.sfx('giggle');
+  }
+  private detachWagon() {
+    this.wagonOwner = undefined;
+    const r = this.wagonRider;
+    if (r) {
+      this.wagonRider = undefined;
+      r.setRiding(false);
+      r.setPosition(this.wagon.x, G - 4);
+      (r.body as Phaser.Physics.Arcade.Body).reset(r.x, r.y);
+    }
+  }
+  protected onRidingInteract(kid: Kid) {
+    // a riding kid can hop out with the interact button
+    if (kid === this.wagonRider) {
+      const owner = this.wagonOwner;
+      this.detachWagon();
+      this.wagonOwner = owner;
+    }
+    return false;
+  }
+  private updateWagon() {
+    const o = this.wagonOwner;
+    if (o) {
+      const tx = o.x - o.facing * 130;
+      this.wagon.x += (tx - this.wagon.x) * 0.12;
+      this.wagon.setFlipX(o.facing < 0);
+      this.wagon.x = Phaser.Math.Clamp(this.wagon.x, 120, W - 120);
+    }
+    const r = this.wagonRider;
+    if (r) {
+      r.setPosition(this.wagon.x - (this.wagon.flipX ? -10 : 10), G - 58);
+      r.setFlipX(this.wagon.flipX);
+      if (controls.p2Active && r === this.kid2 && controls.p2.jumpPressed) {
+        const owner = this.wagonOwner;
+        this.detachWagon();
+        this.wagonOwner = owner;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ per-frame
+  update(time: number, delta: number) {
+    super.update(time, delta);
+    this.updateSwing(delta);
+    this.updateWagon();
+    const kids = [this.kid1, this.kid2];
+
+    // puddles: a splash and a giggle, never a problem
+    for (const p of this.puddles) {
+      for (const k of kids) {
+        const b = k.body as Phaser.Physics.Arcade.Body;
+        if (Math.abs(k.x - p.x) < p.w / 2 - 10 && k.onFloor && !k.riding && (Math.abs(b.velocity.x) > 60 || !k.wasOnFloor) && time - this.lastSplash > 260) {
+          this.lastSplash = time;
+          this.fx.drop.emitParticleAt(k.x, G - 4, 7);
+          Audio.sfx('splash');
+          if (Math.random() < 0.25) Audio.sfx('giggle');
+        }
+      }
+      if (this.dog && Math.abs(this.dog.x - p.x) < p.w / 2) this.dog.splash();
+    }
+    // sprinkler shower
+    if (this.sprinklerOn) {
+      for (const k of kids) {
+        if (Math.abs(k.x - 2050) < 150 && time - this.lastSplash > 500) {
+          this.lastSplash = time;
+          this.fx.drop.emitParticleAt(k.x, k.y - 80, 4);
+          if (Math.random() < 0.3) Audio.sfx('giggle');
+        }
+      }
+      if (this.dog && Math.abs(this.dog.x - 2050) < 150) this.dog.splash();
+    }
+
+    // the cat keeps its distance
+    const cat = this.cat;
+    if (cat && !cat.getData('gone')) {
+      const scare = kids.some((k) => Math.abs(k.x - cat.x) < 250) || (this.dog && this.dog.withKids && Math.abs(this.dog.x - cat.x) < 300);
+      if (scare) {
+        cat.setData('gone', true);
+        Audio.sfx('meow');
+        cat.play('cat_run');
+        this.cat = undefined;
+        this.tweens.add({ targets: cat, x: cat.x + 900, duration: 2200, onComplete: () => cat.destroy() });
+        this.time.delayedCall(300, () => this.addPickup('bottlecap', 3440, G - 150, 'still', true));
+      }
+    }
+
+    // ambient butterflies scatter from zoomies and curious kids
+    for (const b of this.flies) {
+      const ph = b.getData('ph') + delta / 1000;
+      b.setData('ph', ph);
+      let flee = b.getData('flee');
+      const dogNear = this.dog && this.dog.mode === 'zoom' && Math.abs(this.dog.x - b.x) < 200;
+      if (dogNear || kids.some((k) => Phaser.Math.Distance.Between(k.x, k.y - 60, b.x, b.y) < 70)) flee = 1;
+      flee = Math.max(0, flee - delta / 2500);
+      b.setData('flee', flee);
+      b.x = b.getData('hx') + Math.sin(ph * 0.8) * 90;
+      b.y = b.getData('hy') + Math.sin(ph * 1.7) * 30 - flee * 170;
+    }
+
+    // gate on the right: leave through it with an imagination prop
+    const k1 = this.kid1;
+    if (k1.x > W - 70 && !this.launching && !this.busy) {
+      if (this.dusk) {
+        if (time - this.hinted > 4000) {
+          this.hinted = time;
+          this.say(k1, 'Dinner time!\nHome is the other way.', 2200, -130, true);
+        }
+      } else if (Save.prop(WORLDS[0].id)) this.launch();
+      else if (time - this.hinted > 5000) {
+        this.hinted = time;
+        this.say(k1, 'We need something to ride...\nWhat is rustling in that bush?', 3000, -130, true);
+      }
+    }
+  }
+}

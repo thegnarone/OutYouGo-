@@ -1,0 +1,180 @@
+// Hub, part one: the cozy kitchen and living room. Mom sends the kids outside, the
+// collection displays live here, and the stove and laundry basket start mini games.
+import Phaser from 'phaser';
+import { Audio } from '../core/Audio';
+import { Save } from '../core/Save';
+import { COLLECTIBLES, displayOf, Display, STICKERS } from '../config/collectibles';
+import { PlayScene } from './PlayScene';
+import { label, tileStrip } from '../ui/widgets';
+
+const W = 2760;
+const FLOOR = 600;
+
+export class House extends PlayScene {
+  private mom!: Phaser.GameObjects.Sprite;
+  private dusk = false;
+
+  constructor() {
+    super('House');
+  }
+
+  create(data: { from?: string; x?: number; msg?: string }) {
+    this.dusk = !!this.game.registry.get('dinner');
+    this.setupWorld(W, 720, FLOOR, 1500, true);
+    Audio.setMood(this.dusk ? 'dusk' : 'home');
+    this.game.registry.set('modal', false);
+
+    // room shell
+    tileStrip(this, 'house_wall', -500, W + 500, FLOOR - 150 - 511, -50);
+    tileStrip(this, 'house_wall', -500, W + 500, FLOOR - 150 - 1022, -50);
+    tileStrip(this, 'house_wall_low', -500, W + 500, FLOOR - 150, -49);
+    tileStrip(this, 'house_floor', -500, W + 500, FLOOR, -48);
+    tileStrip(this, 'house_floor', -500, W + 500, FLOOR + 199, -48);
+    const win = this.dusk ? 'window_dusk' : 'window';
+    [420, 1180, 2230].forEach((x) => {
+      this.add.image(x, 300, win).setDepth(-40);
+      // light pooling on the floor
+      this.add.ellipse(x, FLOOR + 60, 300, 70, this.dusk ? 0xd9a8c0 : 0xfff0c0, 0.22).setDepth(-47);
+    });
+    this.add.image(800, 250, 'frame').setDepth(-40);
+    this.add.image(1500, 230, 'frame').setDepth(-40).setScale(0.8).setAngle(-2);
+
+    // ---- living room (left)
+    this.add.image(130, FLOOR, 'lamp').setOrigin(0.5, 1).setDepth(2);
+    this.add.image(1180, FLOOR + 4, 'sofa').setOrigin(0.5, 1).setDepth(2);
+    this.add.image(1180, FLOOR + 40, 'rug').setDepth(-46).setScale(1.5, 1.3);
+    this.add.image(1430, FLOOR, 'plant').setOrigin(0.5, 1).setDepth(2);
+
+    this.display('stickers', 280, 'bookstand');
+    this.display('box', 520, 'chest');
+    this.display('shelf', 800, 'shelf');
+    this.display('jars', 1700, 'shelf');
+    this.pois.push({ x: 1430 }, { x: 640 });
+
+    // laundry basket: sock matching
+    this.add.image(1010, FLOOR + 2, 'basket').setOrigin(0.5, 1).setDepth(3);
+    this.addInteract({ x: 1010, y: FLOOR - 50, r: 90, action: () => this.go('Socks', { x: 1010 }) });
+    this.pois.push({ x: 960 });
+
+    // ---- kitchen (right)
+    this.add.image(1960, FLOOR, 'fridge').setOrigin(0.5, 1).setDepth(2);
+    this.fridgeArt();
+    this.add.image(2160, FLOOR, 'stove').setOrigin(0.5, 1).setDepth(2);
+    this.addInteract({ x: 2160, y: FLOOR - 110, r: 95, action: () => this.go('Pancakes', { x: 2160 }) });
+    this.add.image(2440, FLOOR + 4, 'table').setDepth(1).setOrigin(0.5, 1).setDepth(2);
+    this.add.image(2496, FLOOR - 128, 'vase_flowers').setOrigin(0.5, 1).setDepth(3);
+    this.pois.push({ x: 2320 });
+
+    this.mom = this.add.sprite(2330, FLOOR + 2, 'mom', 0).setOrigin(0.5, 250 / 260).setDepth(10);
+    this.addInteract({ x: 2330, y: FLOOR - 120, r: 80, action: () => this.momTalk() });
+
+    // back door
+    this.add.image(2640, FLOOR + 2, 'door').setOrigin(0.5, 1).setDepth(1);
+    const arrow = this.add.image(2640, FLOOR - 350, 'arrow').setAngle(90).setDepth(5).setVisible(!this.dusk);
+    this.tweens.add({ targets: arrow, y: FLOOR - 335, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    this.addInteract({
+      x: 2640,
+      y: FLOOR - 110,
+      r: 95,
+      enabled: () => !this.dusk,
+      action: () => this.go('Yard', { from: 'house' }),
+    });
+
+    const startX = data?.x ?? (data?.from === 'yard' ? 2540 : 2060);
+    this.spawnKids(startX, FLOOR - 4);
+    if (data?.from === 'yard') {
+      this.kid1.facing = -1;
+      this.kid1.setFlipX(true);
+    }
+
+    if (this.dusk) this.add.rectangle(W / 2, 200, W + 1600, 2400, 0x6a4a7a, 0.18).setDepth(60).setBlendMode(Phaser.BlendModes.MULTIPLY);
+    this.softGlow(0.1);
+
+    if (this.dusk) this.dinner();
+    else if (!Save.flag('intro')) this.intro();
+    else if (data?.msg) this.time.delayedCall(500, () => this.momSay(data.msg!));
+    else if (data?.from === 'title') this.time.delayedCall(700, () => this.momSay('Too much energy!\nOutside, you two!'));
+  }
+
+  /** a collection display: furniture, found items shown on it, and an interact to open it */
+  private display(kind: Display | 'stickers', x: number, texture: string) {
+    const img = this.add.image(x, FLOOR + 2, texture).setOrigin(0.5, 1).setDepth(2);
+    if (kind === 'stickers') {
+      const got = STICKERS.filter((s) => Save.hasSticker(s.id));
+      got.slice(0, 3).forEach((s, i) => this.add.image(x - 40 + i * 40, FLOOR - 160 - (i % 2) * 14, `stk_${s.id}`).setScale(0.32).setDepth(3));
+    } else {
+      const defs = COLLECTIBLES.filter((c) => displayOf(c) === kind);
+      const found = defs.filter((d) => Save.has(d.id));
+      if (kind === 'box') {
+        found.slice(0, 5).forEach((d, i) => this.add.image(x - 56 + i * 28, FLOOR - 142 - (i % 2) * 10, `col_${d.id}`).setScale(0.34).setDepth(3).setAngle(i * 17 - 30));
+      } else {
+        // two shelves of four
+        defs.forEach((d, i) => {
+          if (!Save.has(d.id)) return;
+          const sx = x - 100 + (i % 4) * 66;
+          const sy = FLOOR - (i < 4 ? 126 : 20);
+          if (kind === 'jars') {
+            this.add.image(sx, sy - 34, `col_${d.id}`).setScale(0.3).setDepth(3);
+            this.add.image(sx, sy, 'jar').setOrigin(0.5, 1).setDepth(4).setScale(1.15);
+          } else this.add.image(sx, sy - 26, `col_${d.id}`).setScale(0.5).setDepth(3);
+        });
+      }
+    }
+    const names = { stickers: 'Stickers', box: 'Treasures', shelf: 'Rocks', jars: 'Bugs' };
+    label(this, x, FLOOR - img.height - 26, names[kind], 26, '#a07a52').setDepth(2);
+    this.addInteract({ x, y: FLOOR - 80, r: 100, action: () => this.overlay('Collection', { kind }) });
+    return img;
+  }
+
+  private fridgeArt() {
+    // kid drawings held up by magnets (the painting easel arrives in a later milestone)
+    const cols = [0xd98f8f, 0x7fa3b8, 0xe2b46a];
+    [[1930, FLOOR - 250, -5], [1992, FLOOR - 236, 4]].forEach(([x, y, a], i) => {
+      this.add.image(x, y, 'art_paper').setAngle(a).setDepth(3);
+      this.add.image(x, y + 4, i ? 'p_heart' : 'p_star').setScale(i ? 0.8 : 1.3).setTint(cols[i]).setAngle(a).setDepth(3);
+      this.add.circle(x, y - 30, 4, cols[2 - i]).setDepth(3);
+    });
+  }
+
+  private momSay(text: string, ms = 3000) {
+    this.mom.play('mom_talk');
+    this.time.delayedCall(ms, () => this.mom.active && this.mom.stop().setFrame(0));
+    return this.say({ x: this.mom.x, y: this.mom.y }, text, ms, -265);
+  }
+
+  private momTalk() {
+    const lines = Save.count() === 0
+      ? ['Go on, the yard is waiting!', 'I bet there are bugs out there.']
+      : ['What did you find today?', 'Put your treasures on the shelves!', 'Pancakes later? Try the stove.', 'Those socks need matching...'];
+    this.momSay(Phaser.Utils.Array.GetRandom(lines), 2400);
+  }
+
+  private intro() {
+    this.busy = true;
+    this.time.delayedCall(900, () => this.momSay('Too much energy!', 2000));
+    this.time.delayedCall(3100, () => {
+      this.mom.setFrame(1);
+      this.momSay('Outside, you two!', 2400);
+    });
+    this.time.delayedCall(5200, () => {
+      this.busy = false;
+      Save.setFlag('intro');
+      this.game.events.emit('hint', 'Walk to the door and touch it to go outside');
+    });
+  }
+
+  private dinner() {
+    this.busy = true;
+    this.time.delayedCall(700, () => this.momSay("There you are!\nDinner's ready.", 2800));
+    this.time.delayedCall(3800, () => {
+      this.game.registry.set('modal', true);
+      this.scene.launch('EndCard');
+    });
+  }
+
+  update(time: number, delta: number) {
+    super.update(time, delta);
+    // Mom turns to watch the kids
+    if (!this.mom.anims.isPlaying) this.mom.setFlipX(this.kid1.x < this.mom.x);
+  }
+}

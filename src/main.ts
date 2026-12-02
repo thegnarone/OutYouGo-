@@ -1,0 +1,54 @@
+import Phaser from 'phaser';
+import { controls } from './core/Controls';
+import { Save } from './core/Save';
+import { Boot } from './scenes/Boot';
+import { Title } from './scenes/Title';
+import { UI } from './scenes/UI';
+import { House } from './scenes/House';
+import { Yard } from './scenes/Yard';
+import { Space } from './scenes/Space';
+import { Collection } from './scenes/Collection';
+import { Picker } from './scenes/Picker';
+import { Result } from './scenes/Result';
+import { EndCard } from './scenes/EndCard';
+import { Pancakes } from './scenes/Pancakes';
+import { Socks } from './scenes/Socks';
+import { MeteorDodge } from './scenes/MeteorDodge';
+import { RingRace } from './scenes/RingRace';
+
+async function start() {
+  Save.load();
+  // wait briefly for the storybook fonts so canvas text uses them
+  try {
+    const fonts = (document as any).fonts;
+    if (fonts?.load) {
+      await Promise.race([
+        Promise.all([fonts.load('28px "Patrick Hand"'), fonts.load('600 48px "Fredoka"')]),
+        new Promise((res) => setTimeout(res, 2500)),
+      ]);
+    }
+  } catch {
+    /* fall back to system fonts */
+  }
+
+  const game = new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: 'game',
+    width: 1280,
+    height: 720,
+    backgroundColor: '#f6ecd9',
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 1500 }, debug: false } },
+    input: { activePointers: 4 },
+    render: { antialias: true, roundPixels: false },
+    // Each world and mini game is its own scene. Add new worlds to this list.
+    scene: [Boot, Title, House, Yard, Space, MeteorDodge, RingRace, Pancakes, Socks, Collection, Picker, Result, EndCard, UI],
+  });
+  if (new URLSearchParams(location.search).has('lowfx')) game.registry.set('lowfx', true);
+  if (new URLSearchParams(location.search).has('glow')) game.registry.set('glow', true);
+  controls.init(game);
+  (window as any).__game = game;
+  (window as any).__controls = controls;
+  (window as any).__save = Save;
+}
+start();
