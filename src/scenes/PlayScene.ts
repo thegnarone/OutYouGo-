@@ -2,6 +2,7 @@
 // the toddler AI, the dog, hand-holding, interactables, pickups and the shared camera.
 import Phaser from 'phaser';
 import { ART } from '../art/pixel';
+import { LightMap } from '../fx/Lighting';
 import { controls, PInput } from '../core/Controls';
 import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
@@ -594,6 +595,12 @@ export class PlayScene extends Phaser.Scene {
     this.camX = snap ? cx : this.camX + (cx - this.camX) * kx;
     this.camY = snap ? cy : this.camY + (cy - this.camY) * (1 - Math.exp(-dt * 5));
     cam.centerOn(this.camX, this.camY);
+  }
+
+  /** a soft light that travels with each kid so they stay readable in dim places */
+  protected kidLights(lm: LightMap, r: number, color: number, a: number) {
+    lm.add({ x: 0, y: 0, r, color, a, follow: this.kid1, offY: -70 });
+    lm.add({ x: 0, y: 0, r: r * 0.8, color, a, follow: this.kid2, offY: -50 });
   }
 
   /** screen-fixed backdrop that still covers the view when the camera zooms out */

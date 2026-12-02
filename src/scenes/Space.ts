@@ -1,6 +1,7 @@
 // World 1: Space. Floaty low-gravity hopping across pastel moons, bounce craters, a shy
 // alien who has lost his teddy, stars that light up constellations, and two challenges.
 import Phaser from 'phaser';
+import { atmosphere } from '../fx/Atmosphere';
 import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
 import { CHALLENGES } from '../config/worlds';
@@ -75,6 +76,12 @@ export class Space extends PlayScene {
       this.tweens.add({ targets: s, alpha: 0.15, duration: Phaser.Math.Between(900, 2600), yoyo: true, repeat: -1 });
     }
 
+    const lm = atmosphere(this, 'space', {
+      ground: G,
+      worldW: W,
+      lamps: [...CRATERS.map((x) => ({ x, y: G - 30, r: 240, color: 0x9fe0ff, a: 0.7, flicker: 0.2 })), { x: 6220, y: G - 160, r: 460, color: 0xfff0a0, a: 0.8, flicker: 0.1 }],
+    });
+
     // ---- constellations in the sky (fixed to the screen)
     this.conGfx = this.add.graphics().setScrollFactor(0).setDepth(-80);
     CONSTELLATIONS.forEach((c, ci) => {
@@ -137,6 +144,7 @@ export class Space extends PlayScene {
 
     // ---- kids and dog
     this.spawnKids(data?.x ?? 330, G - 4);
+    this.kidLights(lm, 240, 0xf0e8ff, 0.5);
     for (const k of [this.kid1, this.kid2]) {
       k.jumpV = k.toddler ? -480 : -615;
       k.walkSp *= 0.95;

@@ -1,6 +1,7 @@
 // Hub, part one: the cozy kitchen and living room. Mom sends the kids outside, the
 // collection displays live here, and the stove and laundry basket start mini games.
 import Phaser from 'phaser';
+import { atmosphere } from '../fx/Atmosphere';
 import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
 import { COLLECTIBLES, displayOf, Display, STICKERS } from '../config/collectibles';
@@ -89,7 +90,8 @@ export class House extends PlayScene {
       this.kid1.setFlipX(true);
     }
 
-    if (this.dusk) this.add.rectangle(W / 2, 200, W + 1600, 2400, 0x6a4a7a, 0.18).setDepth(60).setBlendMode(Phaser.BlendModes.MULTIPLY);
+    const lm = atmosphere(this, this.dusk ? 'houseDusk' : 'house', { ground: FLOOR, worldW: W, windows: [420, 1180, 2230] });
+    this.kidLights(lm, 200, 0xffe8d0, this.dusk ? 0.45 : 0.3);
     this.softGlow(0.1);
 
     if (this.dusk) this.dinner();

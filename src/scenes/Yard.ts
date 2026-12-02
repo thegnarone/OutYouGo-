@@ -2,6 +2,7 @@
 // the cat, the wagon, fetch with the dog, and the hidden imagination props that lead to
 // the fantasy worlds when you walk out through the gate on the right.
 import Phaser from 'phaser';
+import { atmosphere } from '../fx/Atmosphere';
 import { controls } from '../core/Controls';
 import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
@@ -73,7 +74,9 @@ export class Yard extends PlayScene {
     // light and depth: sun beams, shade under the tree, dark grass sliding past up close
     if (!this.dusk) this.add.image(640, 360, 'sunrays').setScrollFactor(0).setDepth(40).setScale(2 / this.minZoom).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.32);
     this.add.image(850, G + 26, 'tree_shade').setDepth(-9).setAlpha(this.dusk ? 0.6 : 1);
-    tileStrip(this, 'fg_grass', -900, W * 1.3 + 1400, G - 6, 60, 1.3).forEach((t, i) => t.setTint(this.dusk ? 0x8a7aa8 : 0xffffff).setFlipX(i % 2 === 1));
+    const near = tileStrip(this, 'fg_grass', -900, W * 1.3 + 1400, G - 6, 60, 1.3);
+    near.forEach((t, i) => t.setTint(this.dusk ? 0x8a7aa8 : 0xffffff).setFlipX(i % 2 === 1));
+    const lm = atmosphere(this, this.dusk ? 'yardDusk' : 'yard', { ground: G, worldW: W, trees: [840, 3560], grass: near });
 
     // ---- the house and porch
     this.add.image(-100, G + 12, 'house_back').setOrigin(0, 1).setDepth(-20);
@@ -220,11 +223,7 @@ export class Yard extends PlayScene {
     this.spawnDog(dogWith ? this.kid1.x - 140 : 380, G - 4, '', !dogWith);
 
     if (this.dusk) {
-      this.add.rectangle(W / 2, 300, W + 1600, 2400, 0x6a4a7a, 0.3).setDepth(60).setBlendMode(Phaser.BlendModes.MULTIPLY);
-      for (let i = 0; i < 16; i++) {
-        const f = this.add.image(200 + i * 250 + Phaser.Math.Between(-60, 60), G - Phaser.Math.Between(60, 260), 'p_spark').setDepth(61).setScale(0.6).setBlendMode('ADD');
-        this.tweens.add({ targets: f, alpha: 0.1, x: f.x + Phaser.Math.Between(-50, 50), y: f.y + Phaser.Math.Between(-30, 30), duration: Phaser.Math.Between(900, 1900), yoyo: true, repeat: -1 });
-      }
+      this.kidLights(lm, 230, 0xb8b0e8, 0.55);
       this.time.delayedCall(900, () => this.game.events.emit('hint', 'Dinner time! Walk home to the door'));
     } else if (!Save.flag('yardHint')) {
       Save.setFlag('yardHint');
