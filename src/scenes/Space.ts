@@ -105,7 +105,7 @@ export class Space extends PlayScene {
 
     // ---- the cardboard rocket: the way home
     this.add.image(170, G + 6, 'box_rocket').setOrigin(0.5, 1).setDepth(5).setScale(0.9);
-    this.addInteract({ x: 170, y: G - 90, r: 95, enabled: () => !this.finished, action: () => this.go('Yard', { from: 'space' }) });
+    this.addInteract({ label: 'Fly home', x: 170, y: G - 90, r: 95, enabled: () => !this.finished, action: () => this.go('Yard', { from: 'space' }) });
 
     // ---- challenge signposts
     this.signpost(1940, 'sign_meteor', 'meteor');
@@ -116,7 +116,7 @@ export class Space extends PlayScene {
     this.alien = this.add.sprite(3080, G - 6, 'alien', 0).setOrigin(0.5, 1).setDepth(4);
     this.add.image(3080, G + 10, 'alien_rock').setOrigin(0.5, 1).setDepth(6);
     if (this.alienHappy) this.alien.play('alien_happy');
-    this.addInteract({ x: 3080, y: G - 60, r: 110, quiet: true, enabled: () => this.alienUp > 0.6 || this.alienHappy, action: (k) => this.talkAlien(k) });
+    this.addInteract({ label: 'Say hi', x: 3080, y: G - 60, r: 110, quiet: true, enabled: () => this.alienUp > 0.6 || this.alienHappy, action: (k) => this.talkAlien(k) });
     if (!this.alienHappy) {
       this.teddy = this.add.image(5010, 670 - 30, 'teddy').setDepth(17);
       this.tweens.add({ targets: this.teddy, angle: { from: -6, to: 6 }, duration: 1200, yoyo: true, repeat: -1 });
@@ -134,7 +134,7 @@ export class Space extends PlayScene {
 
     // ---- the Star Lantern at the far end
     this.lantern = this.add.image(6220, G + 8, Save.hasSticker('space') ? 'lantern_lit' : 'lantern').setOrigin(0.5, 1).setDepth(3);
-    this.addInteract({ x: 6220, y: G - 100, r: 110, enabled: () => !this.finished, action: () => this.finish() });
+    this.addInteract({ label: 'Light it', x: 6220, y: G - 100, r: 110, enabled: () => !this.finished, action: () => this.finish() });
 
     // ---- kids and dog
     this.spawnKids(data?.x ?? 330, G - 4);
@@ -155,7 +155,7 @@ export class Space extends PlayScene {
     this.add.image(x, G + 6, key).setOrigin(0.5, 1).setDepth(3);
     const def = CHALLENGES[challenge];
     label(this, x, G - 220, def.name, 26, '#fdf6e3').setDepth(3);
-    this.addInteract({ x, y: G - 90, r: 100, action: () => this.overlay('Picker', { challenge, returnX: x }) });
+    this.addInteract({ label: 'Play', x, y: G - 90, r: 100, action: () => this.overlay('Picker', { challenge, returnX: x }) });
   }
 
   private drawConstellations(celebrate: boolean) {

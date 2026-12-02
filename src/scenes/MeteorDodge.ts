@@ -142,17 +142,6 @@ export class MeteorDodge extends Phaser.Scene {
       let ix = p.x;
       let jp = p.jumpPressed;
       let jh = p.jump;
-      // touch / mouse: player one follows the finger, tap high up to jump
-      const ptr = this.input.activePointer;
-      if (i === 0 && ptr.isDown && !ix) {
-        const dx = ptr.x - k.x;
-        ix = Math.abs(dx) > 18 ? Phaser.Math.Clamp(dx / 80, -1, 1) : 0;
-        if (ptr.y < k.y - 170) {
-          jh = true;
-          if (!this.ptrWasDown) jp = true;
-        }
-      }
-      if (i === 0) this.ptrWasDown = ptr.isDown;
       if (this.over) k.drive(0, false, false, false);
       else k.drive(ix, true, jp, jh);
     });

@@ -78,35 +78,35 @@ export class Yard extends PlayScene {
     // ---- the house and porch
     this.add.image(-100, G + 12, 'house_back').setOrigin(0, 1).setDepth(-20);
     this.add.image(150, G + 2, 'door').setOrigin(0.5, 1).setDepth(-19);
-    this.addInteract({ x: 150, y: G - 110, r: 95, action: () => this.go('House', { from: 'yard' }) });
+    this.addInteract({ label: 'Go inside', x: 150, y: G - 110, r: 95, action: () => this.go('House', { from: 'yard' }) });
     this.add.image(380, G + 6, 'dogbed').setOrigin(0.5, 1).setDepth(1);
 
     // ---- big tree with the tire swing
     this.add.image(840, G + 14, 'tree').setOrigin(0.5, 1).setDepth(-10);
     this.tire = this.add.image(986, G - 372, 'tire').setOrigin(0.5, 0).setDepth(15);
-    this.addInteract({ x: 986, y: G - 110, r: 85, enabled: () => !this.swing, action: (k) => this.startSwing(k) });
+    this.addInteract({ label: 'Swing', x: 986, y: G - 110, r: 85, enabled: () => !this.swing, action: (k) => this.startSwing(k) });
     this.shakeables.push({ x: 840, done: false, shake: () => this.shakeTree(840, 'acorn') });
 
     // wagon
     this.wagon = this.add.image(1180, G + 4, 'wagon').setOrigin(0.5, 1).setDepth(19);
-    this.addInteract({ x: 0, y: 0, target: this.wagon, r: 90, enabled: () => !this.swing, action: (k) => this.toggleWagon(k) });
+    this.addInteract({ label: 'Wagon', x: 0, y: 0, target: this.wagon, r: 90, enabled: () => !this.swing, action: (k) => this.toggleWagon(k) });
 
     // ball for fetch
     this.ball = this.add.image(600, G - 18, 'ball').setDepth(23).setData('free', true);
-    this.addInteract({ x: 0, y: 0, target: this.ball, r: 70, enabled: () => !!this.ball.getData('free') && !this.kid1.carrying && !this.kid2.carrying, action: (k) => this.pickBall(k) });
+    this.addInteract({ label: 'Pick up', x: 0, y: 0, target: this.ball, r: 70, enabled: () => !!this.ball.getData('free') && !this.kid1.carrying && !this.kid2.carrying, action: (k) => this.pickBall(k) });
     this.events.off('fetched');
     this.events.on('fetched', (n: number) => n >= 3 && this.awardSticker('fetch'));
 
     // ---- sandbox
     this.add.image(1560, G + 10, 'sandbox').setOrigin(0.5, 1).setDepth(1);
-    this.addInteract({ x: 1560, y: G - 40, r: 110, action: (k) => this.digSand(k) });
+    this.addInteract({ label: 'Dig', x: 1560, y: G - 40, r: 110, action: (k) => this.digSand(k) });
     this.pois.push({ x: 1470, onPoke: () => this.fx.dust.emitParticleAt(1490, G - 30, 3) });
 
     // ---- sprinkler and its rainbow
     this.rainbow = this.add.image(2050, G - 10, 'rainbow').setOrigin(0.5, 1).setDepth(-12).setAlpha(0);
     this.sprinkler = this.add.image(2050, G + 6, 'sprinkler').setOrigin(0.5, 1).setDepth(16);
     this.water = this.add.particles(2050, G - 44, 'p_drop', { speed: { min: 380, max: 600 }, angle: { min: 215, max: 325 }, gravityY: 800, lifespan: 1200, scale: { start: 1.5, end: 0.8 }, alpha: { start: 0.95, end: 0.4 }, frequency: 9, emitting: false }).setDepth(17);
-    this.addInteract({ x: 2050, y: G - 30, r: 80, action: () => this.toggleSprinkler() });
+    this.addInteract({ label: 'Water', x: 2050, y: G - 30, r: 80, action: () => this.toggleSprinkler() });
 
     // ---- puddles
     [[2480, 280], [3080, 240]].forEach(([x, w]) => {
@@ -133,7 +133,7 @@ export class Yard extends PlayScene {
     // flat rock hiding a roly-poly
     const rock = this.add.image(3330, G + 6, 'flatrock').setOrigin(0.2, 1).setDepth(3);
     let flipped = Save.has('rolypoly');
-    this.addInteract({
+    this.addInteract({ label: 'Flip rock',
       x: 3350,
       y: G - 30,
       r: 80,
@@ -170,7 +170,7 @@ export class Yard extends PlayScene {
       const mound = this.add.image(x, G + 4, 'mound').setOrigin(0.5, 1).setDepth(2);
       const spot = { x, id, dug: false, mound };
       this.digSpots.push(spot);
-      this.addInteract({
+      this.addInteract({ label: 'Dig',
         x,
         y: G - 20,
         r: 70,
@@ -187,7 +187,7 @@ export class Yard extends PlayScene {
     else if (!this.dusk) {
       this.tweens.add({ targets: this.bush, angle: { from: -1.5, to: 1.5 }, duration: 240, yoyo: true, repeat: -1, repeatDelay: 2600 });
       const spark = this.time.addEvent({ delay: 1400, loop: true, callback: () => this.fx.spark.emitParticleAt(3900 + Phaser.Math.Between(-70, 70), G - 80 - Math.random() * 60, 1) });
-      this.addInteract({
+      this.addInteract({ label: 'Look',
         x: 3900,
         y: G - 60,
         r: 100,
@@ -253,7 +253,7 @@ export class Yard extends PlayScene {
       this.box.setPosition(3900, G - 30).setScale(0.2);
       this.tweens.add({ targets: this.box, x, y: G + 6, scale: 0.86, duration: 700, ease: 'Back.out' });
     }
-    this.addInteract({ x, y: G - 80, r: 95, enabled: () => !this.dusk && !this.launching, action: () => this.launch() });
+    this.addInteract({ label: 'Blast off', x, y: G - 80, r: 95, enabled: () => !this.dusk && !this.launching, action: () => this.launch() });
   }
 
   private launch() {

@@ -20,6 +20,8 @@ export interface Interactable {
   action: (kid: Kid) => void;
   /** hide the hand prompt (still usable) */
   quiet?: boolean | (() => boolean);
+  /** word on the touch action button */
+  label?: string;
   /** only used when nothing else is in reach (petting the dog) */
   low?: boolean | (() => boolean);
 }
@@ -122,9 +124,10 @@ export class PlayScene extends Phaser.Scene {
     this.tapMarker = this.add.image(0, 0, 'tap_ring').setDepth(44).setVisible(false);
     this.input.off('pointerdown', this.onTapDown, this);
     this.input.off('pointerup', this.onTapUp, this);
-    this.input.on('pointerdown', this.onTapDown, this);
-    this.input.on('pointerup', this.onTapUp, this);
-    this.input.on('pointerupoutside', this.onTapUp, this);
+    this.input.off('pointerdown', this.onTapThing, this);
+    // Touch uses the floating joystick and buttons in the UI scene. Tapping a thing in the
+    // world still uses it, but tapping empty ground does not walk there.
+    this.input.on('pointerdown', this.onTapThing, this);
     this.prompt = this.add.image(0, 0, 'prompt').setDepth(70).setVisible(false).setOrigin(0.5, 1);
     this.promptKey = this.add.text(0, 0, 'E', { fontFamily: FONT, fontSize: '20px', color: '#fffaf0', backgroundColor: '#5a4636', padding: { x: 7, y: 1 } }).setOrigin(0.5).setDepth(71).setVisible(false);
     this.tweens.add({ targets: this.prompt, scale: 1.12, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
@@ -154,6 +157,7 @@ export class PlayScene extends Phaser.Scene {
     this.physics.add.collider(this.dog, this.platforms);
     // petting
     this.addInteract({
+      label: 'Pet',
       x: 0,
       y: 0,
       target: this.dog,
@@ -256,7 +260,7 @@ export class PlayScene extends Phaser.Scene {
   /** screen areas that belong to the overlay buttons */
   private onOverlayButton(p: Phaser.Input.Pointer) {
     if (p.y < 90 && p.x > 1000) return true;
-    if (controls.touchSeen && Phaser.Math.Distance.Between(p.x, p.y, 1180, 610) < 72) return true;
+    if (controls.touchSeen && p.x > 940 && p.y > 400) return true;
     return false;
   }
   private onTapDown(p: Phaser.Input.Pointer) {
@@ -305,6 +309,24 @@ export class PlayScene extends Phaser.Scene {
     // tapping well above the kid means "jump up there"
     if (wy < k1.y - 150) this.tapJumpAt = this.time.now;
     this.showTap(wx, Math.min(wy, k1.y), false);
+  }
+  /** tap directly on something (the dog, a door) to walk over and use it */
+  private onTapThing(p: Phaser.Input.Pointer) {
+    // on a touch screen the finger drives the joystick instead
+    if (p.wasTouch || this.onOverlayButton(p)) return;
+    if (this.busy || this.game.registry.get('modal') || this.kid1.riding) return;
+    const wx = p.worldX;
+    const wy = p.worldY;
+    for (const o of this.interactables) {
+      if (o.enabled && !o.enabled()) continue;
+      const q = this.interactPos(o);
+      if (Phaser.Math.Distance.Between(wx, wy, q.x, q.y) < 60) {
+        this.tapUse = o;
+        this.tapX = q.x;
+        this.showTap(q.x, q.y, true);
+        return;
+      }
+    }
   }
   private onTapUp(p: Phaser.Input.Pointer) {
     if (this.tapHeld === p) {
@@ -528,6 +550,8 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private updatePrompt() {
+    const mine = this.busy || this.kid1.riding ? undefined : this.nearest(this.kid1);
+    this.game.registry.set('action', this.kid1.riding ? '' : mine ? mine.label || 'Use' : this.kid1.carrying ? 'Throw' : '');
     let o = this.busy ? undefined : this.nearest(this.kid1);
     if (!o && controls.p2Active && !this.busy) o = this.nearest(this.kid2);
     if (o && !(typeof o.quiet === 'function' ? o.quiet() : o.quiet)) {

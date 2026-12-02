@@ -5,8 +5,8 @@
 // Player 2: press Enter (or any button on a second gamepad) to drop in. Arrows move,
 //           Up jumps, Right Shift runs, Enter interacts, "/" holds hands. Backspace leaves.
 // Gamepad:  stick or d-pad, A jump, X interact, B or a trigger to run, Y hold hands.
-// Touch / mouse: tap or click where to walk, tap a thing to use it, tap the little one to
-//           hold hands, tap above to jump (see PlayScene). A jump button stays on screen.
+// Touch:    hold anywhere on the left and drag for a floating joystick (push far to run),
+//           a jump button and an action button that names what it will do (see UI.ts).
 import Phaser from 'phaser';
 
 export interface PInput {
@@ -26,6 +26,9 @@ export interface PInput {
 const blank = (): PInput => ({ x: 0, y: 0, run: false, jump: false, jumpPressed: false, interactPressed: false, handsPressed: false, left: false, right: false, up: false, down: false, back: false });
 
 export interface TouchState {
+  /** floating joystick, -1..1 */
+  x: number;
+  y: number;
   left: boolean;
   right: boolean;
   jump: boolean;
@@ -40,7 +43,7 @@ class ControlsImpl {
   p1 = blank();
   p2 = blank();
   p2Active = false;
-  touch: TouchState = { left: false, right: false, jump: false, interact: false, hands: false, run: false };
+  touch: TouchState = { x: 0, y: 0, left: false, right: false, jump: false, interact: false, hands: false, run: false };
   touchSeen = false;
   padSeen = false;
   anyPressed = false;
@@ -127,9 +130,9 @@ class ControlsImpl {
     const clamp = (v: number) => Math.max(-1, Math.min(1, v));
 
     const a = this.p1;
-    a.x = clamp((k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0) + (solo ? (k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0) : 0) + (g0?.ax || 0) + (t.right ? 1 : 0) - (t.left ? 1 : 0));
-    a.y = clamp((k('KeyS') ? 1 : 0) - (k('KeyW') ? 1 : 0) + (solo ? (k('ArrowDown') ? 1 : 0) - (k('ArrowUp') ? 1 : 0) : 0) + (g0?.ay || 0));
-    a.run = k('ShiftLeft') || (solo && k('ShiftRight')) || !!g0?.b(1) || !!g0?.b(7) || !!g0?.b(5) || t.run;
+    a.x = clamp((k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0) + (solo ? (k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0) : 0) + (g0?.ax || 0) + (t.right ? 1 : 0) - (t.left ? 1 : 0) + t.x);
+    a.y = clamp((k('KeyS') ? 1 : 0) - (k('KeyW') ? 1 : 0) + (solo ? (k('ArrowDown') ? 1 : 0) - (k('ArrowUp') ? 1 : 0) : 0) + (g0?.ay || 0) + t.y);
+    a.run = k('ShiftLeft') || (solo && k('ShiftRight')) || !!g0?.b(1) || !!g0?.b(7) || !!g0?.b(5) || t.run || Math.abs(t.x) > 0.8;
     a.jump = k('KeyW') || k('Space') || (solo && k('ArrowUp')) || !!g0?.b(0) || t.jump;
     a.jumpPressed = kp('KeyW') || kp('Space') || (solo && kp('ArrowUp')) || !!g0?.bp(0) || (t.jump && !pt.jump);
     a.interactPressed = kp('KeyE') || kp('KeyF') || !!g0?.bp(2) || (t.interact && !pt.interact);

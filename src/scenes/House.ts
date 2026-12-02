@@ -55,26 +55,26 @@ export class House extends PlayScene {
 
     // laundry basket: sock matching
     this.add.image(1010, FLOOR + 2, 'basket').setOrigin(0.5, 1).setDepth(3);
-    this.addInteract({ x: 1010, y: FLOOR - 50, r: 90, action: () => this.go('Socks', { x: 1010 }) });
+    this.addInteract({ label: 'Socks', x: 1010, y: FLOOR - 50, r: 90, action: () => this.go('Socks', { x: 1010 }) });
     this.pois.push({ x: 960 });
 
     // ---- kitchen (right)
     this.add.image(1960, FLOOR, 'fridge').setOrigin(0.5, 1).setDepth(2);
     this.fridgeArt();
     this.add.image(2160, FLOOR, 'stove').setOrigin(0.5, 1).setDepth(2);
-    this.addInteract({ x: 2160, y: FLOOR - 110, r: 95, action: () => this.go('Pancakes', { x: 2160 }) });
+    this.addInteract({ label: 'Cook', x: 2160, y: FLOOR - 110, r: 95, action: () => this.go('Pancakes', { x: 2160 }) });
     this.add.image(2440, FLOOR + 4, 'table').setDepth(1).setOrigin(0.5, 1).setDepth(2);
     this.add.image(2496, FLOOR - 128, 'vase_flowers').setOrigin(0.5, 1).setDepth(3);
     this.pois.push({ x: 2320 });
 
     this.mom = this.add.sprite(2330, FLOOR + 2, 'mom', 0).setOrigin(66 / 140, 250 / 260).setDepth(10);
-    this.addInteract({ x: 2330, y: FLOOR - 120, r: 80, action: () => this.momTalk() });
+    this.addInteract({ label: 'Talk', x: 2330, y: FLOOR - 120, r: 80, action: () => this.momTalk() });
 
     // back door
     this.add.image(2640, FLOOR + 2, 'door').setOrigin(0.5, 1).setDepth(1);
     const arrow = this.add.image(2640, FLOOR - 350, 'arrow').setAngle(90).setDepth(5).setVisible(!this.dusk);
     this.tweens.add({ targets: arrow, y: FLOOR - 335, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    this.addInteract({
+    this.addInteract({ label: 'Go outside',
       x: 2640,
       y: FLOOR - 110,
       r: 95,
@@ -124,7 +124,7 @@ export class House extends PlayScene {
     }
     const names = { stickers: 'Stickers', box: 'Treasures', shelf: 'Rocks', jars: 'Bugs' };
     label(this, x, FLOOR - img.height - 26, names[kind], 26, '#a07a52').setDepth(2);
-    this.addInteract({ x, y: FLOOR - 80, r: 100, action: () => this.overlay('Collection', { kind }) });
+    this.addInteract({ label: 'Look', x, y: FLOOR - 80, r: 100, action: () => this.overlay('Collection', { kind }) });
     return img;
   }
 

@@ -18,7 +18,15 @@ export class UI extends Phaser.Scene {
   private queue: Toast[] = [];
   private showing = false;
   private p2Badge!: Phaser.GameObjects.Container;
-  private runBtn!: Phaser.GameObjects.Image;
+  private stickBase!: Phaser.GameObjects.Graphics;
+  private stickKnob!: Phaser.GameObjects.Graphics;
+  private stickId = -1;
+  private stickX = 0;
+  private stickY = 0;
+  private actionText!: Phaser.GameObjects.Text;
+  private actionBtn!: { g: Phaser.GameObjects.Graphics; ic: Phaser.GameObjects.Image; zone: Phaser.GameObjects.Zone };
+  private handsBtn!: { g: Phaser.GameObjects.Graphics; ic: Phaser.GameObjects.Image; zone: Phaser.GameObjects.Zone };
+  private lastAction = '';
   private pauseBtn!: Phaser.GameObjects.Container;
   private finds!: Phaser.GameObjects.Container;
   private findsText!: Phaser.GameObjects.Text;
@@ -95,27 +103,99 @@ export class UI extends Phaser.Scene {
   }
 
   private buildTouch() {
+    this.input.addPointer(3);
     this.touchLayer = this.add.container(0, 0).setVisible(false);
-    const mk = (x: number, y: number, key: string, scale: number, prop: keyof TouchState, toggle = false) => {
-      const b = this.add.image(x, y, key).setScale(scale).setAlpha(0.6).setInteractive();
+    // round button: pressed while a finger is on it
+    const btn = (x: number, y: number, rad: number, prop: 'jump' | 'interact' | 'hands', icon: string, iconScale: number) => {
+      const g = this.add.graphics();
+      const draw = (down: boolean) => {
+        g.clear();
+        g.fillStyle(0x2a2030, down ? 0.35 : 0.22);
+        g.fillCircle(x + 2, y + 4, rad);
+        g.fillStyle(0xfffaf0, down ? 0.95 : 0.78);
+        g.fillCircle(x, y, rad * (down ? 0.94 : 1));
+        g.lineStyle(3, 0xe2b46a, down ? 1 : 0.8);
+        g.strokeCircle(x, y, rad * (down ? 0.94 : 1));
+      };
+      draw(false);
+      const ic = this.add.image(x, y - (prop === 'interact' ? 10 : 0), icon).setScale(iconScale);
+      const zone = this.add.zone(x, y, rad * 2.3, rad * 2.3).setInteractive();
       const set = (v: boolean) => {
         controls.touch[prop] = v;
-        b.setAlpha(v ? 0.95 : 0.6);
+        draw(v);
       };
-      if (toggle) {
-        b.on('pointerdown', () => set(!controls.touch[prop]));
-      } else {
-        b.on('pointerdown', () => set(true));
-        b.on('pointerup', () => set(false));
-        b.on('pointerout', () => set(false));
-      }
-      this.touchLayer.add(b);
-      return b;
+      zone.on('pointerdown', () => set(true));
+      zone.on('pointerup', () => set(false));
+      zone.on('pointerout', () => set(false));
+      this.touchLayer.add([g, ic, zone]);
+      return { g, ic, zone };
     };
-    // Touch anywhere to walk and tap things to use them (see PlayScene). Only a jump
-    // button stays on screen, for the platforming bits.
-    mk(1180, 610, 'ui_jump', 0.95, 'jump');
-    this.runBtn = this.add.image(-200, -200, 'ui_run').setVisible(false);
+    btn(1180, 600, 62, 'jump', 'ui_jump', 0.62);
+    const act = btn(1030, 640, 66, 'interact', 'ui_hand', 0.5);
+    this.actionText = label(this, 1030, 672, '', 20, INK);
+    this.actionBtn = act;
+    this.touchLayer.add(this.actionText);
+    const hands = btn(1196, 462, 40, 'hands', 'ui_heart', 0.4);
+    this.handsBtn = hands;
+
+    // floating joystick: put a finger down anywhere on the open screen and drag
+    this.stickBase = this.add.graphics();
+    this.stickKnob = this.add.graphics();
+    this.touchLayer.add([this.stickBase, this.stickKnob]);
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+      if (!this.touchLayer.visible || this.stickId >= 0 || over.length) return;
+      if (p.y < 96 && p.x > 980) return;
+      this.stickId = p.id;
+      this.stickX = p.x;
+      this.stickY = p.y;
+      this.drawStick(0, 0);
+    });
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (p.id !== this.stickId) return;
+      let dx = p.x - this.stickX;
+      let dy = p.y - this.stickY;
+      const d = Math.hypot(dx, dy);
+      const R = 70;
+      if (d > R) {
+        // the base follows a finger that drags far away
+        this.stickX += (dx / d) * (d - R);
+        this.stickY += (dy / d) * (d - R);
+        dx = (dx / d) * R;
+        dy = (dy / d) * R;
+      }
+      const nx = dx / R;
+      const ny = dy / R;
+      controls.touch.x = Math.abs(nx) < 0.15 ? 0 : nx;
+      controls.touch.y = Math.abs(ny) < 0.3 ? 0 : ny;
+      this.drawStick(dx, dy);
+    });
+    const end = (p: Phaser.Input.Pointer) => p.id === this.stickId && this.stickEnd();
+    this.input.on('pointerup', end);
+    this.input.on('pointerupoutside', end);
+  }
+
+  private drawStick(dx: number, dy: number) {
+    const b = this.stickBase;
+    const k = this.stickKnob;
+    b.clear();
+    k.clear();
+    b.fillStyle(0x2a2030, 0.18);
+    b.fillCircle(this.stickX, this.stickY, 78);
+    b.lineStyle(3, 0xfffaf0, 0.55);
+    b.strokeCircle(this.stickX, this.stickY, 78);
+    k.fillStyle(0x2a2030, 0.25);
+    k.fillCircle(this.stickX + dx + 2, this.stickY + dy + 4, 34);
+    k.fillStyle(0xfffaf0, 0.9);
+    k.fillCircle(this.stickX + dx, this.stickY + dy, 34);
+    k.lineStyle(3, 0xe2b46a, 0.9);
+    k.strokeCircle(this.stickX + dx, this.stickY + dy, 34);
+  }
+  stickEnd() {
+    this.stickId = -1;
+    controls.touch.x = 0;
+    controls.touch.y = 0;
+    this.stickBase?.clear();
+    this.stickKnob?.clear();
   }
 
   private showHint(text: string) {
@@ -174,12 +254,36 @@ export class UI extends Phaser.Scene {
 
   update() {
     const modal = !!this.game.registry.get('modal');
-    const show = controls.touchSeen && !modal;
+    const scenes = this.game.scene.getScenes(true);
+    const play = scenes.find((sc) => (sc as any).kid1) as any;
+    const walking = !!play || this.game.scene.isActive('MeteorDodge');
+    const show = controls.touchSeen && !modal && walking;
     if (this.touchLayer.visible !== show) {
       this.touchLayer.setVisible(show);
-      if (!show) Object.assign(controls.touch, { left: false, right: false, jump: false, interact: false, hands: false });
+      if (!show) {
+        Object.assign(controls.touch, { x: 0, y: 0, left: false, right: false, jump: false, interact: false, hands: false });
+        this.stickEnd();
+      }
     }
-    this.runBtn.setAlpha(controls.touch.run ? 0.95 : 0.6);
+    if (show) {
+      // the action button says what it will do; with nothing in reach it calls the dog
+      const act = play ? (this.game.registry.get('action') as string) || (play.dog ? 'Call dog' : '') : '';
+      if (act !== this.lastAction) {
+        this.lastAction = act;
+        this.actionText.setText(act);
+        const live = act && act !== 'Call dog';
+        this.actionBtn.ic.setVisible(!!act).setScale(live ? 0.55 : 0.45);
+        this.actionBtn.zone.input!.enabled = !!act;
+        this.actionBtn.g.setAlpha(act ? 1 : 0);
+        this.actionText.setAlpha(live ? 1 : 0.7);
+        this.tweens.killTweensOf(this.actionBtn.ic);
+        if (live) this.tweens.add({ targets: this.actionBtn.ic, scale: 0.62, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      }
+      const handsOk = !!play && !controls.p2Active;
+      this.handsBtn.g.setVisible(handsOk);
+      this.handsBtn.ic.setVisible(handsOk);
+      this.handsBtn.zone.input!.enabled = handsOk;
+    }
     const playing = this.game.scene.getScenes(true).some((sc) => (sc as any).kid1) && !modal;
     this.pauseBtn.setVisible(playing);
     this.finds.setVisible(playing);
