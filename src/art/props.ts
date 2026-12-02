@@ -1019,6 +1019,11 @@ function makeMini(scene: Phaser.Scene) {
     ['#e2b46a', '#c9785a', 'stripes'],
     ['#a99cc5', '#fdf6e3', 'stars'],
     ['#f4ead6', '#d98f8f', 'dots'],
+    // near-twins of the ones above, for the higher levels
+    ['#d98f8f', '#fdf6e3', 'dots'],
+    ['#7fa3b8', '#f6e08a', 'stripes'],
+    ['#9db08a', '#c9785a', 'zigzag'],
+    ['#a99cc5', '#f6e08a', 'stars'],
   ];
   sockCols.forEach(([base, accent, pattern], i) => {
     tex(scene, `sock_${i}`, 110, 140, (c, r) => {
@@ -1054,6 +1059,22 @@ function makeMini(scene: Phaser.Scene) {
       c.restore();
       paint(c, r, shade(base, -0.15), () => R(c, 22, 6, 46, 18, 5), [22, 6, 46, 18], { dabs: 1 });
     });
+  });
+  tex(scene, 'sock_back', 110, 140, (c, r) => {
+    // a folded-over sock seen from the back: you can't tell which it is
+    paint(c, r, '#e9dfcc', () => R(c, 14, 14, 82, 112, 22), [14, 14, 82, 112], { edge: 0.4, lw: 2, dabs: 10 });
+    c.strokeStyle = rgba('#a98a66', 0.5);
+    c.lineWidth = 3;
+    for (let y = 34; y < 120; y += 16) {
+      c.beginPath();
+      c.moveTo(24, y);
+      c.lineTo(86, y);
+      c.stroke();
+    }
+    c.fillStyle = rgba('#a98a66', 0.8);
+    c.font = 'bold 44px sans-serif';
+    c.textAlign = 'center';
+    c.fillText('?', 55, 86);
   });
   tex(scene, 'big_basket', 300, 220, (c, r) => {
     paint(c, r, '#d9b98a', () => P(c, [20, 50, 280, 50, 256, 214, 44, 214]), [20, 50, 260, 164], { dabs: 14 });

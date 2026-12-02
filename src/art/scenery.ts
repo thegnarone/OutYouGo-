@@ -58,6 +58,38 @@ function grade(scene: Phaser.Scene, keys: string[], strength = 1) {
     });
 }
 
+/** a crisp dark line around a prop's silhouette so it reads against the painted ground */
+function ink(scene: Phaser.Scene, keys: string[], width = 1.5) {
+  for (const k of keys) {
+    if (!scene.textures.exists(k)) continue;
+    const t = scene.textures.get(k) as Phaser.Textures.CanvasTexture;
+    if (!t.getContext) continue;
+    const c = t.getContext();
+    const w = t.width;
+    const h = t.height;
+    const src = document.createElement('canvas');
+    src.width = w;
+    src.height = h;
+    src.getContext('2d')!.drawImage(t.getSourceImage() as HTMLCanvasElement, 0, 0);
+    const o = document.createElement('canvas');
+    o.width = w;
+    o.height = h;
+    const oc = o.getContext('2d')!;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      oc.drawImage(src, Math.cos(a) * width, Math.sin(a) * width);
+    }
+    oc.globalCompositeOperation = 'source-in';
+    oc.fillStyle = 'rgba(44,32,38,0.75)';
+    oc.fillRect(0, 0, w, h);
+    oc.globalCompositeOperation = 'source-over';
+    oc.drawImage(src, 0, 0);
+    c.clearRect(0, 0, w, h);
+    c.drawImage(o, 0, 0);
+    t.refresh();
+  }
+}
+
 const TREE: Pal = ['#2c4638', '#4a7044', '#84a44c', '#dcd070'];
 const TREE_FAR: Pal = ['#4f7062', '#6a8c68', '#98ae6c', '#d6cf88'];
 const TREE_DUSKY: Pal = ['#3e5c50', '#5b8058', '#8ea85c', '#d9cf7c'];
@@ -242,6 +274,13 @@ export function makeScenery(scene: Phaser.Scene) {
     rail(132);
     for (let x = 0; x < 256; x += 32) {
       const top = 14 + r.range(-3, 3);
+      // the board's sunlit edge: it has thickness
+      c.fillStyle = '#fbf3e2';
+      c.beginPath();
+      P(c, [x + 28, top + 16, x + 32, top + 19, x + 32, 190, x + 28, 190]);
+      c.fill();
+      c.fillStyle = 'rgba(90,110,120,0.3)';
+      c.fillRect(x + 28, 120, 4, 70);
       const path = () => P(c, [x + 4, 190, x + 4, top + 16, x + 16, top, x + 28, top + 16, x + 28, 190]);
       paint(c, r, '#ece2cc', path, [x + 4, top, 24, 190 - top], { dabs: 16, edge: 0.2, light: 0.1, dir: 1.55 });
       c.save();
@@ -258,6 +297,15 @@ export function makeScenery(scene: Phaser.Scene) {
       g.addColorStop(1, 'rgba(84,118,96,0.42)');
       c.fillStyle = g;
       c.fillRect(x, 100, 32, 90);
+      // shadow cast by the rails across the boards, and a crisp board edge
+      c.fillStyle = 'rgba(70,74,120,0.22)';
+      c.fillRect(x, 75, 32, 6);
+      c.fillRect(x, 145, 32, 6);
+      c.strokeStyle = 'rgba(80,70,80,0.55)';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      path();
+      c.stroke();
       // weathering
       c.strokeStyle = 'rgba(120,104,90,0.22)';
       c.lineWidth = 1;
@@ -299,6 +347,25 @@ export function makeScenery(scene: Phaser.Scene) {
         c.stroke();
       });
     }
+    // mown stripes, slanted like a lawn seen from a little above
+    c.save();
+    c.beginPath();
+    c.rect(0, 30, 512, 300);
+    c.clip();
+    for (let k = -4; k < 12; k++) {
+      const x0 = k * 64;
+      c.fillStyle = k % 2 ? 'rgba(220,226,140,0.1)' : 'rgba(30,70,50,0.1)';
+      c.beginPath();
+      P(c, [x0, 30, x0 + 64, 30, x0 + 64 - 150, 330, x0 - 150, 330]);
+      c.fill();
+    }
+    // shade along the back where the fence and hedge block the low sun
+    const sh = c.createLinearGradient(0, 28, 0, 90);
+    sh.addColorStop(0, 'rgba(30,54,58,0.42)');
+    sh.addColorStop(1, 'rgba(30,54,58,0)');
+    c.fillStyle = sh;
+    c.fillRect(0, 28, 512, 62);
+    c.restore();
     // pools of sunlight
     for (let i = 0; i < 9; i++) {
       const x = r.next() * 512;
@@ -526,7 +593,22 @@ export function makeScenery(scene: Phaser.Scene) {
     c.fillStyle = g;
     c.fillRect(0, h - 150, w, 150);
   });
+  ink(scene, ['wagon', 'sandbox', 'box_rocket', 'gate', 'tire', 'dogbed', 'flatrock', 'sprinkler', 'ball', 'pinwheel', 'moonflag', 'sign_meteor', 'sign_rings', 'alien_rock', 'teddy', 'lantern', 'lantern_lit', 'fridge', 'stove', 'table', 'shelf', 'chest', 'bookstand', 'basket', 'sofa', 'lamp', 'plant', 'door', 'vase_flowers', 'jar', 'puddle', 'mound', 'bush', 'cookie', 'star', 'meteor', 'rocket_fly', 'big_basket', 'pan', 'plate']);
   grade(scene, ['wagon', 'sandbox', 'box_rocket', 'gate', 'tire', 'door', 'flatrock', 'mound', 'dogbed', 'pinwheel', 'moonflag', 'fridge', 'stove', 'table', 'shelf', 'chest', 'bookstand', 'basket', 'sofa', 'lamp', 'plant', 'alien_rock', 'teddy', 'sign_meteor', 'sign_rings', 'rocket_fly', 'meteor', 'big_basket']);
+
+  // where a tap is headed
+  tex(scene, 'tap_ring', 120, 120, (c) => {
+    c.strokeStyle = 'rgba(255,250,235,0.95)';
+    c.lineWidth = 7;
+    c.beginPath();
+    c.arc(60, 60, 50, 0, Math.PI * 2);
+    c.stroke();
+    c.strokeStyle = 'rgba(90,70,54,0.5)';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(60, 60, 55, 0, Math.PI * 2);
+    c.stroke();
+  });
 
   // ------------------------------------------------------------ canvas tooth and vignette
   tex(scene, 'paper', 256, 256, (c, r) => {
@@ -550,10 +632,64 @@ export function makeScenery(scene: Phaser.Scene) {
     c.fillStyle = g;
     c.fillRect(0, 0, 640, 360);
   });
+  // floorboards seen from a little above: slanted seams, alternating planks, shade at the wall
+  tex(scene, 'house_floor', 512, 200, (c, r) => {
+    const g = c.createLinearGradient(0, 0, 0, 200);
+    g.addColorStop(0, '#7e5638');
+    g.addColorStop(0.35, '#a87a52');
+    g.addColorStop(1, '#b98a5e');
+    c.fillStyle = g;
+    c.fillRect(0, 0, 512, 200);
+    const tones = ['#b08356', '#a07247', '#bb8f62', '#9a6c44'];
+    for (let k = -3; k < 9; k++) {
+      const x0 = k * 64;
+      const tone = tones[((k % 4) + 4) % 4];
+      c.fillStyle = rgba(tone, 0.45);
+      c.beginPath();
+      P(c, [x0, 0, x0 + 64, 0, x0 + 64 - 110, 200, x0 - 110, 200]);
+      c.fill();
+      // grain running along each plank
+      c.strokeStyle = rgba('#6a4630', 0.22);
+      c.lineWidth = 1;
+      for (let j = 0; j < 5; j++) {
+        const t = r.range(0.15, 0.85);
+        c.beginPath();
+        c.moveTo(x0 + 64 * t, 0);
+        c.lineTo(x0 + 64 * t - 110, 200);
+        c.stroke();
+      }
+      // seam with a lit edge
+      c.strokeStyle = 'rgba(58,36,30,0.6)';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(x0, 0);
+      c.lineTo(x0 - 110, 200);
+      c.stroke();
+      c.strokeStyle = 'rgba(255,228,180,0.25)';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(x0 + 2, 0);
+      c.lineTo(x0 - 108, 200);
+      c.stroke();
+      // board ends
+      const ey = r.range(40, 170);
+      c.strokeStyle = 'rgba(58,36,30,0.45)';
+      c.beginPath();
+      c.moveTo(x0 + 64 - (ey / 200) * 110, ey);
+      c.lineTo(x0 - (ey / 200) * 110, ey);
+      c.stroke();
+    }
+    // shade where floor meets wall, and a soft sheen from the windows
+    const ao = c.createLinearGradient(0, 0, 0, 40);
+    ao.addColorStop(0, 'rgba(40,24,30,0.55)');
+    ao.addColorStop(1, 'rgba(40,24,30,0)');
+    c.fillStyle = ao;
+    c.fillRect(0, 0, 512, 40);
+  });
+
   // the room: deeper, warmer walls that fall into shadow toward the ceiling
   const mul = (keys: string[], col: string) => keys.forEach((k) => over(scene, k, (c, w, h) => { c.fillStyle = col; c.fillRect(0, 0, w, h); }, 'multiply'));
   mul(['house_wall', 'house_wall_low'], '#e3c6a8');
-  mul(['house_floor'], '#c9a283');
   ['shelf', 'chest', 'bookstand', 'table', 'fridge', 'stove', 'sofa', 'basket'].forEach((k) => over(scene, k, (c, w, h) => { c.fillStyle = 'rgba(120,80,60,0.16)'; c.fillRect(0, 0, w, h); }));
   tex(scene, 'room_light', 64, 720, (c) => {
     const g = c.createLinearGradient(0, 0, 0, 720);

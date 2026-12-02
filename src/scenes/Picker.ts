@@ -22,16 +22,16 @@ export class Picker extends Phaser.Scene {
     this.nav = new MenuNav(this);
     DIFFICULTIES.forEach((d, i) => {
       const info = DIFFICULTY_INFO[d];
-      const x = 340 + i * 300;
+      const x = 205 + i * 290;
       const y = 370;
-      this.add.image(x, y, 'card').setTint(num(info.color)).setAlpha(0.95);
-      this.add.image(x, y, 'card').setScale(0.9, 0.92).setAlpha(0.55);
+      this.add.image(x, y, 'card').setScale(0.95, 1).setTint(num(info.color)).setAlpha(0.95);
+      this.add.image(x, y, 'card').setScale(0.86, 0.92).setAlpha(0.55);
       title(this, x, y - 98, info.label, 40);
-      label(this, x, y - 40, info.blurb, 22, '#6b5544', { wordWrap: { width: 200 } });
+      label(this, x, y - 40, info.blurb, 21, '#6b5544', { wordWrap: { width: 196 } });
       const best = Save.getStars(def.id, d);
-      for (let s = 0; s < 3; s++) this.add.image(x - 58 + s * 58, y + 50, `medal_${best > s ? best : 0}`).setScale(0.66);
+      for (let s = 0; s < 3; s++) this.add.image(x - 54 + s * 54, y + 50, `medal_${best > s ? best : 0}`).setScale(0.6);
       label(this, x, y + 108, best ? 'Best so far' : 'Not tried yet', 20, '#a07a52');
-      this.nav.add(x, y, 236, 296, () => {
+      this.nav.add(x, y, 236, 300, () => {
         Audio.sfx('select');
         this.game.registry.set('modal', false);
         this.scene.stop(this.parentKey);

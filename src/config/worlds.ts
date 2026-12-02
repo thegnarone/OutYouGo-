@@ -1,12 +1,13 @@
 // Data-driven worlds and challenges. To add a world: add an entry here, build its
 // scene (extend PlayScene), register the scene in main.ts, and flip `available`.
 
-export type Difficulty = 'easy' | 'normal' | 'tricky';
-export const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'tricky'];
+export type Difficulty = 'easy' | 'normal' | 'tricky' | 'expert';
+export const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'tricky', 'expert'];
 export const DIFFICULTY_INFO: Record<Difficulty, { label: string; blurb: string; color: string }> = {
   easy: { label: 'Easy', blurb: 'No timer. Nice and slow.', color: '#9db08a' },
   normal: { label: 'Normal', blurb: 'A relaxed timer.', color: '#e2b46a' },
-  tricky: { label: 'Tricky', blurb: 'Faster, with bonus finds.', color: '#d98f8f' },
+  tricky: { label: 'Tricky', blurb: 'Faster and tighter, with bonus finds.', color: '#d98f8f' },
+  expert: { label: 'Expert', blurb: 'For grown-ups. Good luck!', color: '#8f7fb8' },
 };
 
 export interface WorldDef {

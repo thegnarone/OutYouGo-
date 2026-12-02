@@ -29,7 +29,7 @@ export class House extends PlayScene {
     tileStrip(this, 'house_wall', -500, W + 500, FLOOR - 150 - 1022, -50);
     tileStrip(this, 'house_wall_low', -500, W + 500, FLOOR - 150, -49);
     tileStrip(this, 'house_floor', -500, W + 500, FLOOR, -48);
-    tileStrip(this, 'house_floor', -500, W + 500, FLOOR + 199, -48);
+    tileStrip(this, 'house_floor', -500, W + 500, FLOOR + 160, -48).forEach((t) => t.setCrop(0, 40, 512, 160));
     this.add.image(640, 360, 'room_light').setScrollFactor(0).setDepth(-45).setDisplaySize(1280 / this.minZoom + 40, 720 / this.minZoom + 40);
     const win = this.dusk ? 'window_dusk' : 'window';
     [420, 1180, 2230].forEach((x) => {

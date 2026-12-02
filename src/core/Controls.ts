@@ -5,7 +5,8 @@
 // Player 2: press Enter (or any button on a second gamepad) to drop in. Arrows move,
 //           Up jumps, Right Shift runs, Enter interacts, "/" holds hands. Backspace leaves.
 // Gamepad:  stick or d-pad, A jump, X interact, B or a trigger to run, Y hold hands.
-// Touch:    on-screen buttons (see scenes/UI.ts) drive Player 1.
+// Touch / mouse: tap or click where to walk, tap a thing to use it, tap the little one to
+//           hold hands, tap above to jump (see PlayScene). A jump button stays on screen.
 import Phaser from 'phaser';
 
 export interface PInput {

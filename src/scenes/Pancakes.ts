@@ -7,9 +7,22 @@ import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
 import { label, title, MenuNav, pillButton, bubble } from '../ui/widgets';
 
-const TOTAL = 5;
 const PAN = { x: 560, y: 470 };
-const COOK_MS = 4200;
+const MAX_LEVEL = 5;
+/** Each level: more pancakes, they cook faster, the golden window is narrower, and from
+ *  level 4 the meter no longer marks the golden zone, so you judge by colour. */
+const LEVELS = [
+  null,
+  { total: 5, cook: 4200, lo: 0.42, hi: 0.86, zone: true },
+  { total: 6, cook: 3300, lo: 0.48, hi: 0.82, zone: true },
+  { total: 7, cook: 2600, lo: 0.52, hi: 0.78, zone: true },
+  { total: 8, cook: 2100, lo: 0.55, hi: 0.75, zone: false },
+  { total: 10, cook: 1700, lo: 0.58, hi: 0.72, zone: false },
+];
+let TOTAL = 5;
+let COOK_MS = 4200;
+let LO = 0.42;
+let HI = 0.86;
 
 export class Pancakes extends Phaser.Scene {
   private cake!: Phaser.GameObjects.Image;
@@ -30,8 +43,16 @@ export class Pancakes extends Phaser.Scene {
     super('Pancakes');
   }
 
-  create(data: { x?: number }) {
+  private level = 1;
+
+  create(data: { x?: number; level?: number }) {
     this.returnX = data?.x ?? 2160;
+    this.level = Phaser.Math.Clamp(data?.level ?? Save.level('pancakes'), 1, MAX_LEVEL);
+    const L = LEVELS[this.level]!;
+    TOTAL = L.total;
+    COOK_MS = L.cook;
+    LO = L.lo;
+    HI = L.hi;
     this.made = 0;
     this.golden = 0;
     this.stack = [];
@@ -46,7 +67,7 @@ export class Pancakes extends Phaser.Scene {
     this.add.image(PAN.x, PAN.y + 62, 'flame').setScale(1.5, 0.8).setAlpha(0.75).setDepth(4);
     this.add.image(PAN.x + 70, PAN.y, 'pan').setDepth(5);
     this.add.image(1020, 530, 'plate').setDepth(4);
-    title(this, 640, 70, 'Pancake Flip', 52);
+    title(this, 640, 70, `Pancake Flip  ·  Level ${this.level}`, 52);
     label(this, 640, 122, 'Flip when it turns golden!  (Jump, Space or tap)', 26, '#6b5544');
     this.counter = label(this, 1020, 660, '', 30, '#6b5544');
     this.meter = this.add.graphics().setDepth(6);
@@ -82,13 +103,13 @@ export class Pancakes extends Phaser.Scene {
   private press() {
     if (this.state !== 'cooking') return;
     const say = (text: string) => bubble(this, PAN.x, PAN.y - 190, text, 1100).setDepth(20);
-    if (this.cook < 0.42) {
+    if (this.cook < LO) {
       Audio.sfx('nope');
       say('Still gooey! Wait a bit...');
       this.tweens.add({ targets: this.cake, scaleX: 1.08, duration: 90, yoyo: true, repeat: 1 });
       return;
     }
-    const good = this.cook <= 0.86;
+    const good = this.cook <= HI;
     if (good) this.golden++;
     say(good ? 'Golden!' : 'Extra crispy!');
     this.flip(good);
@@ -145,12 +166,15 @@ export class Pancakes extends Phaser.Scene {
     const first = Save.sticker('pancakes');
     if (first) this.game.events.emit('toast', { icon: 'stk_pancakes', text: 'Pancake Pro', sub: 'New sticker!' });
     const msg = this.golden >= TOTAL * 2 ? 'Every flip was golden!' : this.golden >= TOTAL ? 'A lovely golden stack!' : 'A tall, tasty stack!';
+    // level up when at least two thirds of the flips were golden
+    const earned = this.golden >= Math.ceil(TOTAL * 2 * 0.66) && this.level < MAX_LEVEL;
+    if (earned) Save.levelUp('pancakes', this.level, MAX_LEVEL);
     this.time.delayedCall(900, () => {
       this.add.image(640, 330, 'panel').setScale(0.62, 0.5).setDepth(40);
       title(this, 640, 250, 'Yum!', 56).setDepth(41);
-      label(this, 640, 312, msg, 28, '#6b5544').setDepth(41);
+      label(this, 640, 312, earned ? `${msg}  Level ${this.level + 1} unlocked!` : this.level < MAX_LEVEL ? `${msg}  Get ${Math.ceil(TOTAL * 2 * 0.66)} golden flips to level up.` : msg, 26, '#6b5544', { wordWrap: { width: 640 } }).setDepth(41);
       this.nav = new MenuNav(this, 60);
-      const again = pillButton(this, this.nav, 510, 400, 'More!', () => this.scene.restart({ x: this.returnX }), 0xffffff, 0.7);
+      const again = pillButton(this, this.nav, 510, 400, earned ? `Level ${this.level + 1}` : 'Again', () => this.scene.restart({ x: this.returnX, level: earned ? this.level + 1 : this.level }), 0xffffff, 0.7);
       const done = pillButton(this, this.nav, 770, 400, 'Done', () => this.leave(), 0xf6e7b8, 0.7);
       [...again, ...done].forEach((o) => (o as any).setDepth(42));
       this.nav.focus(1);
@@ -199,9 +223,11 @@ export class Pancakes extends Phaser.Scene {
       g.fillStyle(0xf3d79a, 1);
       g.fillRoundedRect(x, y, w, 18, 9);
       g.fillStyle(0xdba659, 1);
-      g.fillRect(x + w * (0.42 / 1.25), y, w * ((0.86 - 0.42) / 1.25), 18);
-      g.fillStyle(0x8a5a36, 0.55);
-      g.fillRoundedRect(x + w * (0.86 / 1.25), y, w * (1 - 0.86 / 1.25), 18, { tl: 0, bl: 0, tr: 9, br: 9 } as any);
+      if (LEVELS[this.level]!.zone) {
+        g.fillRect(x + w * (LO / 1.25), y, w * ((HI - LO) / 1.25), 18);
+        g.fillStyle(0x8a5a36, 0.55);
+        g.fillRoundedRect(x + w * (HI / 1.25), y, w * (1 - HI / 1.25), 18, { tl: 0, bl: 0, tr: 9, br: 9 } as any);
+      }
       const mx = x + w * Phaser.Math.Clamp(this.cook / 1.25, 0, 1);
       g.fillStyle(0x5a4636, 1);
       g.fillTriangle(mx - 9, y - 12, mx + 9, y - 12, mx, y + 4);

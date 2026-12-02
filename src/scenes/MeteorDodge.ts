@@ -11,10 +11,12 @@ import { Kid } from '../entities/Kid';
 import { label, title } from '../ui/widgets';
 
 const G = 600;
+//   Expert: fast, dense, and many meteors aim right at you; it speeds up as it goes.
 const SET = {
-  easy: { count: 14, time: 0, speed: 120, every: 1700, scale: 1.0 },
-  normal: { count: 0, time: 40, speed: 175, every: 1050, scale: 0.9 },
-  tricky: { count: 0, time: 40, speed: 240, every: 720, scale: 0.85 },
+  easy: { count: 14, time: 0, speed: 130, every: 1600, scale: 1.0, aim: 0, ramp: 0 },
+  normal: { count: 0, time: 40, speed: 210, every: 880, scale: 0.95, aim: 0.15, ramp: 0.2 },
+  tricky: { count: 0, time: 45, speed: 290, every: 580, scale: 0.9, aim: 0.35, ramp: 0.35 },
+  expert: { count: 0, time: 50, speed: 370, every: 400, scale: 0.85, aim: 0.6, ramp: 0.55 },
 };
 
 interface Rock {
@@ -39,6 +41,7 @@ export class MeteorDodge extends Phaser.Scene {
   private dustGot = 0;
   private safeUntil: number[] = [0, 0];
   private over = false;
+  private ptrWasDown = false;
   private started = false;
   private hud!: Phaser.GameObjects.Text;
   private bonkText!: Phaser.GameObjects.Text;
@@ -100,11 +103,21 @@ export class MeteorDodge extends Phaser.Scene {
 
   private spawn(dust: boolean) {
     const cfg = SET[this.diff];
-    const x = Phaser.Math.Between(110, 1170);
+    // later in the round everything gets a little quicker
+    const prog = cfg.time ? 1 - Math.max(0, this.left) / (cfg.time * 1000) : this.spawned / Math.max(1, cfg.count);
+    const speed = cfg.speed * (1 + cfg.ramp * prog);
+    let x = Phaser.Math.Between(110, 1170);
     const sc = dust ? 1 : cfg.scale * Phaser.Math.FloatBetween(0.85, 1.15);
     const img = this.add.image(x, -70, dust ? 'stardust_bit' : 'meteor').setScale(sc).setDepth(10);
-    const vx = Phaser.Math.Between(-45, 45);
-    const vy = dust ? 110 : cfg.speed * Phaser.Math.FloatBetween(0.85, 1.15);
+    let vx = Phaser.Math.Between(-45, 45);
+    const vy = dust ? 110 : speed * Phaser.Math.FloatBetween(0.85, 1.15);
+    if (!dust && Math.random() < cfg.aim) {
+      // aimed: it will land where a kid is standing right now
+      const k = Phaser.Utils.Array.GetRandom(this.kids);
+      x = Phaser.Math.Clamp(k.x + Phaser.Math.Between(-260, 260), 110, 1170);
+      img.x = x;
+      vx = ((k.x - x) * vy) / (G + 70);
+    }
     const landX = x + (vx * (G + 70)) / vy;
     const shadow = this.add.ellipse(landX, G + 6, 20, 8, 0x3d3550, 0.28).setDepth(1).setVisible(!dust);
     this.rocks.push({ img, shadow, vx, vy, r: dust ? 34 : 36 * sc, dust });
@@ -115,7 +128,7 @@ export class MeteorDodge extends Phaser.Scene {
     this.over = true;
     const medal = this.bonks <= 1 ? 3 : this.bonks <= 4 ? 2 : 1;
     const line = this.bonks === 0 ? 'Not a single bonk. Amazing wiggling!' : this.bonks === 1 ? 'Only one little bonk!' : `${this.bonks} bonks and lots of giggles.`;
-    const bonus = this.diff === 'tricky' && this.dustGot >= 5;
+    const bonus = (this.diff === 'tricky' || this.diff === 'expert') && this.dustGot >= 5;
     this.kids.forEach((k) => k.pose('cheer', 3000));
     this.time.delayedCall(700, () => this.scene.launch('Result', { challenge: 'meteor', difficulty: this.diff, medal, line: bonus ? `${line} You caught ${this.dustGot} bits of stardust!` : line, bonus, returnX: this.returnX, parent: this.scene.key }));
   }
@@ -126,8 +139,22 @@ export class MeteorDodge extends Phaser.Scene {
     const inputs = [controls.p1, controls.p2];
     this.kids.forEach((k, i) => {
       const p = inputs[i];
+      let ix = p.x;
+      let jp = p.jumpPressed;
+      let jh = p.jump;
+      // touch / mouse: player one follows the finger, tap high up to jump
+      const ptr = this.input.activePointer;
+      if (i === 0 && ptr.isDown && !ix) {
+        const dx = ptr.x - k.x;
+        ix = Math.abs(dx) > 18 ? Phaser.Math.Clamp(dx / 80, -1, 1) : 0;
+        if (ptr.y < k.y - 170) {
+          jh = true;
+          if (!this.ptrWasDown) jp = true;
+        }
+      }
+      if (i === 0) this.ptrWasDown = ptr.isDown;
       if (this.over) k.drive(0, false, false, false);
-      else k.drive(p.x, true, p.jumpPressed, p.jump);
+      else k.drive(ix, true, jp, jh);
     });
     if (controls.p1.back && !this.over) {
       this.scene.start('Space', { x: this.returnX });
@@ -144,12 +171,12 @@ export class MeteorDodge extends Phaser.Scene {
         this.spawned++;
         this.spawn(false);
       }
-      if (this.diff === 'tricky' && more && time > this.nextDust) {
+      if ((this.diff === 'tricky' || this.diff === 'expert') && more && time > this.nextDust) {
         this.nextDust = time + 4200;
         this.spawn(true);
       }
       this.hud.setText(timed ? `${Math.max(0, Math.ceil(this.left / 1000))}` : `${Math.max(0, cfg.count - this.spawned) + this.rocks.filter((r) => !r.dust).length} meteors to go`);
-      this.bonkText.setText(`Bonks: ${this.bonks}` + (this.diff === 'tricky' ? `   Stardust: ${this.dustGot}` : ''));
+      this.bonkText.setText(`Bonks: ${this.bonks}` + (this.diff === 'tricky' || this.diff === 'expert' ? `   Stardust: ${this.dustGot}` : ''));
       if (!more && this.rocks.length === 0) this.finish();
     }
 

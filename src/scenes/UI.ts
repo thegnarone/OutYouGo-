@@ -112,12 +112,10 @@ export class UI extends Phaser.Scene {
       this.touchLayer.add(b);
       return b;
     };
-    mk(92, 628, 'ui_left', 1.0, 'left');
-    mk(236, 628, 'ui_right', 1.0, 'right');
-    this.runBtn = mk(92, 500, 'ui_run', 0.62, 'run', true);
-    mk(1180, 620, 'ui_jump', 1.05, 'jump');
-    mk(1044, 652, 'ui_hand', 0.82, 'interact');
-    mk(1206, 488, 'ui_heart', 0.66, 'hands');
+    // Touch anywhere to walk and tap things to use them (see PlayScene). Only a jump
+    // button stays on screen, for the platforming bits.
+    mk(1180, 610, 'ui_jump', 0.95, 'jump');
+    this.runBtn = this.add.image(-200, -200, 'ui_run').setVisible(false);
   }
 
   private showHint(text: string) {

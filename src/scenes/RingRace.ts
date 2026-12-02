@@ -9,10 +9,12 @@ import { Audio } from '../core/Audio';
 import { Difficulty } from '../config/worlds';
 import { label, title, tileStrip } from '../ui/widgets';
 
+//   Expert: tiny rings that drift up and down, a long wild course, and a tight clock.
 const SET = {
-  easy: { rings: 8, scale: 1.25, speed: 300, gold: 0, silver: 0 },
-  normal: { rings: 10, scale: 1.0, speed: 330, gold: 26, silver: 38 },
-  tricky: { rings: 12, scale: 0.8, speed: 390, gold: 25, silver: 34 },
+  easy: { rings: 8, scale: 1.25, speed: 300, gold: 0, silver: 0, amp: 150, drift: 0 },
+  normal: { rings: 12, scale: 0.95, speed: 340, gold: 27, silver: 38, amp: 190, drift: 0 },
+  tricky: { rings: 14, scale: 0.72, speed: 400, gold: 26, silver: 34, amp: 230, drift: 40 },
+  expert: { rings: 16, scale: 0.56, speed: 450, gold: 25, silver: 32, amp: 250, drift: 95 },
 };
 const GAP = 520;
 
@@ -79,11 +81,15 @@ export class RingRace extends Phaser.Scene {
     const rnd = new Phaser.Math.RandomDataGenerator([`rings-${this.diff}`]);
     for (let i = 0; i < cfg.rings; i++) {
       const x = 900 + i * GAP;
-      const y = 330 + Math.sin(i * 1.15) * 170 + rnd.between(-40, 40);
+      const y = Phaser.Math.Clamp(330 + Math.sin(i * 1.15) * cfg.amp + rnd.between(-50, 50), 110, 580);
       const back = this.add.image(x, y, 'ring_back').setScale(cfg.scale).setDepth(4);
       const front = this.add.image(x, y, 'ring_front').setScale(cfg.scale).setDepth(12);
       this.rings.push({ x, y, r: 104 * cfg.scale, back, front, done: false });
-      if (this.diff === 'tricky' && i < cfg.rings - 1 && i % 2 === 0) {
+      if (cfg.drift) {
+        const dir = y > 330 ? -1 : 1;
+        this.tweens.add({ targets: [back, front], y: y + dir * cfg.drift, duration: 1300 + rnd.between(0, 700), yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      }
+      if ((this.diff === 'tricky' || this.diff === 'expert') && i < cfg.rings - 1 && i % 2 === 0) {
         const d = this.add.image(x + GAP / 2, y + (i % 4 ? -150 : 150), 'stardust_bit').setDepth(6);
         d.y = Phaser.Math.Clamp(d.y, 80, 600);
         this.tweens.add({ targets: d, angle: 360, duration: 3000, repeat: -1 });
@@ -118,11 +124,12 @@ export class RingRace extends Phaser.Scene {
       const tint = r.done ? 0x9fe0c8 : on ? 0xfff0a8 : 0xffffff;
       r.back.setTint(tint).setAlpha(r.done ? 0.35 : on ? 1 : 0.6);
       r.front.setTint(tint).setAlpha(r.done ? 0.35 : on ? 1 : 0.6);
-      this.tweens.killTweensOf([r.back, r.front]);
       const base = SET[this.diff].scale;
+      const pulse = r.back.getData('pulse') as Phaser.Tweens.Tween | undefined;
+      pulse?.stop();
       r.back.setScale(base);
       r.front.setScale(base);
-      if (on) this.tweens.add({ targets: [r.back, r.front], scale: base * 1.08, duration: 500, yoyo: true, repeat: -1 });
+      if (on) r.back.setData('pulse', this.tweens.add({ targets: [r.back, r.front], scale: base * 1.08, duration: 500, yoyo: true, repeat: -1 }));
     });
   }
 
@@ -131,7 +138,7 @@ export class RingRace extends Phaser.Scene {
     const cfg = SET[this.diff];
     const t = this.elapsed / 1000;
     const medal = cfg.gold === 0 ? 3 : t <= cfg.gold ? 3 : t <= cfg.silver ? 2 : 1;
-    const bonus = this.diff === 'tricky' && this.dustGot >= 4;
+    const bonus = (this.diff === 'tricky' || this.diff === 'expert') && this.dustGot >= 4;
     let line = cfg.gold === 0 ? 'Every ring! What a pilot.' : `Every ring in ${t.toFixed(1)} seconds.`;
     if (bonus) line += ` You scooped up ${this.dustGot} bits of stardust!`;
     Audio.sfx('cheer');
@@ -180,7 +187,7 @@ export class RingRace extends Phaser.Scene {
       const r = this.rings[this.next];
       if (r) {
         const crossed = (prevX < r.x && this.ship.x >= r.x) || (prevX > r.x && this.ship.x <= r.x);
-        if (crossed && Math.abs(this.ship.y - r.y) < r.r) {
+        if (crossed && Math.abs(this.ship.y - r.back.y) < r.r) {
           r.done = true;
           this.next++;
           Audio.sfx('star');
@@ -201,14 +208,14 @@ export class RingRace extends Phaser.Scene {
     }
 
     // HUD and a pointer to the next ring when it is off screen
-    this.hud.setText(`Ring ${Math.min(this.next + 1, this.rings.length)} of ${this.rings.length}` + (this.diff === 'tricky' ? `   Stardust: ${this.dustGot}` : ''));
+    this.hud.setText(`Ring ${Math.min(this.next + 1, this.rings.length)} of ${this.rings.length}` + (this.diff === 'tricky' || this.diff === 'expert' ? `   Stardust: ${this.dustGot}` : ''));
     this.timerText.setText(cfg.gold ? `${(this.elapsed / 1000).toFixed(1)} s` : '');
     const r = this.rings[this.next];
     if (r && !this.over) {
       const sx = r.x - cam.scrollX;
       const off = sx < 40 || sx > 1240;
       this.arrow.setVisible(off);
-      if (off) this.arrow.setPosition(sx < 40 ? 60 : 1220, Phaser.Math.Clamp(r.y, 140, 600)).setFlipX(sx < 40);
+      if (off) this.arrow.setPosition(sx < 40 ? 60 : 1220, Phaser.Math.Clamp(r.back.y, 140, 600)).setFlipX(sx < 40);
     } else this.arrow.setVisible(false);
   }
 }

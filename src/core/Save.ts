@@ -10,10 +10,12 @@ export interface SaveData {
   props: Record<string, boolean>;
   spaceStars: number[];
   flags: Record<string, boolean>;
+  /** highest level unlocked in each house mini game */
+  levels: Record<string, number>;
   muted: boolean;
 }
 
-const fresh = (): SaveData => ({ collected: {}, stars: {}, stickers: {}, props: {}, spaceStars: [], flags: {}, muted: false });
+const fresh = (): SaveData => ({ collected: {}, stars: {}, stickers: {}, props: {}, spaceStars: [], flags: {}, levels: {}, muted: false });
 
 class SaveStore {
   data: SaveData = fresh();
@@ -50,6 +52,17 @@ class SaveStore {
     this.today.push(id);
     this.write();
     return true;
+  }
+  level(game: string) {
+    return this.data.levels?.[game] || 1;
+  }
+  /** unlock the next level; returns the level now available */
+  levelUp(game: string, from: number, max: number) {
+    if (!this.data.levels) this.data.levels = {};
+    const next = Math.min(max, Math.max(this.level(game), from + 1));
+    this.data.levels[game] = next;
+    this.write();
+    return next;
   }
   count() {
     return Object.keys(this.data.collected).length;

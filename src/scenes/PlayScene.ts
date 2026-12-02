@@ -73,6 +73,14 @@ export class PlayScene extends Phaser.Scene {
   private promptKey!: Phaser.GameObjects.Text;
   fx!: Record<string, Phaser.GameObjects.Particles.ParticleEmitter>;
   private leaving = false;
+  // ---- tap / click to move: walk to where you touch, tap a thing to use it
+  private tapX: number | null = null;
+  private tapUse?: Interactable;
+  private tapJumpAt = -1;
+  private tapHeld?: Phaser.Input.Pointer;
+  private tapDownAt = 0;
+  private tapDownY = 0;
+  private tapMarker!: Phaser.GameObjects.Image;
 
   // ------------------------------------------------------------ setup
   protected setupWorld(w: number, h: number, groundY: number, gravity: number, flatCam: boolean) {
@@ -108,6 +116,15 @@ export class PlayScene extends Phaser.Scene {
       note: P('p_note', { speedY: { min: -80, max: -50 }, speedX: { min: -40, max: 40 }, lifespan: 1200, alpha: { start: 1, end: 0 } }),
       dust: P('p_dust', { speed: { min: 20, max: 80 }, lifespan: 600, scale: { start: 0.5, end: 1.4 }, alpha: { start: 0.7, end: 0 } }),
     };
+    this.tapX = null;
+    this.tapUse = undefined;
+    this.tapHeld = undefined;
+    this.tapMarker = this.add.image(0, 0, 'tap_ring').setDepth(44).setVisible(false);
+    this.input.off('pointerdown', this.onTapDown, this);
+    this.input.off('pointerup', this.onTapUp, this);
+    this.input.on('pointerdown', this.onTapDown, this);
+    this.input.on('pointerup', this.onTapUp, this);
+    this.input.on('pointerupoutside', this.onTapUp, this);
     this.prompt = this.add.image(0, 0, 'prompt').setDepth(70).setVisible(false).setOrigin(0.5, 1);
     this.promptKey = this.add.text(0, 0, 'E', { fontFamily: FONT, fontSize: '20px', color: '#fffaf0', backgroundColor: '#5a4636', padding: { x: 7, y: 1 } }).setOrigin(0.5).setDepth(71).setVisible(false);
     this.tweens.add({ targets: this.prompt, scale: 1.12, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
@@ -235,12 +252,133 @@ export class PlayScene extends Phaser.Scene {
     this.scene.pause();
   }
 
+  // ------------------------------------------------------------ tap to move
+  /** screen areas that belong to the overlay buttons */
+  private onOverlayButton(p: Phaser.Input.Pointer) {
+    if (p.y < 90 && p.x > 1000) return true;
+    if (controls.touchSeen && Phaser.Math.Distance.Between(p.x, p.y, 1180, 610) < 72) return true;
+    return false;
+  }
+  private onTapDown(p: Phaser.Input.Pointer) {
+    if (this.busy || this.game.registry.get('modal') || this.onOverlayButton(p)) return;
+    const wx = p.worldX;
+    const wy = p.worldY;
+    const k1 = this.kid1;
+    if (k1.riding) {
+      this.tapPoke = true;
+      return;
+    }
+    this.tapDownAt = this.time.now;
+    this.tapDownY = p.y;
+    // tap the little one: hold hands (or let go)
+    if (!controls.p2Active && Phaser.Math.Distance.Between(wx, wy, this.kid2.x, this.kid2.y - 40) < 60 && Math.abs(this.kid2.x - k1.x) < 260) {
+      this.tapHands = true;
+      return;
+    }
+    // tap something you can use: walk over and use it
+    let best: Interactable | undefined;
+    let bd = 1e9;
+    for (const o of this.interactables) {
+      if (o.enabled && !o.enabled()) continue;
+      const q = this.interactPos(o);
+      const d = Phaser.Math.Distance.Between(wx, wy, q.x, q.y);
+      const reach = Math.max(80, (o.r ?? 85) + 10);
+      if (d < reach && d < bd) {
+        bd = d;
+        best = o;
+      }
+    }
+    if (best) {
+      this.tapUse = best;
+      this.tapX = this.interactPos(best).x;
+      this.showTap(this.tapX, this.interactPos(best).y, true);
+      return;
+    }
+    // tap your own kid: whistle for the dog
+    if (Phaser.Math.Distance.Between(wx, wy, k1.x, k1.y - 50) < 55) {
+      this.whistle(k1);
+      return;
+    }
+    this.tapUse = undefined;
+    this.tapX = wx;
+    this.tapHeld = p;
+    // tapping well above the kid means "jump up there"
+    if (wy < k1.y - 150) this.tapJumpAt = this.time.now;
+    this.showTap(wx, Math.min(wy, k1.y), false);
+  }
+  private onTapUp(p: Phaser.Input.Pointer) {
+    if (this.tapHeld === p) {
+      // a quick upward flick is a jump too
+      if (this.time.now - this.tapDownAt < 350 && this.tapDownY - p.y > 50) this.tapJumpAt = this.time.now;
+      this.tapHeld = undefined;
+    }
+  }
+  private showTap(x: number, y: number, use: boolean) {
+    const m = this.tapMarker;
+    this.tweens.killTweensOf(m);
+    m.setPosition(x, use ? y : this.flatCam ? this.groundY - 2 : y).setVisible(true).setAlpha(0.9).setScale(use ? 0.5 : 0.35).setTint(use ? 0xffe6a0 : 0xffffff);
+    this.tweens.add({ targets: m, scale: use ? 0.9 : 0.75, alpha: 0, duration: 500, ease: 'Cubic.out', onComplete: () => m.setVisible(false) });
+  }
+  private tapHands = false;
+  private tapPoke = false;
+  /** turn the current tap goal into stick input for player one */
+  private tapInput(p1: PInput): PInput {
+    const k1 = this.kid1;
+    const keys = Math.abs(p1.x) > 0.1 || p1.jumpPressed;
+    if (keys) {
+      this.tapX = null;
+      this.tapUse = undefined;
+      this.tapHeld = undefined;
+      return p1;
+    }
+    const out = { ...p1 };
+    if (this.tapHands) {
+      this.tapHands = false;
+      out.handsPressed = true;
+    }
+    if (this.tapPoke) {
+      this.tapPoke = false;
+      out.interactPressed = true;
+    }
+    const now = this.time.now;
+    if (this.tapHeld?.isDown) this.tapX = this.tapHeld.worldX;
+    if (this.tapX !== null) {
+      const dx = this.tapX - k1.x;
+      const arrive = this.tapUse ? Math.max(30, (this.tapUse.r ?? 85) * 0.45) : 16;
+      if (Math.abs(dx) > arrive) {
+        out.x = Math.sign(dx);
+        out.run = Math.abs(dx) > 240 || !!this.tapHeld;
+        // hop over small things in the way
+        const b = k1.body as Phaser.Physics.Arcade.Body;
+        if (k1.onFloor && (b.blocked.left || b.blocked.right)) this.tapJumpAt = now;
+      } else if (!this.tapHeld) {
+        this.tapX = null;
+        if (this.tapUse) {
+          const o = this.tapUse;
+          this.tapUse = undefined;
+          if (!o.enabled || o.enabled()) {
+            k1.pose('reach', 350);
+            o.action(k1);
+          }
+        }
+      }
+    }
+    if (now - this.tapJumpAt < 120) {
+      out.jumpPressed = true;
+      this.tapJumpAt = -1;
+      this.tapJumpHold = now + 260;
+    }
+    out.jump = out.jump || now < this.tapJumpHold;
+    return out;
+  }
+  private tapJumpHold = 0;
+
   // ------------------------------------------------------------ per-frame
   update(time: number, delta: number) {
     const k1 = this.kid1;
     const k2 = this.kid2;
     const none: PInput = { x: 0, y: 0, run: false, jump: false, jumpPressed: false, interactPressed: false, handsPressed: false, left: false, right: false, up: false, down: false, back: false };
-    const p1 = this.busy ? none : controls.p1;
+    const p1 = this.busy ? none : this.tapInput(controls.p1);
     const p2 = this.busy || !controls.p2Active ? none : controls.p2;
 
     const jumped = k1.drive(p1.x, p1.run, p1.jumpPressed, p1.jump);
