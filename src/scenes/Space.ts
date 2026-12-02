@@ -58,7 +58,6 @@ export class Space extends PlayScene {
 
   create(data: { from?: string; x?: number }) {
     this.setupWorld(W, H, G, 800, false);
-    this.minZoom = 0.72;
     this.finished = false;
     this.starSprites = [];
     this.conDots = [];

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { ART } from '../art/pixel';
 import { Audio } from '../core/Audio';
 import { KID_FRAME, TODDLER_FRAME, KID_ORIGIN_Y, TODDLER_ORIGIN_Y } from '../art/characters';
 
@@ -102,7 +103,7 @@ export class Kid extends Phaser.Physics.Arcade.Sprite {
       this.landUntil = now + (this.airVy > 420 ? 110 : 0);
     }
     // lean into the motion
-    const lean = Phaser.Math.Clamp(b.velocity.x / this.runSp, -1, 1) * (floor ? 0.07 : 0.12);
+    const lean = ART.pixel ? 0 : Phaser.Math.Clamp(b.velocity.x / this.runSp, -1, 1) * (floor ? 0.07 : 0.12);
     this.rotation += (lean - this.rotation) * Math.min(1, dt * 14);
     this.updateAnim();
     this.wasOnFloor = floor;

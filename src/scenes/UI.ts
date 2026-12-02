@@ -1,6 +1,7 @@
 // Always-on overlay: touch controls, toasts for new finds, sound toggle, player 2 badge,
 // plus the paper grain that gives everything a storybook texture.
 import Phaser from 'phaser';
+import { ART } from '../art/pixel';
 import { controls, TouchState } from '../core/Controls';
 import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
@@ -39,8 +40,8 @@ export class UI extends Phaser.Scene {
   }
 
   create() {
-    this.add.tileSprite(640, 360, 1280, 720, 'paper').setAlpha(1);
-    this.add.image(640, 360, 'vignette').setDisplaySize(1280, 720).setAlpha(0.7);
+    if (!ART.pixel) this.add.tileSprite(640, 360, 1280, 720, 'paper').setAlpha(1);
+    this.add.image(640, 360, 'vignette').setDisplaySize(1280, 720).setAlpha(ART.pixel ? 0.55 : 0.7);
 
     // sound toggle
     const snd = this.add.image(1232, 48, Save.data.muted ? 'ui_mute' : 'ui_sound').setScale(0.42).setAlpha(0.85).setInteractive({ useHandCursor: true });

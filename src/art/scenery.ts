@@ -3,6 +3,7 @@
 // bluer, near things darker and warmer.
 import Phaser from 'phaser';
 import { Ctx, Rng, E, P, R, blobPath, dot, glow, mix, paint, rgba, shade, tex, wash } from './paint';
+import { ART } from './pixel';
 
 type Pal = [string, string, string, string];
 
@@ -60,6 +61,7 @@ function grade(scene: Phaser.Scene, keys: string[], strength = 1) {
 
 /** a crisp dark line around a prop's silhouette so it reads against the painted ground */
 function ink(scene: Phaser.Scene, keys: string[], width = 1.5) {
+  if (ART.pixel) return;
   for (const k of keys) {
     if (!scene.textures.exists(k)) continue;
     const t = scene.textures.get(k) as Phaser.Textures.CanvasTexture;

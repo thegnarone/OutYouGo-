@@ -84,7 +84,7 @@ export class MeteorDodge extends Phaser.Scene {
       this.add.image(120, G - 50, 'bubble').setScale(1.15).setDepth(4);
     }
     if (this.game.registry.get('dogWith')) {
-      this.add.sprite(1150, G, 'dog_space').setOrigin(0.5, 116 / 130).play('dog_space_sit').setFlipX(true).setDepth(3);
+      this.add.sprite(1150, G, 'dog_space').setOrigin(0.5, 116 / 132).play('dog_space_sit').setFlipX(true).setDepth(3);
       this.add.image(1140, G - 50, 'bubble').setScale(1.3).setDepth(4);
     }
     this.kids.forEach((k) => {

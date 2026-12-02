@@ -4,6 +4,7 @@
 // are exported so real spritesheets can replace these with the same layout.
 import Phaser from 'phaser';
 import { Ctx, Rng, paint, seg, lit, E, R, P, limb, dot, rgba, shade, mix, sheet } from './paint';
+import { ART } from './pixel';
 void seg;
 
 const SKIN = '#f0cfb6';
@@ -568,6 +569,7 @@ export function drawPerson(c: Ctx, r: Rng, L: Look, p: Pose) {
 
 /** dark silhouette line around a finished figure so it reads against any background */
 function outlined(c: Ctx, w: number, h: number, draw: (s: Ctx) => void, width = 1.6) {
+  if (ART.pixel) return draw(c);
   const cv = document.createElement('canvas');
   cv.width = w;
   cv.height = h;
@@ -906,7 +908,7 @@ export function drawDog(c: Ctx, r: Rng, p: DogPose, costume: string) {
 }
 
 /** dog sprite origin: feet on the ground line of the frame */
-export const DOG_ORIGIN_Y = 116 / 130;
+export const DOG_ORIGIN_Y = 116 / 132;
 export const DOG_FRAMES = { idle: [0, 1], run: [2, 3, 4, 5, 6, 7], sit: 8, dig: [9, 10], roll: [11, 12], shake: [13, 14], sneeze: 15, bark: 16, sitwag: 17, walk: [18, 19, 20, 21, 22, 23] };
 function dogPose(i: number): DogPose {
   if (i === 0) return { legs: [0.06, -0.06, 0.05, -0.08], tail: 0.9 };
@@ -1066,9 +1068,9 @@ export function makeCharacters(scene: Phaser.Scene) {
   person('toddler', TODDLER_FRAME, 28, LITTLE, (i) => kidPose(i, true));
   person('mom', { w: 140, h: 260, ox: 66, oy: 250 }, 2, MOM, momPose);
   for (const costume of ['', 'space']) {
-    sheet(scene, costume ? `dog_${costume}` : 'dog', 176, 130, 24, (c, i, r) => {
+    sheet(scene, costume ? `dog_${costume}` : 'dog', 176, 132, 24, (c, i, r) => {
       drawDog(c, r, { ...dogPose(i), shadowOnly: true }, costume);
-      lit(c, 176, 130, (s) => outlined(s, 176, 130, (o) => drawDog(o, r, { ...dogPose(i), shadow: false }, costume), 1.4), true, 0.6);
+      lit(c, 176, 132, (s) => outlined(s, 176, 132, (o) => drawDog(o, r, { ...dogPose(i), shadow: false }, costume), 1.4), true, 0.6);
     });
   }
   sheet(scene, 'alien', 90, 92, 2, (c, i, r) => drawAlien(c, r, i));

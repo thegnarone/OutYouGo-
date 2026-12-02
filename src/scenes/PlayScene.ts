@@ -1,6 +1,7 @@
 // Base class for every walk-around scene (house, yard, worlds). It owns the two kids,
 // the toddler AI, the dog, hand-holding, interactables, pickups and the shared camera.
 import Phaser from 'phaser';
+import { ART } from '../art/pixel';
 import { controls, PInput } from '../core/Controls';
 import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
@@ -67,7 +68,7 @@ export class PlayScene extends Phaser.Scene {
   flatCam = true;
   handsLinked = false;
   busy = false;
-  minZoom = 0.72;
+  minZoom = ART.pixel ? 0.75 : 0.72;
   protected camX = 0;
   protected camY = 0;
   private lookX = 0;
@@ -572,8 +573,11 @@ export class PlayScene extends Phaser.Scene {
     const dt = Math.min(0.05, this.game.loop.delta / 1000);
     const dx = Math.abs(k1.x - k2.x);
     const dy = Math.abs(k1.y - k2.y);
-    const targetZoom = Phaser.Math.Clamp(Math.min(1280 / (dx + 620), 720 / (dy + 460)), this.minZoom, 1);
-    const z = snap ? targetZoom : cam.zoom + (targetZoom - cam.zoom) * (1 - Math.exp(-dt * 3));
+    let targetZoom = Phaser.Math.Clamp(Math.min(1280 / (dx + 620), 720 / (dy + 460)), this.minZoom, 1);
+    // pixel art only stays crisp at whole-pixel zooms: 4 or 3 screen pixels per art pixel
+    if (ART.pixel) targetZoom = targetZoom > (cam.zoom > 0.9 ? 0.82 : 0.9) ? 1 : 0.75;
+    let z = snap ? targetZoom : cam.zoom + (targetZoom - cam.zoom) * (1 - Math.exp(-dt * (ART.pixel ? 7 : 3)));
+    if (ART.pixel && Math.abs(z - targetZoom) < 0.012) z = targetZoom;
     cam.setZoom(z);
     const hw = 640 / z;
     const hh = 360 / z;

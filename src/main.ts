@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Audio } from './core/Audio';
+import { ART } from './art/pixel';
 import { controls } from './core/Controls';
 import { Save } from './core/Save';
 import { Boot } from './scenes/Boot';
@@ -25,7 +26,7 @@ async function start() {
     const fonts = (document as any).fonts;
     if (fonts?.load) {
       await Promise.race([
-        Promise.all([fonts.load('28px "Patrick Hand"'), fonts.load('600 48px "Fredoka"')]),
+        Promise.all([fonts.load('28px "Patrick Hand"'), fonts.load('600 48px "Fredoka"'), fonts.load('28px "Pixelify Sans"'), fonts.load('600 48px "Pixelify Sans"')]),
         new Promise((res) => setTimeout(res, 2500)),
       ]);
     }
@@ -42,12 +43,13 @@ async function start() {
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 2400 }, debug: false } },
     input: { activePointers: 4 },
-    render: { antialias: true, roundPixels: false },
+    render: ART.pixel ? { pixelArt: true, antialias: false, roundPixels: true } : { antialias: true, roundPixels: false },
     // Each world and mini game is its own scene. Add new worlds to this list.
     scene: [Boot, Title, House, Yard, Space, MeteorDodge, RingRace, Pancakes, Socks, Collection, Picker, Pause, Result, EndCard, UI],
   });
   if (new URLSearchParams(location.search).has('lowfx')) game.registry.set('lowfx', true);
   if (new URLSearchParams(location.search).has('glow')) game.registry.set('glow', true);
+  if (ART.pixel) document.body.classList.add('pixel');
   controls.init(game);
   (window as any).__game = game;
   (window as any).__controls = controls;

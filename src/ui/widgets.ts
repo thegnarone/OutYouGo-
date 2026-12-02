@@ -2,9 +2,10 @@
 import Phaser from 'phaser';
 import { controls } from '../core/Controls';
 import { Audio } from '../core/Audio';
+import { ART } from '../art/pixel';
 
-export const FONT = '"Patrick Hand", "Comic Sans MS", "Chalkboard SE", sans-serif';
-export const TITLE_FONT = '"Fredoka", "Patrick Hand", "Trebuchet MS", sans-serif';
+export const FONT = ART.pixel ? '"Pixelify Sans", "Patrick Hand", "Trebuchet MS", sans-serif' : '"Patrick Hand", "Comic Sans MS", "Chalkboard SE", sans-serif';
+export const TITLE_FONT = ART.pixel ? '"Pixelify Sans", "Fredoka", "Trebuchet MS", sans-serif' : '"Fredoka", "Patrick Hand", "Trebuchet MS", sans-serif';
 export const INK = '#5a4636';
 
 export function label(scene: Phaser.Scene, x: number, y: number, text: string, size = 28, color = INK, extra: Phaser.Types.GameObjects.Text.TextStyle = {}) {
