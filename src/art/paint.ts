@@ -104,51 +104,127 @@ export function blobPath(c: Ctx, x: number, y: number, rx: number, ry: number, r
 }
 
 export interface PaintOpts {
+  /** number of brush strokes; default scales with area */
   dabs?: number;
   edge?: number;
   lw?: number;
   light?: number;
+  /** main brush direction in radians */
+  dir?: number;
 }
 
+const WARM = '#ffe9bd';
+const COOL = '#3a4272';
+
 /**
- * Watercolor-style fill: flat colour, mottled translucent dabs clipped inside the shape,
- * a soft top light, and a slightly darker edge like pooled pigment.
+ * Painterly fill. A flat underpainting, then many overlapping bristle strokes whose colour
+ * drifts warm toward the light (top left) and cool toward the shadow, then a soft form
+ * light. Edges are left soft: no cartoon outline, only a faint darker rim on the shadow side.
  */
 export function paint(c: Ctx, r: Rng, color: string, path: () => void, bb: [number, number, number, number], o: PaintOpts = {}) {
   const [x, y, w, h] = bb;
-  const n = o.dabs ?? Math.max(3, Math.min(60, Math.round((w * h) / 1100)));
+  const big = Math.max(w, h);
+  const small = Math.max(4, Math.min(w, h));
+  const n = o.dabs === 0 ? 0 : Math.max(o.dabs ?? 0, Math.min(260, Math.round((w * h) / 150) + 6));
+  const dir = o.dir ?? -0.45;
+  // big flat surfaces (walls, panels) get quieter brushwork than small objects
+  const soft = w * h > 60000 ? 0.3 : w * h > 20000 ? 0.6 : 1;
   c.save();
   c.beginPath();
   path();
   c.fillStyle = color;
   c.fill();
   c.clip();
-  const s = Math.max(w, h);
+  c.lineCap = 'round';
   for (let i = 0; i < n; i++) {
-    c.fillStyle = rgba(shade(color, r.range(-0.16, 0.18)), r.range(0.1, 0.24));
+    const px = x + r.next() * w;
+    const py = y + r.next() * h;
+    const t = h > 0 ? (py - y) / h : 0.5;
+    const u = w > 0 ? (px - x) / w : 0.5;
+    const lit = 1 - (t * 0.7 + u * 0.3);
+    let col = shade(color, r.range(-0.1, 0.1));
+    col = lit > 0.55 ? mix(col, WARM, (lit - 0.55) * 0.55) : mix(col, COOL, (0.55 - lit) * 0.38);
+    const len = Math.max(4, Math.min(70, big * r.range(0.12, 0.42)));
+    const ang = dir + r.range(-0.55, 0.55);
+    const lw = Math.max(1.6, Math.min(15, small * r.range(0.07, 0.2)));
+    c.strokeStyle = rgba(col, r.range(0.28, 0.6) * soft);
+    c.lineWidth = lw;
     c.beginPath();
-    blobPath(c, x + r.next() * w, y + r.next() * h, s * r.range(0.1, 0.3), s * r.range(0.08, 0.26), r);
-    c.fill();
+    c.moveTo(px - Math.cos(ang) * len * 0.5, py - Math.sin(ang) * len * 0.5);
+    c.quadraticCurveTo(px + r.range(-3, 3), py + r.range(-3, 3), px + Math.cos(ang) * len * 0.5, py + Math.sin(ang) * len * 0.5);
+    c.stroke();
+    if (lw > 5 && r.next() < 0.5) {
+      // a drier bristle streak on top
+      c.strokeStyle = rgba(shade(col, r.range(0.08, 0.2)), 0.22);
+      c.lineWidth = lw * 0.3;
+      c.beginPath();
+      c.moveTo(px - Math.cos(ang) * len * 0.4, py - Math.sin(ang) * len * 0.4 - lw * 0.2);
+      c.lineTo(px + Math.cos(ang) * len * 0.4, py + Math.sin(ang) * len * 0.4 - lw * 0.2);
+      c.stroke();
+    }
   }
-  const light = o.light ?? 0.16;
+  const light = o.light ?? 0.2;
   if (light > 0) {
-    const g = c.createLinearGradient(0, y, 0, y + h);
-    g.addColorStop(0, `rgba(255,248,230,${light})`);
-    g.addColorStop(0.55, 'rgba(255,248,230,0)');
-    g.addColorStop(1, rgba(shade(color, -0.5), light * 0.8));
+    const g = c.createLinearGradient(x, y, x + w * 0.45, y + h);
+    g.addColorStop(0, `rgba(255,238,196,${light})`);
+    g.addColorStop(0.5, 'rgba(255,238,196,0)');
+    g.addColorStop(1, `rgba(46,52,104,${light * 1.1})`);
     c.fillStyle = g;
     c.fillRect(x - 4, y - 4, w + 8, h + 8);
   }
   c.restore();
-  const e = o.edge ?? 0.32;
+  const e = (o.edge ?? 0.3) * 0.45;
   if (e > 0) {
+    c.save();
     c.beginPath();
     path();
-    c.strokeStyle = rgba(shade(color, -0.45), e);
-    c.lineWidth = o.lw ?? 1.5;
+    c.clip();
+    c.beginPath();
+    path();
+    c.strokeStyle = rgba(mix(shade(color, -0.5), COOL, 0.3), e);
+    c.lineWidth = (o.lw ?? 1.5) * 2;
     c.lineJoin = 'round';
     c.stroke();
+    c.restore();
   }
+}
+
+/**
+ * Draw something on a scratch canvas, then glaze it with one consistent light: warm from
+ * the upper side the sun is on, cool in the lower shadow. Used for characters so every
+ * limb shares the same lighting.
+ */
+export function lit(c: Ctx, w: number, h: number, draw: (s: Ctx) => void, sunRight = true, strength = 1) {
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  const s = cv.getContext('2d')!;
+  draw(s);
+  s.globalCompositeOperation = 'source-atop';
+  const g = s.createLinearGradient(sunRight ? w : 0, 0, sunRight ? w * 0.3 : w * 0.7, h);
+  g.addColorStop(0, `rgba(255,226,160,${0.34 * strength})`);
+  g.addColorStop(0.45, 'rgba(255,226,160,0)');
+  g.addColorStop(1, `rgba(44,48,104,${0.34 * strength})`);
+  s.fillStyle = g;
+  s.fillRect(0, 0, w, h);
+  c.drawImage(cv, 0, 0);
+}
+
+/** tapered limb segment with rounded ends, painted */
+export function seg(c: Ctx, r: Rng, color: string, x1: number, y1: number, x2: number, y2: number, w1: number, w2: number) {
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  const nx = Math.sin(a);
+  const ny = -Math.cos(a);
+  const path = () => {
+    c.moveTo(x1 + nx * w1 * 0.5, y1 + ny * w1 * 0.5);
+    c.lineTo(x2 + nx * w2 * 0.5, y2 + ny * w2 * 0.5);
+    c.arc(x2, y2, w2 * 0.5, a - Math.PI / 2, a + Math.PI / 2);
+    c.lineTo(x1 - nx * w1 * 0.5, y1 - ny * w1 * 0.5);
+    c.arc(x1, y1, w1 * 0.5, a + Math.PI / 2, a + Math.PI * 1.5);
+    c.closePath();
+  };
+  const m = Math.max(w1, w2);
+  paint(c, r, color, path, [Math.min(x1, x2) - m, Math.min(y1, y2) - m, Math.abs(x2 - x1) + m * 2, Math.abs(y2 - y1) + m * 2], { dabs: 5, edge: 0.25, light: 0, dir: a });
 }
 
 /** round-capped painted line (limbs, ropes, stems) */
@@ -186,7 +262,7 @@ export function glow(c: Ctx, x: number, y: number, rad: number, color: string, a
   c.fillRect(x - rad, y - rad, rad * 2, rad * 2);
 }
 
-/** large washed area: vertical gradient plus cloudy blooms */
+/** large painted area: vertical gradient laid in with long, loose, mostly horizontal strokes */
 export function wash(c: Ctx, r: Rng, x: number, y: number, w: number, h: number, stops: string[], blooms = 40) {
   const g = c.createLinearGradient(0, y, 0, y + h);
   stops.forEach((s, i) => g.addColorStop(i / Math.max(1, stops.length - 1), s));
@@ -196,13 +272,24 @@ export function wash(c: Ctx, r: Rng, x: number, y: number, w: number, h: number,
   c.beginPath();
   c.rect(x, y, w, h);
   c.clip();
-  for (let i = 0; i < blooms; i++) {
+  c.lineCap = 'round';
+  const at = (py: number) => {
+    const f = Math.max(0, Math.min(0.9999, (py - y) / h)) * (stops.length - 1);
+    const i = Math.floor(f);
+    return mix(stops[i], stops[Math.min(stops.length - 1, i + 1)], f - i);
+  };
+  const n = Math.round(blooms * 5 + (w * h) / 5200);
+  for (let i = 0; i < n; i++) {
     const py = y + r.next() * h;
-    const base = stops[Math.min(stops.length - 1, Math.floor(((py - y) / h) * stops.length))];
-    c.fillStyle = rgba(shade(base, r.range(-0.1, 0.14)), r.range(0.05, 0.16));
+    const px = x + r.next() * w;
+    const len = r.range(30, Math.max(60, w * 0.22));
+    const ang = r.range(-0.16, 0.16);
+    c.strokeStyle = rgba(shade(at(py + r.range(-h * 0.04, h * 0.04)), r.range(-0.07, 0.09)), r.range(0.1, 0.3));
+    c.lineWidth = r.range(5, Math.max(10, Math.min(46, h * 0.09)));
     c.beginPath();
-    blobPath(c, x + r.next() * w, py, r.range(40, 170), r.range(20, 80), r, 0.3);
-    c.fill();
+    c.moveTo(px - len / 2, py - Math.sin(ang) * len * 0.5);
+    c.quadraticCurveTo(px, py + r.range(-8, 8), px + len / 2, py + Math.sin(ang) * len * 0.5);
+    c.stroke();
   }
   c.restore();
 }

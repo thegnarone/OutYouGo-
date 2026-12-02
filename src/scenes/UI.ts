@@ -5,6 +5,7 @@ import { controls, TouchState } from '../core/Controls';
 import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
 import { label, INK } from '../ui/widgets';
+import { COLLECTIBLES } from '../config/collectibles';
 
 interface Toast {
   icon: string;
@@ -18,6 +19,10 @@ export class UI extends Phaser.Scene {
   private showing = false;
   private p2Badge!: Phaser.GameObjects.Container;
   private runBtn!: Phaser.GameObjects.Image;
+  private pauseBtn!: Phaser.GameObjects.Container;
+  private finds!: Phaser.GameObjects.Container;
+  private findsText!: Phaser.GameObjects.Text;
+  private startWas = false;
   private hint?: Phaser.GameObjects.Container;
   private slowMs = 0;
 
@@ -26,8 +31,8 @@ export class UI extends Phaser.Scene {
   }
 
   create() {
-    this.add.tileSprite(640, 360, 1280, 720, 'paper').setAlpha(0.9);
-    this.add.image(640, 360, 'vignette').setDisplaySize(1280, 720).setAlpha(0.55);
+    this.add.tileSprite(640, 360, 1280, 720, 'paper').setAlpha(1);
+    this.add.image(640, 360, 'vignette').setDisplaySize(1280, 720).setAlpha(0.7);
 
     // sound toggle
     const snd = this.add.image(1232, 48, Save.data.muted ? 'ui_mute' : 'ui_sound').setScale(0.42).setAlpha(0.85).setInteractive({ useHandCursor: true });
@@ -36,6 +41,23 @@ export class UI extends Phaser.Scene {
       Audio.setMuted(!Audio.muted);
       snd.setTexture(Audio.muted ? 'ui_mute' : 'ui_sound');
     });
+    this.game.events.on('muted', () => snd.setTexture(Audio.muted ? 'ui_mute' : 'ui_sound'));
+    // pause button (also Esc, P or Start)
+    const pg = this.add.graphics();
+    pg.fillStyle(0xfffaf0, 0.85);
+    pg.fillCircle(1160, 48, 26);
+    pg.fillStyle(0x5a4636, 0.9);
+    pg.fillRoundedRect(1150, 37, 7, 22, 2);
+    pg.fillRoundedRect(1163, 37, 7, 22, 2);
+    this.pauseBtn = this.add.container(0, 0, [pg]);
+    this.add.zone(1160, 48, 60, 60).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.pause());
+    window.addEventListener('keydown', this.onKey);
+    // how many finds so far
+    const cg = this.add.graphics();
+    cg.fillStyle(0xfffaf0, 0.85);
+    cg.fillRoundedRect(-62, -20, 124, 40, 20);
+    this.findsText = label(this, 14, -1, '', 22, INK);
+    this.finds = this.add.container(1054, 48, [cg, this.add.image(-38, 0, 'col_ladybug').setScale(0.3), this.findsText]);
     this.input.on('pointerdown', () => Audio.unlock());
     window.addEventListener('keydown', () => Audio.unlock(), { once: true });
 
@@ -55,7 +77,21 @@ export class UI extends Phaser.Scene {
       this.game.events.off('p2');
       this.game.events.off('toast');
       this.game.events.off('hint');
+      this.game.events.off('muted');
+      window.removeEventListener('keydown', this.onKey);
     });
+  }
+
+  private onKey = (e: KeyboardEvent) => {
+    if (e.code === 'Escape' || e.code === 'KeyP') this.pause();
+  };
+  /** open the pause menu over whichever walk-around scene is running */
+  private pause() {
+    if (this.game.registry.get('modal')) return;
+    const play = this.game.scene.getScenes(true).find((sc) => (sc as any).kid1 && typeof (sc as any).overlay === 'function') as any;
+    if (!play || play.busy) return;
+    Audio.sfx('select');
+    play.overlay('Pause');
   }
 
   private buildTouch() {
@@ -88,12 +124,14 @@ export class UI extends Phaser.Scene {
     this.hint?.destroy();
     const t = label(this, 0, 0, text, 26, INK);
     const g = this.add.graphics();
-    g.fillStyle(0xfffaf0, 0.9);
+    g.fillStyle(0x3a2c34, 0.2);
+    g.fillRoundedRect(-t.width / 2 - 22, -20, t.width + 44, 48, 24);
+    g.fillStyle(0xfffaf0, 0.96);
     g.fillRoundedRect(-t.width / 2 - 22, -24, t.width + 44, 48, 24);
     const c = this.add.container(640, 168, [g, t]).setAlpha(0);
     this.hint = c;
     this.tweens.add({ targets: c, alpha: 1, duration: 300 });
-    this.time.delayedCall(4200, () => this.tweens.add({ targets: c, alpha: 0, duration: 400, onComplete: () => c.destroy() }));
+    this.time.delayedCall(5200, () => this.tweens.add({ targets: c, alpha: 0, duration: 400, onComplete: () => c.destroy() }));
   }
 
   private toast(t: Toast) {
@@ -144,6 +182,14 @@ export class UI extends Phaser.Scene {
       if (!show) Object.assign(controls.touch, { left: false, right: false, jump: false, interact: false, hands: false });
     }
     this.runBtn.setAlpha(controls.touch.run ? 0.95 : 0.6);
+    const playing = this.game.scene.getScenes(true).some((sc) => (sc as any).kid1) && !modal;
+    this.pauseBtn.setVisible(playing);
+    this.finds.setVisible(playing);
+    if (playing) this.findsText.setText(`${Save.count()}/${COLLECTIBLES.length}`);
+    const pad = navigator.getGamepads ? navigator.getGamepads()[0] : null;
+    const start = !!pad?.buttons[9]?.pressed;
+    if (start && !this.startWas) this.pause();
+    this.startWas = start;
     // slow device: drop the glow pass so play stays smooth
     if (!this.game.registry.get('lowfx')) {
       const fps = this.game.loop.actualFps;

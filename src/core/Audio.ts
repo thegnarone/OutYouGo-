@@ -1,15 +1,26 @@
-// Tiny procedural audio: soft piano, birdsong, a space pad and sound effects, all
+// Tiny procedural audio: slow, low, warm chord loops and soft sound effects, all
 // synthesized with WebAudio so the game ships with no audio files. Swap in real
 // recordings later by replacing setMood() and sfx().
 import { Save } from './Save';
 
 type Mood = 'none' | 'home' | 'yard' | 'dusk' | 'space';
 
-const SCALES: Record<string, number[]> = {
-  home: [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25],
-  yard: [293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 659.25, 739.99],
-  dusk: [220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33],
-  space: [207.65, 233.08, 311.13, 349.23, 415.3, 466.16, 622.25, 698.46],
+const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
+
+/** Each mood is a slow four-chord loop: a warm pad, a soft bass and a low felt-piano figure. */
+interface Song {
+  bpm: number;
+  /** chord voicings as MIDI notes, low to high */
+  chords: number[][];
+  /** eighth-note figures: index into the chord voicing, -1 = rest */
+  figures: number[][];
+  pad: number;
+}
+const SONGS: Record<string, Song> = {
+  home: { bpm: 76, chords: [[48, 55, 60, 64], [45, 52, 57, 60], [41, 53, 57, 60], [43, 55, 59, 62]], figures: [[1, -1, 2, 3, -1, 2, -1, -1], [2, -1, 3, -1, 2, 1, -1, -1], [1, 2, -1, 3, -1, -1, 2, -1], [3, -1, 2, -1, 1, -1, -1, -1]], pad: 0.05 },
+  yard: { bpm: 88, chords: [[43, 55, 59, 62], [40, 52, 55, 59], [48, 55, 60, 64], [50, 54, 57, 62]], figures: [[1, 2, 3, -1, 2, -1, 1, -1], [2, -1, 3, 2, -1, 1, -1, -1], [1, -1, 2, 3, 2, -1, -1, -1], [3, 2, -1, 1, -1, 2, -1, -1]], pad: 0.045 },
+  dusk: { bpm: 62, chords: [[45, 52, 57, 60], [41, 53, 57, 60], [48, 55, 60, 64], [43, 55, 59, 62]], figures: [[1, -1, -1, 2, -1, 3, -1, -1], [2, -1, -1, 1, -1, -1, -1, -1], [3, -1, 2, -1, -1, 1, -1, -1], [1, -1, -1, -1, 2, -1, -1, -1]], pad: 0.06 },
+  space: { bpm: 56, chords: [[44, 51, 56, 60], [41, 53, 56, 60], [37, 49, 53, 56], [39, 51, 55, 58]], figures: [[2, -1, -1, 3, -1, -1, -1, -1], [-1, -1, 1, -1, -1, 2, -1, -1], [3, -1, -1, -1, 2, -1, -1, -1], [-1, 1, -1, -1, 2, -1, -1, -1]], pad: 0.085 },
 };
 
 class AudioImpl {
@@ -19,8 +30,8 @@ class AudioImpl {
   private mood: Mood = 'none';
   private timer?: number;
   private step = 0;
-  private idx = 3;
-  private pad?: { osc: OscillatorNode[]; gain: GainNode };
+  private nextAt = 0;
+  private music?: BiquadFilterNode;
   muted = false;
 
   /** call from a user gesture */
@@ -38,17 +49,23 @@ class AudioImpl {
         fb.gain.value = 0.32;
         const lp = this.ctx.createBiquadFilter();
         lp.type = 'lowpass';
-        lp.frequency.value = 1800;
+        lp.frequency.value = 1300;
         this.echo = this.ctx.createGain();
-        this.echo.gain.value = 0.35;
+        this.echo.gain.value = 0.28;
         this.echo.connect(delay);
         delay.connect(lp);
         lp.connect(fb);
         fb.connect(delay);
         lp.connect(this.master);
+        // music goes through a low-pass so nothing in it is ever shrill
+        this.music = this.ctx.createBiquadFilter();
+        this.music.type = 'lowpass';
+        this.music.frequency.value = 1500;
+        this.music.Q.value = 0.3;
+        this.music.connect(this.master);
         this.muted = Save.data.muted;
         this.master.gain.value = this.muted ? 0 : 0.5;
-        this.timer = window.setInterval(() => this.tick(), 300);
+        this.timer = window.setInterval(() => this.tick(), 90);
       } catch {
         this.ctx = undefined;
       }
@@ -66,53 +83,60 @@ class AudioImpl {
     if (m === this.mood) return;
     this.mood = m;
     this.step = 0;
-    this.stopPad();
-    if (m === 'space') this.startPad();
+    this.nextAt = 0;
   }
 
-  private startPad() {
-    if (!this.ctx || !this.master) return;
-    const gain = this.ctx.createGain();
-    gain.gain.value = 0;
-    gain.gain.setTargetAtTime(0.05, this.ctx.currentTime, 2);
-    gain.connect(this.master);
-    const osc = [103.83, 155.56, 207.65].map((f, i) => {
-      const o = this.ctx!.createOscillator();
-      o.type = 'sine';
-      o.frequency.value = f;
-      o.detune.value = i * 4;
-      o.connect(gain);
-      o.start();
-      return o;
-    });
-    this.pad = { osc, gain };
-  }
-  private stopPad() {
-    if (!this.pad || !this.ctx) return;
-    const p = this.pad;
-    p.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.5);
-    setTimeout(() => p.osc.forEach((o) => o.stop()), 2500);
-    this.pad = undefined;
-  }
-
+  /** schedule the music a little ahead of time, one eighth note at a time */
   private tick() {
-    if (!this.ctx || this.mood === 'none' || this.ctx.state !== 'running') return;
-    if (this.mood === 'space' && !this.pad) this.startPad();
-    this.step++;
-    const scale = SCALES[this.mood];
-    const slow = this.mood === 'space' || this.mood === 'dusk';
-    const every = slow ? 3 : 2;
-    if (this.step % every === 0 && Math.random() < (slow ? 0.6 : 0.68)) {
-      this.idx = Math.max(0, Math.min(scale.length - 1, this.idx + Math.round((Math.random() - 0.5) * 4)));
-      this.piano(scale[this.idx], 0, slow ? 2.6 : 1.8, 0.11);
-      if (Math.random() < 0.18) this.piano(scale[Math.max(0, this.idx - 2)], 0.15, 1.6, 0.07);
+    if (!this.ctx || !this.music || this.mood === 'none' || this.ctx.state !== 'running') return;
+    const song = SONGS[this.mood];
+    const eighth = 30 / song.bpm;
+    const now = this.ctx.currentTime;
+    if (this.nextAt < now) this.nextAt = now + 0.08;
+    while (this.nextAt < now + 0.35) {
+      const t = this.nextAt;
+      const bar = Math.floor(this.step / 8) % 4;
+      const pos = this.step % 8;
+      const chord = song.chords[bar];
+      const loop = Math.floor(this.step / 32);
+      if (pos === 0) {
+        // pad: the whole chord swelling in and out over the bar
+        const len = eighth * 8;
+        chord.forEach((m, i) => this.voice(hz(m + (i === 0 ? 12 : 0)), t, len * 1.25, song.pad * (i === 0 ? 0.8 : 1), 'triangle', len * 0.4, i * 5 - 6));
+        this.voice(hz(chord[0]), t, len * 0.95, 0.11, 'sine', 0.06, 0);
+      }
+      if (pos === 4 && this.mood !== 'space' && this.mood !== 'dusk') this.voice(hz(chord[1] - 12), t, eighth * 3.4, 0.06, 'sine', 0.05, 0);
+      // felt piano: the figure changes every time round so it does not grind
+      const fig = song.figures[(bar + loop) % song.figures.length];
+      const n = fig[pos];
+      if (n >= 0 && !(loop % 4 === 3 && bar === 3 && pos > 2)) {
+        const f = hz(chord[n] + 12);
+        const dur = eighth * (this.mood === 'space' ? 9 : 5);
+        this.voice(f, t + Math.random() * 0.012, dur, 0.085 * (pos === 0 ? 1.15 : 0.9), 'sine', 0.012, 0, true);
+        this.voice(f * 2, t, dur * 0.4, 0.012, 'sine', 0.012, 0, true);
+      }
+      this.step++;
+      this.nextAt += eighth;
     }
-    if (this.step % (every * 8) === 0) {
-      this.piano(scale[0] / 2, 0, 3.2, 0.1);
-      this.piano(scale[3] / 2, 0.02, 3.0, 0.06);
-    }
-    if ((this.mood === 'yard' || this.mood === 'home') && Math.random() < (this.mood === 'yard' ? 0.07 : 0.02)) this.bird();
-    if (this.mood === 'dusk' && Math.random() < 0.1) this.cricket();
+    if (this.mood === 'yard' && Math.random() < 0.004) this.bird();
+  }
+
+  /** one music note through the soft music bus */
+  private voice(freq: number, t0: number, dur: number, vol: number, type: OscillatorType, attack: number, detune: number, echo = false) {
+    const ctx = this.ctx!;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    g.connect(this.music!);
+    if (echo && this.echo) g.connect(this.echo);
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.value = freq;
+    o.detune.value = detune;
+    o.connect(g);
+    o.start(t0);
+    o.stop(t0 + dur + 0.05);
   }
 
   private env(t0: number, dur: number, vol: number, attack = 0.012) {
@@ -136,9 +160,8 @@ class AudioImpl {
     o.stop(t0 + dur + 0.05);
   }
   private piano(freq: number, delay: number, dur: number, vol: number) {
-    this.tone(freq, delay, dur, vol, 'triangle');
-    this.tone(freq * 2, delay, dur * 0.5, vol * 0.25, 'sine');
-    this.tone(freq * 3, delay, dur * 0.25, vol * 0.08, 'sine');
+    this.tone(freq, delay, dur, vol, 'sine');
+    this.tone(freq * 2, delay, dur * 0.5, vol * 0.12, 'sine');
   }
   private noise(delay: number, dur: number, vol: number, filter: BiquadFilterType, freq: number) {
     if (!this.ctx || !this.master) return;
@@ -157,28 +180,24 @@ class AudioImpl {
     src.start(t0);
   }
   private bird() {
-    const base = 2200 + Math.random() * 1400;
-    const n = 2 + Math.floor(Math.random() * 3);
-    for (let i = 0; i < n; i++) this.tone(base, i * 0.13, 0.09, 0.03, 'sine', base * (1.15 + Math.random() * 0.3));
-  }
-  private cricket() {
-    for (let i = 0; i < 3; i++) this.tone(4200, i * 0.07, 0.04, 0.012, 'sine');
+    const base = 1500 + Math.random() * 500;
+    for (let i = 0; i < 2; i++) this.tone(base, i * 0.16, 0.1, 0.01, 'sine', base * 1.12);
   }
 
   sfx(name: string) {
     if (!this.ctx) return;
     switch (name) {
       case 'pickup':
-        this.tone(660, 0, 0.18, 0.12, 'triangle');
-        this.tone(880, 0.09, 0.22, 0.12, 'triangle');
-        this.tone(1320, 0.18, 0.4, 0.1, 'triangle');
+        this.tone(392, 0, 0.22, 0.1, 'sine');
+        this.tone(494, 0.09, 0.26, 0.1, 'sine');
+        this.tone(587, 0.18, 0.5, 0.09, 'sine');
         break;
       case 'star':
-        this.tone(1175, 0, 0.5, 0.1, 'triangle');
-        this.tone(1568, 0.08, 0.6, 0.08, 'sine');
+        this.tone(523, 0, 0.5, 0.08, 'sine');
+        this.tone(784, 0.08, 0.6, 0.05, 'sine');
         break;
       case 'jump':
-        this.tone(330, 0, 0.14, 0.05, 'sine', 520);
+        this.noise(0, 0.12, 0.035, 'lowpass', 520);
         break;
       case 'bounce':
         this.tone(180, 0, 0.35, 0.12, 'sine', 620);
@@ -194,11 +213,11 @@ class AudioImpl {
         this.noise(0.2, 0.09, 0.06, 'bandpass', 700);
         break;
       case 'giggle':
-        [820, 980, 900, 1080].forEach((f, i) => this.tone(f, i * 0.09, 0.08, 0.06, 'sine', f * 1.12));
+        [520, 620, 560, 660].forEach((f, i) => this.tone(f, i * 0.09, 0.08, 0.035, 'sine', f * 1.1));
         break;
       case 'whistle':
-        this.tone(1300, 0, 0.18, 0.06, 'sine', 1900);
-        this.tone(1900, 0.2, 0.25, 0.06, 'sine', 1500);
+        this.tone(700, 0, 0.16, 0.04, 'sine', 980);
+        this.tone(980, 0.18, 0.22, 0.04, 'sine', 820);
         break;
       case 'poof':
         this.noise(0, 0.25, 0.08, 'lowpass', 600);
@@ -210,13 +229,13 @@ class AudioImpl {
         this.noise(0, 0.5, 0.025, 'highpass', 4000);
         break;
       case 'flip':
-        this.tone(400, 0, 0.25, 0.07, 'sine', 900);
+        this.tone(300, 0, 0.25, 0.06, 'sine', 560);
         break;
       case 'cheer':
-        [523, 659, 784, 1047].forEach((f, i) => this.piano(f, i * 0.12, 0.9, 0.12));
+        [262, 330, 392, 523].forEach((f, i) => this.piano(f, i * 0.12, 0.9, 0.11));
         break;
       case 'meow':
-        this.tone(700, 0, 0.3, 0.06, 'triangle', 480);
+        this.tone(560, 0, 0.3, 0.045, 'sine', 400);
         break;
       case 'sneeze':
         this.noise(0, 0.16, 0.12, 'bandpass', 1800);
@@ -225,7 +244,7 @@ class AudioImpl {
         this.noise(0, 0.1, 0.05, 'lowpass', 900);
         break;
       case 'select':
-        this.tone(700, 0, 0.1, 0.06, 'triangle');
+        this.tone(330, 0, 0.09, 0.04, 'sine');
         break;
       case 'nope':
         this.tone(330, 0, 0.14, 0.06, 'triangle', 290);
@@ -235,7 +254,7 @@ class AudioImpl {
         this.tone(120, 0, 1.4, 0.1, 'sine', 600);
         break;
       case 'dinner':
-        [659, 523, 659, 523].forEach((f, i) => this.piano(f, i * 0.28, 1.2, 0.13));
+        [392, 330, 392, 330].forEach((f, i) => this.piano(f, i * 0.28, 1.2, 0.12));
         break;
     }
   }

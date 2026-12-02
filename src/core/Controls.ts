@@ -41,6 +41,7 @@ class ControlsImpl {
   p2Active = false;
   touch: TouchState = { left: false, right: false, jump: false, interact: false, hands: false, run: false };
   touchSeen = false;
+  padSeen = false;
   anyPressed = false;
   private down = new Set<string>();
   private pressed = new Set<string>();
@@ -106,6 +107,7 @@ class ControlsImpl {
     };
     const g0 = padOf(0);
     const g1 = padOf(1);
+    if (g0?.any) this.padSeen = true;
     const t = this.touch;
     const pt = this.prevTouch;
 

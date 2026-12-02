@@ -9,6 +9,7 @@ import { Yard } from './scenes/Yard';
 import { Space } from './scenes/Space';
 import { Collection } from './scenes/Collection';
 import { Picker } from './scenes/Picker';
+import { Pause } from './scenes/Pause';
 import { Result } from './scenes/Result';
 import { EndCard } from './scenes/EndCard';
 import { Pancakes } from './scenes/Pancakes';
@@ -38,11 +39,11 @@ async function start() {
     height: 720,
     backgroundColor: '#f6ecd9',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 1500 }, debug: false } },
+    physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 2400 }, debug: false } },
     input: { activePointers: 4 },
     render: { antialias: true, roundPixels: false },
     // Each world and mini game is its own scene. Add new worlds to this list.
-    scene: [Boot, Title, House, Yard, Space, MeteorDodge, RingRace, Pancakes, Socks, Collection, Picker, Result, EndCard, UI],
+    scene: [Boot, Title, House, Yard, Space, MeteorDodge, RingRace, Pancakes, Socks, Collection, Picker, Pause, Result, EndCard, UI],
   });
   if (new URLSearchParams(location.search).has('lowfx')) game.registry.set('lowfx', true);
   if (new URLSearchParams(location.search).has('glow')) game.registry.set('glow', true);

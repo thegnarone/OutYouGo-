@@ -161,14 +161,14 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
         break;
       case 'fetch':
         if (this.ball && this.ball.getData('landed')) {
-          if (this.moveTo(this.ball.x, 480, 26)) {
+          if (this.moveTo(this.ball.x, 640, 26)) {
             this.hasBall = true;
             this.mode = 'return';
           }
-        } else if (this.ball) this.moveTo(this.ball.x, 480, 60);
+        } else if (this.ball) this.moveTo(this.ball.x, 640, 60);
         break;
       case 'return':
-        if (this.moveTo(s.kid1.x, 420, 80)) {
+        if (this.moveTo(s.kid1.x, 560, 80)) {
           this.hasBall = false;
           this.fetchCount++;
           this.mode = 'follow';
@@ -187,7 +187,7 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
         const kid = this.boostKid!;
         if (time > this.until) {
           this.mode = 'follow';
-        } else if (this.moveTo(kid.x, 380, 34)) {
+        } else if (this.moveTo(kid.x, 520, 34)) {
           // a leg up from a sturdy friend
           this.anim('bark');
           Audio.sfx('bark');
@@ -219,8 +219,8 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
     }
     this.face(d);
     b.velocity.x += (Math.sign(d) * speed - b.velocity.x) * 0.2;
-    if (this.onFloor && (b.blocked.left || b.blocked.right)) b.velocity.y = -520;
-    this.anim(speed > 300 ? 'run' : 'walk');
+    if (this.onFloor && (b.blocked.left || b.blocked.right)) b.velocity.y = -660;
+    this.anim(speed > 330 ? 'run' : 'walk');
     return false;
   }
 
@@ -243,7 +243,7 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
       return;
     }
     if (Math.abs(d) > 46) {
-      this.moveTo(tx, far > 300 ? 470 : far > 170 ? 300 : 200, 30);
+      this.moveTo(tx, far > 320 ? 620 : far > 170 ? 430 : 260, 30);
     } else {
       b.velocity.x *= 0.7;
       if (Math.abs(b.velocity.x) < 12) {
@@ -253,7 +253,7 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
     }
     // hop up toward a kid standing on something
     if (this.onFloor && t.onFloor && t.y < this.y - 70 && Math.abs(t.x - this.x) < 160 && Math.random() < 0.03) {
-      b.velocity.y = -Math.min(760, Math.sqrt(2 * s.physics.world.gravity.y * (this.y - t.y + 50)));
+      b.velocity.y = -Math.min(1000, Math.sqrt(2 * s.physics.world.gravity.y * (this.y - t.y + 50)));
     }
 
     const calm = Math.abs(b.velocity.x) < 12 && this.onFloor && Math.abs(d) <= 60;
@@ -355,9 +355,9 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
     const b = this.body as Phaser.Physics.Arcade.Body;
     const tx = this.zoomDir > 0 ? this.zoomR : this.zoomL;
     this.face(this.zoomDir);
-    b.velocity.x += (this.zoomDir * 660 - b.velocity.x) * 0.15;
+    b.velocity.x += (this.zoomDir * 880 - b.velocity.x) * 0.15;
     this.anim('run');
-    if (this.onFloor && (b.blocked.left || b.blocked.right)) b.velocity.y = -420;
+    if (this.onFloor && (b.blocked.left || b.blocked.right)) b.velocity.y = -540;
     if (time - this.lastLeaf > 70) {
       this.lastLeaf = time;
       s.fx.leaf.emitParticleAt(this.x - this.facing * 40, this.y - 8, 1);
@@ -388,7 +388,7 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
       return;
     }
     if (!this.digging) {
-      if (this.moveTo(spot.x - 30, 300, 14)) {
+      if (this.moveTo(spot.x - 30, 420, 14)) {
         this.digging = true;
         this.face(1);
         this.until = time + 2600;

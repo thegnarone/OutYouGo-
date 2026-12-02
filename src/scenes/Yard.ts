@@ -43,7 +43,7 @@ export class Yard extends PlayScene {
 
   create(data: { from?: string }) {
     this.dusk = !!this.game.registry.get('dinner');
-    this.setupWorld(W, 720, G, 1500, true);
+    this.setupWorld(W, 720, G, 2400, true);
     this.puddles = [];
     this.flies = [];
     this.swing = undefined;
@@ -61,8 +61,8 @@ export class Yard extends PlayScene {
     // ---- backdrop: sky, hills, trees, fence, lawn (soft parallax)
     this.backdrop(this.dusk ? 'sky_dusk' : 'sky_day');
     if (!this.dusk) {
-      [[300, 110, 0.9], [900, 190, 0.7], [1500, 90, 1]].forEach(([x, y, s]) => {
-        const c = this.add.image(x, y, 'cloud').setScrollFactor(0.06).setDepth(-95).setAlpha(0.8).setScale(s);
+      [[260, 120, 1.1], [880, 210, 0.75], [1500, 100, 1.3]].forEach(([x, y, s]) => {
+        const c = this.add.image(x, y, 'cloud').setScrollFactor(0.06).setDepth(-95).setAlpha(0.95).setScale(s);
         this.tweens.add({ targets: c, x: x + 60, duration: 30000, yoyo: true, repeat: -1 });
       });
     }
@@ -70,6 +70,10 @@ export class Yard extends PlayScene {
     tileStrip(this, 'trees_far', -700, W * 0.45 + 2200, G - 470, -85, 0.45).forEach((t) => t.setAlpha(0.92));
     tileStrip(this, 'fence', -700, W + 700, G - 181, -70);
     tileStrip(this, 'grass', -700, W + 700, G - 29, -60);
+    // light and depth: sun beams, shade under the tree, dark grass sliding past up close
+    if (!this.dusk) this.add.image(640, 360, 'sunrays').setScrollFactor(0).setDepth(40).setScale(2 / this.minZoom).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.32);
+    this.add.image(850, G + 26, 'tree_shade').setDepth(-9).setAlpha(this.dusk ? 0.6 : 1);
+    tileStrip(this, 'fg_grass', -900, W * 1.3 + 1400, G - 6, 60, 1.3).forEach((t, i) => t.setTint(this.dusk ? 0x8a7aa8 : 0xffffff).setFlipX(i % 2 === 1));
 
     // ---- the house and porch
     this.add.image(-100, G + 12, 'house_back').setOrigin(0, 1).setDepth(-20);

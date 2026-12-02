@@ -25,8 +25,8 @@ export class Title extends Phaser.Scene {
     this.tweens.add({ targets: t, y: 178, duration: 2200, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     label(this, 640, 262, 'A backyard adventure for two', 34, '#7a5a42');
 
-    const kid = this.add.sprite(560, 520, 'kid').setOrigin(0.5, 0.944).setScale(1.5).play('kid_idle');
-    const tod = this.add.sprite(470, 520, 'toddler').setOrigin(0.5, 0.93).setScale(1.5).play('toddler_cheer');
+    const kid = this.add.sprite(560, 520, 'kid').setOrigin(0.5, 164 / 176).setScale(1.5).play('kid_idle');
+    const tod = this.add.sprite(470, 520, 'toddler').setOrigin(0.5, 118 / 128).setScale(1.5).play('toddler_cheer');
     const dog = this.add.sprite(720, 520, 'dog').setOrigin(0.5, 116 / 130).setScale(1.5).play('dog_idle');
     void kid; void tod; void dog;
     this.add.image(920, 520, 'box_rocket').setOrigin(0.5, 1).setScale(0.9).setAngle(6);
@@ -39,12 +39,11 @@ export class Title extends Phaser.Scene {
         this.begin();
       }, 0xffffff, 0.55);
     }
-    const help = [
-      'Player 1:  A / D move   W or Space jump   Shift run   E touch things   Q hold hands',
-      'Player 2:  press Enter to join   Arrows move   Enter touch things',
-      'Gamepads and touch screens work too',
-    ];
-    label(this, 640, 680, help.join('\n'), 18, '#6b5544', { align: 'center', lineSpacing: 0 }).setAlpha(0.85);
+    const hg = this.add.graphics();
+    hg.fillStyle(0xfffaf0, 0.72);
+    hg.fillRoundedRect(250, 640, 780, 64, 18);
+    label(this, 640, 660, 'A D move    Space jump    Shift sprint    E touch things    Q hold hands', 21, '#5a4636');
+    label(this, 640, 686, 'Player 2 joins with Enter.  Esc or P shows all the controls.  Gamepads and touch work too.', 17, '#7a5f4a');
   }
   private begin() {
     if (this.started) return;

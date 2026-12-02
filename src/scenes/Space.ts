@@ -57,7 +57,7 @@ export class Space extends PlayScene {
   }
 
   create(data: { from?: string; x?: number }) {
-    this.setupWorld(W, H, G, 430, false);
+    this.setupWorld(W, H, G, 800, false);
     this.minZoom = 0.72;
     this.finished = false;
     this.starSprites = [];
@@ -139,7 +139,7 @@ export class Space extends PlayScene {
     // ---- kids and dog
     this.spawnKids(data?.x ?? 330, G - 4);
     for (const k of [this.kid1, this.kid2]) {
-      k.jumpV = k.toddler ? -350 : -450;
+      k.jumpV = k.toddler ? -480 : -615;
       k.walkSp *= 0.95;
     }
     if (this.game.registry.get('dogWith')) this.spawnDog(this.kid1.x - 150, G - 4, 'space', false);
@@ -240,14 +240,14 @@ export class Space extends PlayScene {
       if (k.riding || !k.onFloor || k.y < G - 20) continue;
       if (CRATERS.some((x) => Math.abs(k.x - x) < 64) && time - this.lastBounce > 120) {
         this.lastBounce = time;
-        b.velocity.y = -720;
+        b.velocity.y = -985;
         Audio.sfx('bounce');
         this.fx.spark.emitParticleAt(k.x, G, 8);
         if (k === this.kid1) this.brain.leaderJumped(time - 250);
       }
     }
     if (this.dog && CRATERS.some((x) => Math.abs(this.dog!.x - x) < 50) && (this.dog.body as Phaser.Physics.Arcade.Body).blocked.down && Math.random() < 0.05) {
-      (this.dog.body as Phaser.Physics.Arcade.Body).velocity.y = -600;
+      (this.dog.body as Phaser.Physics.Arcade.Body).velocity.y = -820;
     }
 
     // stars

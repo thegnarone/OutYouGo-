@@ -26,7 +26,7 @@ export class ToddlerBrain {
   }
 
   leaderJumped(time: number) {
-    if (this.jumpQueue.length < 3) this.jumpQueue.push(time + 300);
+    if (this.jumpQueue.length < 3) this.jumpQueue.push(time + 190);
   }
   comeHere() {
     if (this.wandering) this.state = 'follow';
@@ -60,7 +60,8 @@ export class ToddlerBrain {
       let run = false;
       if (Math.abs(d) > 34) {
         ix = Math.sign(d);
-        run = Math.abs(d) > 120;
+        run = Math.abs(d) > 110;
+        if (!run && Math.abs(d) < 90) ix *= 0.6;
       }
       let jump = false;
       if (this.jumpQueue.length && time >= this.jumpQueue[0]) {

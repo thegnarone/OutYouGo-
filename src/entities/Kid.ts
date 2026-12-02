@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Audio } from '../core/Audio';
+import { KID_FRAME, TODDLER_FRAME, KID_ORIGIN_Y, TODDLER_ORIGIN_Y } from '../art/characters';
 
 /** One of the two siblings. Driven by a player's input or by ToddlerBrain. */
 export class Kid extends Phaser.Physics.Arcade.Sprite {
@@ -18,6 +19,9 @@ export class Kid extends Phaser.Physics.Arcade.Sprite {
   private poseUntil = 0;
   private lastFloor = 0;
   wasOnFloor = true;
+  private jumpBuffer = -999;
+  private airVy = 0;
+  private landUntil = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, toddler: boolean) {
     super(scene, x, y, toddler ? 'toddler' : 'kid', 0);
@@ -25,18 +29,18 @@ export class Kid extends Phaser.Physics.Arcade.Sprite {
     this.tex = toddler ? 'toddler' : 'kid';
     scene.add.existing(this);
     scene.physics.add.existing(this);
-    this.setOrigin(0.5, toddler ? 0.93 : 0.944);
+    this.setOrigin(0.5, toddler ? TODDLER_ORIGIN_Y : KID_ORIGIN_Y);
     const b = this.body as Phaser.Physics.Arcade.Body;
     if (toddler) {
       b.setSize(30, 60);
-      b.setOffset(27, 33);
+      b.setOffset(TODDLER_FRAME.ox - 15, TODDLER_FRAME.oy - 60);
     } else {
       b.setSize(32, 86);
-      b.setOffset(32, 31);
+      b.setOffset(KID_FRAME.ox - 16, KID_FRAME.oy - 86);
     }
-    this.walkSp = toddler ? 150 : 180;
-    this.runSp = toddler ? 265 : 320;
-    this.jumpV = toddler ? -500 : -640;
+    this.walkSp = toddler ? 270 : 310;
+    this.runSp = toddler ? 410 : 460;
+    this.jumpV = toddler ? -640 : -815;
     this.setDepth(toddler ? 21 : 22);
     this.setCollideWorldBounds(true);
     this.play(`${this.tex}_idle`);
@@ -52,32 +56,62 @@ export class Kid extends Phaser.Physics.Arcade.Sprite {
     const b = this.body as Phaser.Physics.Arcade.Body;
     if (this.riding) return false;
     const now = this.scene.time.now;
+    const dt = Math.min(0.05, this.scene.game.loop.delta / 1000);
     if (this.frozen) {
       b.velocity.x *= 0.7;
       this.updateAnim();
       return false;
     }
+    const g = this.scene.physics.world.gravity.y;
+    const floaty = g < 1200;
     const sp = run ? this.runSp : this.walkSp;
     const floor = this.onFloor;
     if (floor) this.lastFloor = now;
-    const k = floor ? 0.3 : 0.1;
-    b.velocity.x += (ix * sp - b.velocity.x) * k;
+    // acceleration based: quick to start, quicker to turn, a short slide to stop
+    const target = ix * sp;
+    const vx = b.velocity.x;
+    let acc: number;
+    if (Math.abs(ix) < 0.1) acc = floor ? 3400 : 900;
+    else if (Math.sign(target) !== Math.sign(vx) && Math.abs(vx) > 30) acc = floor ? 5200 : 2600;
+    else acc = floor ? 3000 : 2000;
+    if (floaty) acc *= 0.75;
+    const step = acc * dt;
+    b.velocity.x = Math.abs(target - vx) <= step ? target : vx + Math.sign(target - vx) * step;
     if (Math.abs(ix) > 0.1) {
       this.facing = ix > 0 ? 1 : -1;
       this.setFlipX(this.facing < 0);
     }
+    if (jumpPressed) this.jumpBuffer = now;
     let jumped = false;
-    if (jumpPressed && now - this.lastFloor < 130 && b.velocity.y > -50) {
+    if (now - this.jumpBuffer < 130 && now - this.lastFloor < 110 && b.velocity.y > -50) {
       b.velocity.y = this.jumpV * jumpBoost;
       this.lastFloor = -999;
+      this.jumpBuffer = -999;
       this.jumpedAt = now;
       jumped = true;
       Audio.sfx('jump');
+      if (floor) this.puff(4);
     }
-    if (!jumpHeld && b.velocity.y < -120 && this.scene.physics.world.gravity.y > 800) b.velocity.y *= 0.92;
+    if (!floor) {
+      // short hop when the button is let go early, and a slightly heavier fall
+      if (!jumpHeld && b.velocity.y < -80 && now - this.jumpedAt < 600) b.velocity.y += g * 1.5 * dt;
+      else if (b.velocity.y > 0 && !floaty) b.velocity.y += g * 0.35 * dt;
+      this.airVy = b.velocity.y;
+    } else if (!this.wasOnFloor) {
+      if (this.airVy > 420) this.puff(5);
+      this.landUntil = now + (this.airVy > 420 ? 110 : 0);
+    }
+    // lean into the motion
+    const lean = Phaser.Math.Clamp(b.velocity.x / this.runSp, -1, 1) * (floor ? 0.07 : 0.12);
+    this.rotation += (lean - this.rotation) * Math.min(1, dt * 14);
     this.updateAnim();
     this.wasOnFloor = floor;
     return jumped;
+  }
+
+  private puff(n: number) {
+    const fx = (this.scene as any).fx;
+    fx?.dust?.emitParticleAt(this.x, this.y - 4, n);
   }
 
   pose(name: string, ms: number) {
@@ -89,13 +123,26 @@ export class Kid extends Phaser.Physics.Arcade.Sprite {
   }
 
   updateAnim() {
-    if (this.scene.time.now < this.poseUntil) return;
+    const now = this.scene.time.now;
+    if (now < this.poseUntil) {
+      this.anims.timeScale = 1;
+      return;
+    }
     const b = this.body as Phaser.Physics.Arcade.Body;
+    const sp = Math.abs(b.velocity.x);
     let a = 'idle';
+    let ts = 1;
     if (this.riding) a = 'sit';
-    else if (!this.onFloor && Math.abs(b.velocity.y) > 40) a = b.velocity.y < 0 ? 'jump' : 'fall';
-    else if (Math.abs(b.velocity.x) > this.walkSp * 1.25) a = 'run';
-    else if (Math.abs(b.velocity.x) > 18) a = 'walk';
+    else if (!this.onFloor && Math.abs(b.velocity.y) > 40) a = b.velocity.y < -140 ? 'jump' : b.velocity.y < 160 ? 'apex' : 'fall';
+    else if (now < this.landUntil) a = 'land';
+    else if (sp > this.walkSp * 1.15) {
+      a = 'run';
+      ts = Phaser.Math.Clamp(sp / this.runSp, 0.7, 1.2);
+    } else if (sp > 24) {
+      a = 'walk';
+      ts = Phaser.Math.Clamp(sp / this.walkSp, 0.45, 1.15);
+    }
+    this.anims.timeScale = ts;
     this.play(`${this.tex}_${a}`, true);
   }
 
@@ -120,6 +167,7 @@ export class Kid extends Phaser.Physics.Arcade.Sprite {
     this.riding = on;
     const b = this.body as Phaser.Physics.Arcade.Body;
     b.enable = !on;
+    this.rotation = 0;
     if (on) {
       b.stop();
       this.play(`${this.tex}_sit`, true);

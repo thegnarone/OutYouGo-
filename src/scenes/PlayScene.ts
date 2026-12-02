@@ -8,7 +8,7 @@ import { COLLECTIBLE_BY_ID, STICKERS } from '../config/collectibles';
 import { Kid } from '../entities/Kid';
 import { ToddlerBrain } from '../entities/ToddlerBrain';
 import { Dog } from '../entities/Dog';
-import { bubble } from '../ui/widgets';
+import { bubble, FONT } from '../ui/widgets';
 
 export interface Interactable {
   x: number;
@@ -68,7 +68,9 @@ export class PlayScene extends Phaser.Scene {
   minZoom = 0.72;
   protected camX = 0;
   protected camY = 0;
+  private lookX = 0;
   private prompt!: Phaser.GameObjects.Image;
+  private promptKey!: Phaser.GameObjects.Text;
   fx!: Record<string, Phaser.GameObjects.Particles.ParticleEmitter>;
   private leaving = false;
 
@@ -107,6 +109,7 @@ export class PlayScene extends Phaser.Scene {
       dust: P('p_dust', { speed: { min: 20, max: 80 }, lifespan: 600, scale: { start: 0.5, end: 1.4 }, alpha: { start: 0.7, end: 0 } }),
     };
     this.prompt = this.add.image(0, 0, 'prompt').setDepth(70).setVisible(false).setOrigin(0.5, 1);
+    this.promptKey = this.add.text(0, 0, 'E', { fontFamily: FONT, fontSize: '20px', color: '#fffaf0', backgroundColor: '#5a4636', padding: { x: 7, y: 1 } }).setOrigin(0.5).setDepth(71).setVisible(false);
     this.tweens.add({ targets: this.prompt, scale: 1.12, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     this.cameras.main.fadeIn(450, 246, 236, 217);
     this.events.once('shutdown', () => {
@@ -172,7 +175,7 @@ export class PlayScene extends Phaser.Scene {
     if (pop) {
       p.readyAt = this.time.now + 700;
       p.vx = Phaser.Math.Between(-70, 70);
-      p.vy = -360;
+      p.vy = -420;
       p.ground = typeof pop === 'number' ? pop : this.groundY - 26;
       this.fx.spark.emitParticleAt(x, y, 10);
     }
@@ -263,7 +266,7 @@ export class PlayScene extends Phaser.Scene {
       const tx = k1.x - k1.facing * 44;
       const b2 = k2.body as Phaser.Physics.Arcade.Body;
       const b1 = k1.body as Phaser.Physics.Arcade.Body;
-      b2.velocity.x = Phaser.Math.Clamp((tx - k2.x) * 9, -420, 420) + b1.velocity.x * 0.2;
+      b2.velocity.x = Phaser.Math.Clamp((tx - k2.x) * 12, -600, 600) + b1.velocity.x * 0.2;
       if (jumped && k2.onFloor) b2.velocity.y = k1.jumpV;
       k2.facing = k1.facing;
       k2.setFlipX(k1.facing < 0);
@@ -346,7 +349,7 @@ export class PlayScene extends Phaser.Scene {
       p.t += dt;
       if (p.readyAt) {
         // popping out of the ground / a tree
-        p.vy += 900 * dt;
+        p.vy += 1500 * dt;
         s.x += p.vx * dt;
         s.y += p.vy * dt;
         if (s.y >= p.ground && p.vy > 0) {
@@ -392,26 +395,38 @@ export class PlayScene extends Phaser.Scene {
     if (o && !(typeof o.quiet === 'function' ? o.quiet() : o.quiet)) {
       const p = this.interactPos(o);
       this.prompt.setVisible(true).setPosition(p.x, p.y - 96);
-    } else this.prompt.setVisible(false);
+      const pad = controls.padSeen;
+      this.promptKey.setVisible(!controls.touchSeen).setPosition(p.x + 30, p.y - 104).setText(pad ? 'X' : 'E');
+    } else {
+      this.prompt.setVisible(false);
+      this.promptKey.setVisible(false);
+    }
   }
 
   protected updateCamera(snap: boolean) {
     const cam = this.cameras.main;
     const k1 = this.kid1;
     const k2 = this.kid2;
+    const dt = Math.min(0.05, this.game.loop.delta / 1000);
     const dx = Math.abs(k1.x - k2.x);
     const dy = Math.abs(k1.y - k2.y);
     const targetZoom = Phaser.Math.Clamp(Math.min(1280 / (dx + 620), 720 / (dy + 460)), this.minZoom, 1);
-    const z = snap ? targetZoom : cam.zoom + (targetZoom - cam.zoom) * 0.04;
+    const z = snap ? targetZoom : cam.zoom + (targetZoom - cam.zoom) * (1 - Math.exp(-dt * 3));
     cam.setZoom(z);
     const hw = 640 / z;
     const hh = 360 / z;
-    const midX = (k1.x + k2.x) / 2 + (this.handsLinked || dx < 200 ? k1.facing * 60 : 0);
-    const midY = (k1.y + k2.y) / 2;
+    // look ahead in the direction of travel so there is always room to see where you run
+    const v1 = k1.body ? (k1.body as Phaser.Physics.Arcade.Body).velocity : { x: 0, y: 0 };
+    const want = Phaser.Math.Clamp(v1.x * 0.42, -190, 190) + k1.facing * 40;
+    this.lookX = snap ? k1.facing * 40 : this.lookX + (want - this.lookX) * (1 - Math.exp(-dt * 2.6));
+    const together = this.handsLinked || dx < 260;
+    const midX = (together ? k1.x : (k1.x * 2 + k2.x) / 3) + this.lookX;
+    const midY = (k1.y * 2 + k2.y) / 3 + Phaser.Math.Clamp(v1.y * 0.12, -40, 90);
     const cx = this.worldW <= hw * 2 ? this.worldW / 2 : Phaser.Math.Clamp(midX, hw, this.worldW - hw);
     const cy = this.flatCam ? this.groundY - 240 / z : Phaser.Math.Clamp(midY - 110, hh - 400, this.worldH - hh);
-    this.camX = snap ? cx : this.camX + (cx - this.camX) * 0.08;
-    this.camY = snap ? cy : this.camY + (cy - this.camY) * 0.08;
+    const kx = 1 - Math.exp(-dt * 7.5);
+    this.camX = snap ? cx : this.camX + (cx - this.camX) * kx;
+    this.camY = snap ? cy : this.camY + (cy - this.camY) * (1 - Math.exp(-dt * 5));
     cam.centerOn(this.camX, this.camY);
   }
 

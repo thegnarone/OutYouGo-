@@ -64,7 +64,7 @@ export class MeteorDodge extends Phaser.Scene {
     this.game.registry.set('modal', false);
     Audio.setMood('space');
     this.cameras.main.fadeIn(400, 58, 54, 96);
-    this.physics.world.gravity.y = 430;
+    this.physics.world.gravity.y = 800;
     this.physics.world.setBounds(40, -500, 1200, 1300);
 
     this.add.image(640, 360, 'space_sky');
@@ -77,7 +77,7 @@ export class MeteorDodge extends Phaser.Scene {
     this.kids = [new Kid(this, 640, G - 4, false)];
     if (controls.p2Active) this.kids.push(new Kid(this, 560, G - 4, true));
     else {
-      this.add.sprite(120, G - 2, 'toddler').setOrigin(0.5, 0.93).play('toddler_cheer').setDepth(3);
+      this.add.sprite(120, G - 2, 'toddler').setOrigin(0.5, 118 / 128).play('toddler_cheer').setDepth(3);
       this.add.image(120, G - 50, 'bubble').setScale(1.15).setDepth(4);
     }
     if (this.game.registry.get('dogWith')) {
@@ -86,7 +86,7 @@ export class MeteorDodge extends Phaser.Scene {
     }
     this.kids.forEach((k) => {
       this.physics.add.collider(k, ground);
-      k.jumpV = k.toddler ? -350 : -450;
+      k.jumpV = k.toddler ? -480 : -615;
     });
 
     this.poof = this.add.particles(0, 0, 'p_dust', { speed: { min: 40, max: 160 }, lifespan: 600, scale: { start: 0.5, end: 1.6 }, alpha: { start: 0.8, end: 0 }, emitting: false }).setDepth(20);

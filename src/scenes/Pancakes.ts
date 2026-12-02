@@ -52,8 +52,8 @@ export class Pancakes extends Phaser.Scene {
     this.meter = this.add.graphics().setDepth(6);
     this.steam = this.add.particles(0, 0, 'p_dust', { x: { min: PAN.x - 80, max: PAN.x + 80 }, y: PAN.y - 30, speedY: { min: -70, max: -30 }, lifespan: 1300, scale: { start: 0.3, end: 1 }, alpha: { start: 0.35, end: 0 }, frequency: 260 }).setDepth(7);
 
-    const kid = this.add.sprite(170, 640, 'kid').setOrigin(0.5, 0.944).setScale(2.2).play('kid_idle').setDepth(8);
-    const tod = this.add.sprite(60, 648, 'toddler').setOrigin(0.5, 0.93).setScale(2.2).play('toddler_idle').setDepth(8);
+    const kid = this.add.sprite(170, 640, 'kid').setOrigin(0.5, 164 / 176).setScale(2.2).play('kid_idle').setDepth(8);
+    const tod = this.add.sprite(60, 648, 'toddler').setOrigin(0.5, 118 / 128).setScale(2.2).play('toddler_idle').setDepth(8);
     this.data.set('kids', [kid, tod]);
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => p.y > 150 && this.press());

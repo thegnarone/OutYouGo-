@@ -20,7 +20,7 @@ export class House extends PlayScene {
 
   create(data: { from?: string; x?: number; msg?: string }) {
     this.dusk = !!this.game.registry.get('dinner');
-    this.setupWorld(W, 720, FLOOR, 1500, true);
+    this.setupWorld(W, 720, FLOOR, 2400, true);
     Audio.setMood(this.dusk ? 'dusk' : 'home');
     this.game.registry.set('modal', false);
 
@@ -30,9 +30,11 @@ export class House extends PlayScene {
     tileStrip(this, 'house_wall_low', -500, W + 500, FLOOR - 150, -49);
     tileStrip(this, 'house_floor', -500, W + 500, FLOOR, -48);
     tileStrip(this, 'house_floor', -500, W + 500, FLOOR + 199, -48);
+    this.add.image(640, 360, 'room_light').setScrollFactor(0).setDepth(-45).setDisplaySize(1280 / this.minZoom + 40, 720 / this.minZoom + 40);
     const win = this.dusk ? 'window_dusk' : 'window';
     [420, 1180, 2230].forEach((x) => {
       this.add.image(x, 300, win).setDepth(-40);
+      if (!this.dusk) this.add.image(x + 150, 430, 'window_beam').setDepth(30).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.8);
       // light pooling on the floor
       this.add.ellipse(x, FLOOR + 60, 300, 70, this.dusk ? 0xd9a8c0 : 0xfff0c0, 0.22).setDepth(-47);
     });
@@ -65,7 +67,7 @@ export class House extends PlayScene {
     this.add.image(2496, FLOOR - 128, 'vase_flowers').setOrigin(0.5, 1).setDepth(3);
     this.pois.push({ x: 2320 });
 
-    this.mom = this.add.sprite(2330, FLOOR + 2, 'mom', 0).setOrigin(0.5, 250 / 260).setDepth(10);
+    this.mom = this.add.sprite(2330, FLOOR + 2, 'mom', 0).setOrigin(66 / 140, 250 / 260).setDepth(10);
     this.addInteract({ x: 2330, y: FLOOR - 120, r: 80, action: () => this.momTalk() });
 
     // back door
