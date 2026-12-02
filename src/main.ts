@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { Audio } from './core/Audio';
 import { controls } from './core/Controls';
 import { Save } from './core/Save';
 import { Boot } from './scenes/Boot';
@@ -50,6 +51,16 @@ async function start() {
   controls.init(game);
   (window as any).__game = game;
   (window as any).__controls = controls;
+  (window as any).__audio = Audio;
   (window as any).__save = Save;
 }
 start();
+
+// Browsers only let sound start from inside a real tap, click or key press. Tablets do not
+// count the start of a touch, only its end, so listen for every kind directly on the page.
+for (const ev of ['touchend', 'pointerup', 'mouseup', 'click', 'keydown']) {
+  window.addEventListener(ev, () => Audio.unlock(), { capture: true, passive: true });
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && Audio.ctx) Audio.unlock();
+});

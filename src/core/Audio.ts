@@ -38,6 +38,13 @@ class AudioImpl {
   unlock() {
     if (!this.ctx) {
       try {
+        // play even when the tablet's silent switch or mute is on (newer iOS)
+        try {
+          const as = (navigator as any).audioSession;
+          if (as) as.type = 'playback';
+        } catch {
+          /* not supported */
+        }
         const AC = window.AudioContext || (window as any).webkitAudioContext;
         this.ctx = new AC();
         this.master = this.ctx.createGain();
@@ -70,7 +77,18 @@ class AudioImpl {
         this.ctx = undefined;
       }
     }
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    if (this.ctx && this.ctx.state !== 'running') {
+      this.ctx.resume().catch(() => {});
+      // iPad and iPhone: a silent blip inside the tap is what actually opens the audio output
+      try {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.ctx.createBuffer(1, 1, 22050);
+        src.connect(this.ctx.destination);
+        src.start(0);
+      } catch {
+        /* ignore */
+      }
+    }
   }
 
   setMuted(m: boolean) {
