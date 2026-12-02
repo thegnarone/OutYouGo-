@@ -34,6 +34,10 @@ const HEX = [
   '#a85a5e', '#c97a76', '#d99088', '#e6a7a0', '#f0c4bc',
   // sweater mustard
   '#8a5e22', '#ab7428', '#c98f34', '#dcab52',
+  // muted sage greens (sofa, plants, Mom's dress)
+  '#4f6352', '#5f7560', '#6f8778', '#7c9471', '#8fa58a', '#a9bb9c', '#c4cfb4',
+  // tans and furniture browns
+  '#8f6a48', '#a67c58', '#b8936c', '#c7a17e', '#d4b48e', '#e2c9a0', '#9a6a5a', '#b88a74',
   // teal
   '#2f5658', '#4f7a7c', '#6a9a94', '#7fb3a6', '#a8d0c0',
 ];
@@ -158,6 +162,10 @@ export function pixelize(cv: HTMLCanvasElement, opts: { px?: number; dither?: bo
   small.width = w;
   small.height = h;
   small.getContext('2d')!.putImageData(new ImageData(out, w, h), 0, 0);
+  // drawing code often leaves a translate behind on the context
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
   ctx.clearRect(0, 0, W, H);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(small, 0, 0, w * px, h * px);
