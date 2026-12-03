@@ -40,7 +40,7 @@ export class UI extends Phaser.Scene {
   }
 
   create() {
-    if (!ART.pixel) this.add.tileSprite(640, 360, 1280, 720, 'paper').setAlpha(1);
+    if (!ART.pixel) this.add.tileSprite(640, 360, 1280, 720, 'paper').setAlpha(0.5);
     this.add.image(640, 360, 'vignette').setDisplaySize(1280, 720).setAlpha(ART.pixel ? 0.55 : 0.7);
 
     // ---- top bar: every button is the same cream disc with a gold rim and a soft shadow

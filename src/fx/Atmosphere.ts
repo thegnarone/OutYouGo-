@@ -110,8 +110,8 @@ export function atmosphere(scene: Phaser.Scene, kind: AtmoKind, opts: { ground: 
   if (kind === 'yard' || kind === 'yardDusk') {
     const dusk = kind === 'yardDusk';
     // mist resting between the far hills and the tree line, and a thinner veil in front
-    haze(G - 250, -88, dusk ? 0xb89ad0 : 0xeef4f8, dusk ? 0.42 : 0.5, 0.25, 4, 200);
-    haze(G - 150, -80, dusk ? 0x9a86c0 : 0xf6f1e2, dusk ? 0.3 : 0.32, 0.5, 9, 130);
+    haze(G - 250, -88, dusk ? 0xb89ad0 : 0xeef4f8, dusk ? 0.36 : 0.3, 0.25, 4, 200);
+    haze(G - 150, -80, dusk ? 0x9a86c0 : 0xf6f1e2, dusk ? 0.26 : 0.18, 0.5, 9, 130);
     if (!dusk) {
       // late afternoon sun from the upper right: everything near it glows, the far side sits in soft shade
       lm.add({ screen: true, x: 1300, y: -120, r: 1700, color: 0xffe4b8, a: 1 });

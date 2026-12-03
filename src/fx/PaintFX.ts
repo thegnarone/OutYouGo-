@@ -62,6 +62,12 @@ void main() {
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
   col += (vec3(0.035, 0.018, -0.02) * smoothstep(0.45, 0.95, lum) + vec3(-0.012, -0.004, 0.03) * (1.0 - smoothstep(0.05, 0.45, lum))) * uAmount;
 
+  // richer paint: deepen the colours and stretch light against dark so nothing looks faded
+  float l2 = dot(col, vec3(0.299, 0.587, 0.114));
+  col = mix(vec3(l2), col, 1.0 + 0.38 * uAmount);
+  col = (col - 0.5) * (1.0 + 0.14 * uAmount) + 0.5 - 0.015 * uAmount;
+  col = clamp(col, 0.0, 1.0);
+
   // canvas weave and a faint bristle grain
   vec2 sp = uv * uRes;
   float weave = (sin(sp.x * 1.9) * sin(sp.y * 1.9)) * 0.5 + 0.5;
