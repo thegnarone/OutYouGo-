@@ -52,11 +52,12 @@ export class Pause extends Phaser.Scene {
       Yard: { p: [0.53, 0.42], name: 'Back yard' },
       Space: { p: [0.74, 0.24], name: 'The Moon' },
       Cowboy: { p: [0.9, 0.5], name: 'Wild West' },
+      Sea: { p: [0.5, 0.82], name: 'Pirate Sea' },
     };
     const been = (k: string) => k === 'House' || k === 'Yard' || k === this.parentKey || Save.flag(`been_${k}`);
     Object.entries(SPOTS).forEach(([k, sp], i) => {
       const [x, y] = at(...sp.p);
-      const tag = this.add.text(x, y + 62, been(k) ? sp.name : '???', { fontFamily: KID_FONT, fontSize: '24px', color: '#4a3a6a', backgroundColor: '#fff6dc', padding: { x: 8, y: 2 } }).setOrigin(0.5).setAngle([-4, 3, -2, 4, -3][i]);
+      const tag = this.add.text(x, y + 62, been(k) ? sp.name : '???', { fontFamily: KID_FONT, fontSize: '24px', color: '#4a3a6a', backgroundColor: '#fff6dc', padding: { x: 8, y: 2 } }).setOrigin(0.5).setAngle([-4, 3, -2, 4, -3, 2][i]);
       void tag;
       if (k === this.parentKey) {
         const star = this.add.image(x, y - 50, 'ui_star').setDisplaySize(74, 74);

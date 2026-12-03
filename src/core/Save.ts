@@ -15,9 +15,26 @@ export interface SaveData {
   muted: boolean;
   /** the pocket item ready in the kids' hand */
   item: string;
+  /** the pirate sea: gold, cargo, ship upgrades, crew and the map uncovered so far */
+  sea: SeaSave;
 }
+export interface SeaSave {
+  gold: number;
+  coconut: number;
+  shell: number;
+  cookie: number;
+  sail: number;
+  cannon: number;
+  crew: number;
+  wins: number;
+  fog: string;
+  bottles: number[];
+  x: number;
+  y: number;
+}
+const freshSea = (): SeaSave => ({ gold: 0, coconut: 0, shell: 0, cookie: 1, sail: 0, cannon: 0, crew: 0, wins: 0, fog: '', bottles: [], x: 0, y: 0 });
 
-const fresh = (): SaveData => ({ collected: {}, stars: {}, stickers: {}, props: {}, spaceStars: [], flags: {}, levels: {}, muted: false, item: 'bubbles' });
+const fresh = (): SaveData => ({ collected: {}, stars: {}, stickers: {}, props: {}, spaceStars: [], flags: {}, levels: {}, muted: false, item: 'bubbles', sea: freshSea() });
 
 class SaveStore {
   data: SaveData = fresh();
@@ -28,9 +45,17 @@ class SaveStore {
     try {
       const raw = window.localStorage.getItem(KEY);
       if (raw) this.data = { ...fresh(), ...JSON.parse(raw) };
+      this.data.sea = { ...freshSea(), ...(this.data.sea || {}) };
     } catch {
       /* storage can be unavailable (private mode, sandboxed frames): play without saving */
     }
+  }
+  /** the pirate sea state; call saveSea() after changing it */
+  get sea() {
+    return this.data.sea;
+  }
+  saveSea() {
+    this.write();
   }
   private write() {
     try {

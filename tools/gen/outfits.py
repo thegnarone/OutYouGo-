@@ -32,9 +32,18 @@ J={
  ('toddler','space','thigh'):"the denim becomes a white padded space suit trouser leg with a blue knee band at the bottom.",
  ('toddler','space','shin'):"the denim becomes a white padded space suit trouser leg.",
  ('toddler','space','shoe'):"the sneaker becomes a chunky white and blue moon boot with a thick grey sole, the toe still pointing right.",
+ # pirate
+ ('kid','pirate','head'):"he now wears a red pirate bandana tied over his hair with the knot and tails at the back, and a small black felt eye patch pushed up on his forehead above his eyes."+H,
+ ('kid','pirate','torso'):"the red pullover becomes a cream and navy blue striped pirate shirt with a brown leather belt worn across the chest and a red cloth sash tied around the waist over the jeans.",
+ ('kid','pirate','upper'):"the red knit sleeve becomes a cream and navy blue striped shirt sleeve.",
+ ('kid','pirate','fore'):"the red knit sleeve becomes a cream and navy blue striped shirt sleeve. The hand stays the same.",
+ ('toddler','pirate','head'):"he now wears a blue pirate bandana with white dots tied over his hair with the knot and tails at the back."+H,
+ ('toddler','pirate','torso'):"he now wears a small open brown pirate vest over the same striped t-shirt, and a red cloth sash tied around the waist over the jeans.",
  # dog
  ('dog','cowboy','head'):"the red collar becomes a red paisley bandana tied around his neck, and he wears a small brown cowboy hat tilted on his head between his ears. The head stays exactly where it is and the same size.",
  ('dog','cowboy','headopen'):"the red collar becomes a red paisley bandana tied around his neck, and he wears a small brown cowboy hat tilted on his head between his ears. The head stays exactly where it is and the same size, mouth still open with the tongue out.",
+ ('dog','pirate','head'):"the red collar becomes a red bandana tied around his neck, and he wears a small black pirate captain's hat with gold trim tilted on his head between his ears. The head stays exactly where it is and the same size.",
+ ('dog','pirate','headopen'):"the red collar becomes a red bandana tied around his neck, and he wears a small black pirate captain's hat with gold trim tilted on his head between his ears. The head stays exactly where it is and the same size, mouth still open with the tongue out.",
  ('dog','space','head'):"he now wears a round clear glass bubble space helmet over his whole head with a white collar ring around the neck where the red collar was. His head is clearly visible through the clear glass and stays exactly where it is and the same size.",
  ('dog','space','headopen'):"he now wears a round clear glass bubble space helmet over his whole head with a white collar ring around the neck where the red collar was. His head is clearly visible through the clear glass and stays exactly where it is and the same size, mouth still open with the tongue out.",
 }

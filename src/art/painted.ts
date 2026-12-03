@@ -57,6 +57,28 @@ const SWAPS: { file: string; key: string; padLeft?: number }[] = [
   { file: 'tire', key: 'tire' },
   { file: 'dogbed', key: 'dogbed' },
   { file: 'sky', key: 'sky_day' },
+  // pirate sea
+  { file: 'sea_tile', key: 'sea_tile' },
+  { file: 'isl_palm', key: 'isl_palm' },
+  { file: 'isl_shell', key: 'isl_shell' },
+  { file: 'isl_port', key: 'isl_port' },
+  { file: 'isl_rock', key: 'isl_rock' },
+  { file: 'ship_top', key: 'ship_top' },
+  { file: 'pirate_top', key: 'pirate_top' },
+  { file: 'bottle', key: 'bottle' },
+  { file: 'ship_side', key: 'ship_side' },
+  { file: 'pirate_side', key: 'pirate_side' },
+  { file: 'teddy_captain', key: 'teddy_captain' },
+  { file: 'sock_monkey', key: 'sock_monkey' },
+  { file: 'battle_bg', key: 'battle_bg' },
+  { file: 'port_bg', key: 'port_bg' },
+  { file: 'g_coconut', key: 'g_coconut' },
+  { file: 'g_shell', key: 'g_shell' },
+  { file: 'g_cookie', key: 'g_cookie' },
+  { file: 'g_coin', key: 'g_coin' },
+  { file: 'upg_sail', key: 'upg_sail' },
+  { file: 'upg_cannon', key: 'upg_cannon' },
+  { file: 'pirate_mast', key: 'pirate_mast' },
   // cowboy world
   { file: 'desert_sky', key: 'desert_sky' },
   { file: 'buttes', key: 'buttes' },
@@ -153,7 +175,7 @@ export function applyPainted(scene: Phaser.Scene): string[] {
   // the space dog shares the painted dog until his space suit is painted
   for (const [k, from] of [...SHEETS.map((n) => [n, n]), ['dog_space', 'dog']]) {
     if (k === 'dog' && PUPPETS_ON && bakeDogPuppet(scene)) {
-      done.push('dog', 'dog_space', 'dog_cowboy');
+      done.push('dog', 'dog_space', 'dog_cowboy', 'dog_pirate');
       scene.game.registry.set('paintedDog', true);
       continue;
     }

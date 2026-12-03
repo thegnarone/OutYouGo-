@@ -1688,7 +1688,7 @@ export function bakeDogPuppet(scene: Phaser.Scene): boolean {
     const set = Math.floor((i - DOG_FRAME_COUNT) / C);
     return dogPose([2, 24, 18][set], ((i - DOG_FRAME_COUNT) % C) / C);
   };
-  for (const costume of ['', 'space', 'cowboy']) {
+  for (const costume of ['', 'space', 'cowboy', 'pirate']) {
     const key = costume ? `dog_${costume}` : 'dog';
     const parts = { ...near };
     const HF: DogHeadFit = { base: near.head, baseOpen: near.headopen };

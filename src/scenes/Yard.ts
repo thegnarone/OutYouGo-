@@ -20,6 +20,7 @@ const G = 610;
 
 export class Yard extends PlayScene {
   private dusk = false;
+  private mast?: Phaser.GameObjects.Image;
   private puddles: { x: number; w: number }[] = [];
   private lastSplash = 0;
   private tire!: Phaser.GameObjects.Image;
@@ -144,7 +145,13 @@ export class Yard extends PlayScene {
 
     // ---- sandbox
     this.add.image(1560, G + 10, 'sandbox').setOrigin(0.5, 1).setDepth(1);
-    this.addInteract({ label: 'Dig', x: 1560, y: G - 40, r: 110, action: (k) => this.digSand(k) });
+    this.addInteract({ label: 'Dig', x: 1500, y: G - 40, r: 90, action: (k) => this.digSand(k) });
+    // a broom mast and a pillowcase sail: the sandbox is a pirate ship waiting to happen
+    if (this.textures.exists('pirate_mast')) {
+      this.mast = this.add.image(1668, G + 2, 'pirate_mast').setOrigin(0.5, 1).setDepth(2).setScale(0.92);
+      this.tweens.add({ targets: this.mast, angle: { from: -1.2, to: 1.2 }, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      this.addInteract({ label: 'Set sail', x: 1668, y: G - 60, r: 78, enabled: () => !this.dusk && !this.launching, action: () => this.setSail() });
+    }
     this.pois.push({ x: 1470, onPoke: () => this.fx.dust.emitParticleAt(1490, G - 30, 3) });
 
     // ---- sprinkler and its rainbow
@@ -251,8 +258,8 @@ export class Yard extends PlayScene {
 
     // ---- kids and dog
     const fromWorld = data?.from && data.from !== 'house';
-    this.spawnKids(data?.from === 'course' ? 3000 : fromWorld ? W - 560 : 250, G - 4);
-    if (fromWorld) {
+    this.spawnKids(data?.from === 'course' ? 3000 : data?.from === 'sea' ? 1800 : fromWorld ? W - 560 : 250, G - 4);
+    if (fromWorld && data?.from !== 'sea') {
       this.kid1.facing = -1;
       this.kid1.setFlipX(true);
     }
@@ -286,6 +293,25 @@ export class Yard extends PlayScene {
     if (Save.hasSticker('space')) this.add.image(520, G - 300, 'moonflag').setOrigin(0.16, 1).setDepth(-18).setAngle(-8);
     const bugs = COLLECTIBLES.filter((c) => c.category === 'bug' && Save.has(c.id)).length;
     for (let i = 0; i < Math.min(3, Math.floor(bugs / 2)); i++) this.add.image(230 + i * 30, G - 34, 'jar').setOrigin(0.5, 1).setScale(0.6).setDepth(-18);
+  }
+
+  /** bandanas on, everybody into the sandbox, and the yard turns into the sea */
+  private setSail() {
+    if (this.launching || !this.mast) return;
+    this.launching = true;
+    this.busy = true;
+    this.detachWagon();
+    this.dressUp('pirate');
+    [this.kid1, this.kid2].forEach((k, i) => {
+      this.tweens.add({ targets: k, x: 1520 + i * 70, duration: 520, delay: 700 + i * 220, ease: 'Sine.inOut' });
+      this.tweens.add({ targets: k, y: k.y - 70, duration: 260, delay: 700 + i * 220, yoyo: true, ease: 'Sine.out' });
+    });
+    this.time.delayedCall(1700, () => {
+      this.say({ x: 1560, y: G - 170 }, 'Anchors aweigh!', 1600, -40);
+      if (this.dog?.withKids) Audio.sfx('bark');
+      this.tweens.add({ targets: this.mast, angle: { from: -4, to: 4 }, duration: 300, yoyo: true, repeat: 4 });
+    });
+    this.time.delayedCall(2600, () => imagine(this, 1600, G - 150, [0x3a8fb0, 0xf6d77a, 0xc8443a, 0xfffaf0], () => this.scene.start('Sea', { from: 'yard' })));
   }
 
   private placeBox() {
