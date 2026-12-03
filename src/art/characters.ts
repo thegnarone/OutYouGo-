@@ -1529,7 +1529,8 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
   c.save();
   // longer legs than the code-drawn dog: the body rides higher by the same amount
   const LEG = p.sit || p.upside ? 1 : 1.13;
-  c.translate(80, 116 + (p.dy || 0) - (LEG - 1) * 42);
+  const DY = (p.dy || 0) - (LEG - 1) * 42 - (p.sit ? 9 : 0);
+  c.translate(80, 116 + DY);
   if (p.upside) {
     c.translate(0, -46);
     c.scale(1, -1);
@@ -1563,17 +1564,22 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
   };
   const hind = (P: Record<DPart, Img>, hx: number, hy: number, a: number, l: number) => {
     if (p.sit) {
-      const q = -(p.rot || 0);
-      const kx = hx + Math.sin(1.15 + q) * 23;
-      const ky = hy + Math.cos(1.15 + q) * 23;
-      const fx = kx + Math.sin(0.25 + q) * 15;
-      const fy = ky + Math.cos(0.25 + q) * 15;
-      bone(P.hfoot, kx, ky, fx, fy, 14, 5, 5, 1);
-      bone(P.hthigh, hx, hy, kx, ky, 28, 11, 6);
+      // folded under him: haunch down and forward to the knee, a short upright foot planted on the ground.
+      // Worked out in ground space (undoing the body's tilt) so the paw always sits on the floor.
+      const r0 = p.rot || 0;
+      const wx = -30 + (hx + 30) * Math.cos(r0) - (hy + 38) * Math.sin(r0);
+      const wy = -38 + (hx + 30) * Math.sin(r0) + (hy + 38) * Math.cos(r0) + DY;
+      c.save();
+      c.translate(-30, -38);
+      c.rotate(-r0);
+      c.translate(30, 38 - DY);
+      bone(P.hfoot, wx + 20, -15, wx + 25, -3.5, 15, 5, 5, 1.5);
+      bone(P.hthigh, wx + 2, wy - 2, wx + 21, Math.min(-12, wy + 12), 32, 12, 8);
+      c.restore();
       return;
     }
     const t = p.tuck || 0;
-    const a1 = a + 0.5 + t * 0.5;
+    const a1 = a + 0.38 + t * 0.5;
     const kx = hx + Math.sin(a1) * l * 0.42;
     const ky = hy + Math.cos(a1) * l * 0.42;
     const a2 = a - 0.75 - t * 0.3;
@@ -1584,13 +1590,13 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
     const fy = hoy + Math.cos(a3) * l * 0.36;
     bone(P.hfoot, hox, hoy, fx, fy, 15.5, 5, 5, 1.5);
     bone(P.hshank, kx, ky, hox, hoy, 18, 7, 6);
-    bone(P.hthigh, hx, hy, kx, ky, 27, 10, 7, 2);
+    bone(P.hthigh, hx, hy, kx, ky, 29, 9, 7, 3);
   };
   const tx = -47 + rx;
   const ty = -56 + ry;
   bone(N.tail, tx + 4, ty + 1, tx - Math.cos(p.tail) * 31, ty - Math.sin(p.tail) * 31 + 1, 7.5, 2, 0);
   const BD = p.bend || [0, 0];
-  hind(FAR, -22 + rx, -43 + ry, p.legs[0], 44 * LEG * LL[0]);
+  hind(FAR, -32 + rx, -44 + ry, p.legs[0], 44 * LEG * LL[0]);
   front(FAR, 27, -42, p.legs[2], 40 * LEG * LL[2], BD[0]);
   // trunk: drawn in upright slices so the back can round and the rump tuck under
   const B = N.body;
@@ -1607,7 +1613,7 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
     const dy = -up * Math.sin(Math.PI * Math.min(1, t * 1.15)) + ry * back;
     c.drawImage(B, (i * B.width) / S, 0, B.width / S + 0.6, B.height, X0 + (i * W) / S + dx, Y0 + dy, W / S + 0.7, H);
   }
-  hind(N, -26 + rx, -43 + ry, p.legs[1], 44 * LEG * LL[1]);
+  hind(N, -36 + rx, -44 + ry, p.legs[1], 44 * LEG * LL[1]);
   front(N, 21, -42, p.legs[3], 40 * LEG * LL[3], BD[1]);
   const hd = p.headDy || 0;
   const head = p.mouth || p.tongue ? N.headopen : N.head;
@@ -1631,6 +1637,7 @@ export function bakeDogPuppet(scene: Phaser.Scene): boolean {
     near[p] = T.get(`ai_dog_${p}`).getSourceImage() as HTMLImageElement;
     far[p] = farCopy(near[p], 'rgba(8,8,14,0.42)');
   }
+  for (const p of ['fupper', 'hthigh', 'hshank', 'hfoot'] as DPart[]) near[p] = farCopy(near[p], 'rgba(120,124,150,0.16)');
   const C = DOG_CYCLE;
   const pose = (i: number): DogPose => {
     if (i < DOG_FRAME_COUNT) return dogPose(i);
