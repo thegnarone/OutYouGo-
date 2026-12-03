@@ -263,7 +263,7 @@ export class PlayScene extends Phaser.Scene {
   // ------------------------------------------------------------ tap to move
   /** screen areas that belong to the overlay buttons */
   private onOverlayButton(p: Phaser.Input.Pointer) {
-    if (p.y < 90 && p.x > 1000) return true;
+    if (p.y < 90 && p.x > 900) return true;
     if (controls.touchSeen && p.x > 940 && p.y > 400) return true;
     return false;
   }

@@ -14,7 +14,7 @@ No fail state, no damage. Progress saves in the browser.
 - Hold anywhere on the left side of the screen and drag to walk. Drag farther to run.
 - The big round button on the right does whatever its label says: Talk, Swing, Pick up, Go outside... With nothing nearby it calls the dog.
 - The arrow button jumps. The small heart button holds hands with the little one.
-- Pause is the button at the top right.
+- Pause is the button at the top right. The square-corners button next to it goes full screen; tap it again (or swipe or press Esc) to leave.
 
 **On a computer** (two players can share one keyboard)
 
@@ -27,7 +27,7 @@ No fail state, no damage. Progress saves in the browser.
 | Hold hands | Q | / |
 | Join / leave | | Enter joins, Backspace leaves |
 
-- Esc or P pauses and shows the controls. Arrow keys drive Player 1 until Player 2 joins.
+- Esc or P pauses and shows the controls. F toggles full screen. Arrow keys drive Player 1 until Player 2 joins.
 - Gamepads: stick or d-pad, A jump, X use, B or a trigger to run, Y hold hands. Any button on a second gamepad joins as Player 2.
 - When nobody plays the little kid, they follow along on their own. The dog is never controlled; pet him to bring him along.
 

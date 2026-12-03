@@ -61,6 +61,41 @@ export class UI extends Phaser.Scene {
     this.pauseBtn = this.add.container(0, 0, [pg]);
     this.add.zone(1160, 48, 60, 60).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.pause());
     window.addEventListener('keydown', this.onKey);
+    // full screen on and off (also the F key); hidden where the browser cannot do it
+    const sc = this.scale;
+    const fsG = this.add.graphics();
+    const drawFs = () => {
+      const on = sc.isFullscreen;
+      fsG.clear();
+      fsG.fillStyle(0xfffaf0, 0.85);
+      fsG.fillCircle(948, 48, 26);
+      fsG.lineStyle(4, 0x5a4636, 0.9);
+      // four corner brackets: at the outside pointing out to go full screen, tucked in to leave it
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const k = on ? -1 : 1;
+        const cx = 948 + sx * (on ? 4 : 11);
+        const cy = 48 + sy * (on ? 4 : 11);
+        fsG.beginPath();
+        fsG.moveTo(cx - sx * 7 * k, cy);
+        fsG.lineTo(cx, cy);
+        fsG.lineTo(cx, cy - sy * 7 * k);
+        fsG.strokePath();
+      }
+    };
+    drawFs();
+    const fsOk = sc.fullscreen.available;
+    fsG.setVisible(fsOk);
+    const toggleFs = () => {
+      if (!fsOk) return;
+      if (sc.isFullscreen) sc.stopFullscreen();
+      else sc.startFullscreen();
+    };
+    if (fsOk) this.add.zone(948, 48, 60, 60).setInteractive({ useHandCursor: true }).on('pointerup', toggleFs);
+    sc.on('enterfullscreen', drawFs);
+    sc.on('leavefullscreen', drawFs);
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyF' && !e.repeat) toggleFs();
+    });
     // how many finds so far
     const cg = this.add.graphics();
     cg.fillStyle(0xfffaf0, 0.85);
@@ -145,7 +180,7 @@ export class UI extends Phaser.Scene {
     this.touchLayer.add([this.stickBase, this.stickKnob]);
     this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (!this.touchLayer.visible || this.stickId >= 0 || over.length) return;
-      if (p.y < 96 && p.x > 980) return;
+      if (p.y < 96 && p.x > 900) return;
       this.stickId = p.id;
       this.stickX = p.x;
       this.stickY = p.y;
