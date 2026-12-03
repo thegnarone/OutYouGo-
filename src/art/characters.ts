@@ -1372,14 +1372,14 @@ export const PUPPET_CYCLE = 24;
 /** first extra frame of a puppet sheet: walk, run, carry-walk, carry-run, PUPPET_CYCLE drawings each */
 export const PUPPET_EXTRA = KID_FRAME_COUNT;
 
-function farCopy(img: Img): HTMLCanvasElement {
+function farCopy(img: Img, tint = 'rgba(38,44,92,0.34)'): HTMLCanvasElement {
   const cv = document.createElement('canvas');
   cv.width = img.width;
   cv.height = img.height;
   const c = cv.getContext('2d')!;
   c.drawImage(img, 0, 0);
   c.globalCompositeOperation = 'source-atop';
-  c.fillStyle = 'rgba(38,44,92,0.34)';
+  c.fillStyle = tint;
   c.fillRect(0, 0, cv.width, cv.height);
   return cv;
 }
@@ -1577,9 +1577,9 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
     const a3 = a + 0.15 + t * 0.6;
     const fx = hox + Math.sin(a3) * l * 0.36;
     const fy = hoy + Math.cos(a3) * l * 0.36;
-    bone(P.hfoot, hox, hoy, fx, fy, 14, 4.5, 5, 1);
-    bone(P.hshank, kx, ky, hox, hoy, 15.5, 6, 5);
-    bone(P.hthigh, hx, hy, kx, ky, 27, 12, 6);
+    bone(P.hfoot, hox, hoy, fx, fy, 15.5, 5, 5, 1.5);
+    bone(P.hshank, kx, ky, hox, hoy, 18, 7, 6);
+    bone(P.hthigh, hx, hy, kx, ky, 31, 14, 7);
   };
   const tx = -47 + rx;
   const ty = -56 + ry;
@@ -1624,7 +1624,7 @@ export function bakeDogPuppet(scene: Phaser.Scene): boolean {
   const far = {} as Record<DPart, Img>;
   for (const p of DOG_PARTS) {
     near[p] = T.get(`ai_dog_${p}`).getSourceImage() as HTMLImageElement;
-    far[p] = farCopy(near[p]);
+    far[p] = farCopy(near[p], 'rgba(8,8,14,0.42)');
   }
   const C = DOG_CYCLE;
   const pose = (i: number): DogPose => {
