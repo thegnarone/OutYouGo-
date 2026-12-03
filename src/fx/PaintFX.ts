@@ -27,11 +27,11 @@ void main() {
   // the kids are the focal point: the painting tightens up around them so faces stay clear
   vec2 sp0 = uv * uRes;
   float focus = min(smoothstep(uF0.z * 0.45, uF0.z, distance(sp0, uF0.xy)), smoothstep(uF1.z * 0.45, uF1.z, distance(sp0, uF1.xy)));
-  float amt = uAmount * mix(0.3, 1.0, focus);
+  float amt = uAmount * 0.6 * mix(0.3, 1.0, focus);
   // brush direction drifts slowly across the canvas; dabs are stretched along it
   float ang = noise(uv * uRes / 180.0) * 3.14159 - 0.6;
-  vec2 dirA = vec2(cos(ang), sin(ang)) * px * 2.3 * mix(0.35, 1.0, focus);
-  vec2 dirB = vec2(-sin(ang), cos(ang)) * px * 1.25 * mix(0.35, 1.0, focus);
+  vec2 dirA = vec2(cos(ang), sin(ang)) * px * 1.2 * mix(0.4, 1.0, focus);
+  vec2 dirB = vec2(-sin(ang), cos(ang)) * px * 0.7 * mix(0.4, 1.0, focus);
   vec3 m0 = vec3(0.0); vec3 m1 = vec3(0.0); vec3 m2 = vec3(0.0); vec3 m3 = vec3(0.0);
   vec3 s0 = vec3(0.0); vec3 s1 = vec3(0.0); vec3 s2 = vec3(0.0); vec3 s3 = vec3(0.0);
   for (int j = 0; j <= 3; j++) {

@@ -5,6 +5,7 @@
 // than drawn. Scenery gets big dabs, props medium ones, and characters small ones so faces
 // stay readable. Light, glow and UI textures are left alone.
 import Phaser from 'phaser';
+import { brushPaint } from './brush';
 
 const SKIP = new Set(['p_spark', 'p_dust', 'p_flame', 'p_drop', 'p_dirt', 'p_leaf', 'p_heart', 'p_note', 'p_star', 'sunrays', 'tree_shade', 'paper', 'vignette', 'room_light', 'window_beam', 'tap_ring', 'bubble', 'glow_soft', 'haze', 'mote', 'shaft', 'twinkle', 'panel', 'card', 'pill', 'slot', 'prompt', 'arrow', 'stardust_bit']);
 const FIGURES = new Set(['kid', 'toddler', 'mom', 'dog', 'dog_space']);
@@ -128,26 +129,42 @@ export function rimLight(cv: HTMLCanvasElement, strength = 1) {
   ctx.putImageData(img, 0, 0);
 }
 
-export function oilAll(scene: Phaser.Scene, keys: string[]) {
+const SKIES = new Set(['sky_day', 'sky_dusk', 'space_sky', 'space_far', 'desert_sky']);
+
+/** one job per texture, so the loading screen can show progress between them */
+export function oilJobs(scene: Phaser.Scene, keys: string[]): (() => void)[] {
+  let n = 0;
+  const jobs: (() => void)[] = [];
   for (const k of ['kid', 'toddler', 'mom', 'dog', 'dog_space']) {
     if (!keys.includes(k)) continue;
-    const t = scene.textures.get(k) as Phaser.Textures.CanvasTexture;
-    const cv = t.getSourceImage() as HTMLCanvasElement;
-    rimLight(cv, k.startsWith('dog') ? 0.8 : 1);
-    // small dabs on the figures: painted, but faces and hands stay clear
-    oilPaint(cv, 2);
-    t.refresh();
+    const seed = ++n;
+    jobs.push(() => {
+      const t = scene.textures.get(k) as Phaser.Textures.CanvasTexture;
+      const cv = t.getSourceImage() as HTMLCanvasElement;
+      rimLight(cv, k.startsWith('dog') ? 0.8 : 1);
+      // small strokes on the figures: painted, but faces and hands stay clear
+      brushPaint(cv, { size: k === 'mom' ? 5 : 4, layers: 2, vary: 0.05, impasto: 0.07, flow: 1.2, seed });
+      t.refresh();
+    });
   }
   for (const k of keys) {
-    if (SKIP.has(k) || k.startsWith('ui_') || k.startsWith('medal_')) continue;
+    if (SKIP.has(k) || k.startsWith('ui_') || k.startsWith('medal_') || k.startsWith('col_') || k.startsWith('stk_') || k.startsWith('ico_')) continue;
+    if (FIGURES.has(k)) continue;
     const t = scene.textures.get(k) as Phaser.Textures.CanvasTexture;
     const cv = t.getSourceImage() as HTMLCanvasElement;
     if (!(cv instanceof HTMLCanvasElement) || !t.refresh) continue;
-    if (FIGURES.has(k)) continue;
-    // big dabs on the backdrops, medium ones on props, small ones on the little find icons
-    const r = SCENERY.has(k) ? 5 : k.startsWith('col_') || k.startsWith('stk_') || k.startsWith('ico_') ? 1 : 3;
-    if (r < 2) continue;
-    oilPaint(cv, r);
+    const seed = ++n;
+    jobs.push(() => {
+    // broad sweeps for skies, big strokes on the land and buildings, smaller ones on props
+    if (SKIES.has(k)) brushPaint(cv, { size: 30, layers: 3, vary: 0.05, impasto: 0.09, flow: -0.12, seed });
+    else if (SCENERY.has(k)) brushPaint(cv, { size: 18, layers: 3, vary: 0.08, impasto: 0.13, flow: -0.6, seed });
+    else brushPaint(cv, { size: Math.max(5, Math.min(11, Math.min(cv.width, cv.height) / 14)), layers: 3, vary: 0.07, impasto: 0.12, flow: -0.9, seed });
     t.refresh();
+    });
   }
+  return jobs;
+}
+
+export function oilAll(scene: Phaser.Scene, keys: string[]) {
+  for (const j of oilJobs(scene, keys)) j();
 }

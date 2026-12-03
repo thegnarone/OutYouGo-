@@ -13,9 +13,11 @@ export interface SaveData {
   /** highest level unlocked in each house mini game */
   levels: Record<string, number>;
   muted: boolean;
+  /** the pocket item ready in the kids' hand */
+  item: string;
 }
 
-const fresh = (): SaveData => ({ collected: {}, stars: {}, stickers: {}, props: {}, spaceStars: [], flags: {}, levels: {}, muted: false });
+const fresh = (): SaveData => ({ collected: {}, stars: {}, stickers: {}, props: {}, spaceStars: [], flags: {}, levels: {}, muted: false, item: 'bubbles' });
 
 class SaveStore {
   data: SaveData = fresh();
@@ -40,6 +42,10 @@ class SaveStore {
   reset() {
     this.data = fresh();
     this.today = [];
+    this.write();
+  }
+  setItem(id: string) {
+    this.data.item = id;
     this.write();
   }
   has(id: string) {

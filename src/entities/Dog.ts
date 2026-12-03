@@ -104,6 +104,28 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
+  /** a biscuit is on offer: run over, then do a trick for it */
+  treat(kid: Kid) {
+    const s = this.ps;
+    if (this.mode === 'wait') return;
+    this.chase(kid.x + kid.facing * 70);
+    s.time.delayedCall(Math.min(1400, Math.abs(kid.x - this.x) * 2.2 + 250), () => {
+      if (!this.active || this.mode === 'wait') return;
+      this.startGag(Phaser.Utils.Array.GetRandom(['roll', 'sit', 'bark']), s.time.now);
+      s.fx.heart.emitParticleAt(this.x, this.y - 80, 4);
+      Audio.sfx('bark');
+    });
+  }
+
+  /** dash to a spot (after bubbles, a paper plane, a biscuit), then go back to following */
+  chase(x: number) {
+    if (this.mode === 'wait' || !this.active) return;
+    this.chaseX = x;
+    this.chaseUntil = this.ps.time.now + 1600;
+  }
+  private chaseX = 0;
+  private chaseUntil = 0;
+
   // ---------------------------------------------------------- helpers for scenes
   canBoost(kid: Kid) {
     return this.mode === 'follow' && Math.abs(this.x - kid.x) < 420 && Math.abs(this.y - kid.y) < 120;
@@ -147,7 +169,9 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
 
     switch (this.mode) {
       case 'follow':
-        this.follow(time);
+        if (time < this.chaseUntil) {
+          if (this.moveTo(this.chaseX, 520, 30)) this.chaseUntil = 0;
+        } else this.follow(time);
         break;
       case 'gag':
         b.velocity.x *= 0.8;

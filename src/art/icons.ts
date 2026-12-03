@@ -422,6 +422,109 @@ export function makeIcons(scene: Phaser.Scene) {
     });
   });
 
+  // pocket items
+  const item = (key: string, draw: (c: Ctx, r: Rng) => void) =>
+    tex(scene, key, 120, 120, (c, r) => {
+      c.translate(60, 60);
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      draw(c, r);
+    });
+  item('itm_bubbles', (c, r) => {
+    // a wand with a soapy ring, and a few bubbles drifting off
+    c.strokeStyle = '#c9564a';
+    c.lineWidth = 9;
+    c.beginPath();
+    c.moveTo(-34, 44);
+    c.lineTo(2, -2);
+    c.stroke();
+    c.strokeStyle = '#e8c86a';
+    c.lineWidth = 8;
+    c.beginPath();
+    c.arc(18, -22, 22, 0, Math.PI * 2);
+    c.stroke();
+    c.fillStyle = 'rgba(170,220,235,0.55)';
+    c.beginPath();
+    c.arc(18, -22, 18, 0, Math.PI * 2);
+    c.fill();
+    for (const [x, y, q] of [[-28, -30, 11], [-10, -44, 7], [44, 20, 9]]) {
+      c.fillStyle = 'rgba(190,230,240,0.6)';
+      c.strokeStyle = 'rgba(255,255,255,0.9)';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(x, y, q, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+    }
+    void r;
+  });
+  item('itm_treat', (c, r) => {
+    c.rotate(-0.5);
+    paint(c, r, '#c99358', () => {
+      R(c, -30, -11, 60, 22, 8);
+      for (const [x, y] of [[-32, -12], [-32, 12], [32, -12], [32, 12]]) E(c, x, y, 13, 13);
+    }, [-46, -26, 92, 52], { edge: 0.5, lw: 3, dabs: 8 });
+    c.fillStyle = 'rgba(120,78,40,0.6)';
+    for (const x of [-14, 0, 14]) {
+      c.beginPath();
+      c.arc(x, 0, 2.6, 0, Math.PI * 2);
+      c.fill();
+    }
+  });
+  item('itm_plane', (c, r) => {
+    c.rotate(-0.25);
+    paint(c, r, '#f4efe2', () => P(c, [-46, -8, 48, -20, -8, 26, -12, 6]), [-46, -20, 94, 46], { edge: 0.5, lw: 3, dabs: 5 });
+    paint(c, r, '#d9d2c2', () => P(c, [-12, 6, 48, -20, -8, 26]), [-12, -20, 60, 46], { edge: 0.4, lw: 2, dabs: 3 });
+    c.strokeStyle = 'rgba(90,70,54,0.55)';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(-46, -8);
+    c.lineTo(-12, 6);
+    c.stroke();
+  });
+  // a denim pocket with something poking out, for the pockets button
+  tex(scene, 'ui_pocket', 136, 136, (c, r) => {
+    c.translate(68, 68);
+    paint(c, r, '#fdf6e3', () => E(c, 0, 0, 62, 62), [-62, -62, 124, 124], { edge: 0.35, lw: 3, dabs: 4 });
+    // a star and a twig sticking out of the top
+    c.fillStyle = '#e8b84a';
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+      const q = i % 2 ? 7 : 16;
+      c.lineTo(-10 + Math.cos(a) * q, -30 + Math.sin(a) * q);
+    }
+    c.fill();
+    c.strokeStyle = '#7a5a3a';
+    c.lineWidth = 5;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(14, -18);
+    c.lineTo(22, -44);
+    c.stroke();
+    paint(c, r, '#4f78a4', () => {
+      c.moveTo(-34, -22);
+      c.lineTo(34, -22);
+      c.lineTo(34, 16);
+      c.quadraticCurveTo(34, 40, 0, 44);
+      c.quadraticCurveTo(-34, 40, -34, 16);
+      c.closePath();
+    }, [-34, -22, 68, 66], { edge: 0.5, lw: 3, dabs: 8 });
+    c.strokeStyle = '#f0c27a';
+    c.lineWidth = 2.5;
+    c.setLineDash([5, 4]);
+    c.beginPath();
+    c.moveTo(-27, -14);
+    c.lineTo(27, -14);
+    c.moveTo(-27, -14);
+    c.lineTo(-27, 15);
+    c.quadraticCurveTo(-27, 33, 0, 37);
+    c.quadraticCurveTo(27, 33, 27, 15);
+    c.lineTo(27, -14);
+    c.stroke();
+    c.setLineDash([]);
+  });
+
   // round UI buttons
   const btn = (key: string, draw: (c: Ctx) => void, bg = '#fdf6e3') => {
     tex(scene, key, 136, 136, (c, r) => {

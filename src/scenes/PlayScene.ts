@@ -140,7 +140,9 @@ export class PlayScene extends Phaser.Scene {
     this.promptKey = this.add.text(0, 0, 'E', { fontFamily: FONT, fontSize: '20px', color: '#fffaf0', backgroundColor: '#5a4636', padding: { x: 7, y: 1 } }).setOrigin(0.5).setDepth(71).setVisible(false);
     this.tweens.add({ targets: this.prompt, scale: 1.12, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     this.cameras.main.fadeIn(450, 246, 236, 217);
+    this.game.events.on('useItem', this.onUseItem);
     this.events.once('shutdown', () => {
+      this.game.events.off('useItem', this.onUseItem);
       this.kid1?.setCarry(null);
       this.kid2?.setCarry(null);
     });
@@ -527,6 +529,68 @@ export class PlayScene extends Phaser.Scene {
       this.useCarried(kid);
     } else {
       this.whistle(kid);
+    }
+  }
+
+  private itemReadyAt = 0;
+  private onUseItem = () => this.useItem(this.kid1);
+
+  /** use whatever is ready in the pocket (see config/items.ts) */
+  useItem(kid: Kid) {
+    const now = this.time.now;
+    if (this.busy || this.leaving || kid.riding || !this.scene.isActive() || now < this.itemReadyAt) return;
+    this.itemReadyAt = now + 900;
+    const id = Save.data.item || 'bubbles';
+    const hx = kid.x + kid.facing * 30;
+    const hy = kid.y - (kid.toddler ? 52 : 82);
+    kid.pose('reach', 500);
+    if (id === 'bubbles') {
+      Audio.sfx('poof');
+      for (let i = 0; i < 9; i++) {
+        const b = this.add.image(hx, hy, 'bubble').setDepth(30).setScale(0.02).setAlpha(0.9);
+        const size = Phaser.Math.FloatBetween(0.1, 0.24);
+        const tx = hx + kid.facing * Phaser.Math.Between(40, 260);
+        const ty = hy - Phaser.Math.Between(40, 210);
+        const ms = Phaser.Math.Between(1700, 3000);
+        this.tweens.add({ targets: b, scale: size, duration: 380, delay: i * 90, ease: 'Back.out' });
+        this.tweens.add({ targets: b, x: tx, duration: ms, delay: i * 90, ease: 'Sine.out' });
+        this.tweens.add({
+          targets: b,
+          y: ty,
+          duration: ms,
+          delay: i * 90,
+          ease: 'Sine.inOut',
+          onComplete: () => {
+            this.fx.spark.emitParticleAt(b.x, b.y, 3);
+            b.destroy();
+          },
+        });
+      }
+      // the dog cannot resist
+      this.dog?.chase(hx + kid.facing * 150);
+    } else if (id === 'treat') {
+      const t = this.add.image(hx, hy - 10, 'itm_treat').setDepth(30).setScale(0.3);
+      this.tweens.add({ targets: t, y: hy - 34, duration: 260, yoyo: true, hold: 500, onComplete: () => t.destroy() });
+      if (this.dog && this.dog.mode !== 'wait') this.dog.treat(kid);
+      else this.say(kid, this.dog ? 'Pet him first!' : 'Save it for the dog', 1500, -150, true);
+    } else {
+      Audio.sfx('jump');
+      const pl = this.add.image(hx, hy, 'itm_plane').setDepth(30).setScale(0.34).setFlipX(kid.facing < 0);
+      const dir = kid.facing;
+      const land = this.groundY - 14;
+      const dist = Phaser.Math.Between(430, 600);
+      this.tweens.add({ targets: pl, x: hx + dir * dist, duration: 1900, ease: 'Sine.out' });
+      this.tweens.chain({
+        targets: pl,
+        tweens: [
+          { y: hy - 80, angle: -14 * dir, duration: 520, ease: 'Sine.out' },
+          { y: hy - 40, angle: 6 * dir, duration: 520, ease: 'Sine.inOut' },
+          { y: hy - 70, angle: -8 * dir, duration: 380, ease: 'Sine.inOut' },
+          { y: land, angle: 24 * dir, duration: 480, ease: 'Sine.in' },
+          { alpha: 0, duration: 500, delay: 900, onComplete: () => pl.destroy() },
+        ],
+      });
+      this.dog?.chase(hx + dir * dist);
     }
   }
 

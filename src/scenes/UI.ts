@@ -43,37 +43,76 @@ export class UI extends Phaser.Scene {
     if (!ART.pixel) this.add.tileSprite(640, 360, 1280, 720, 'paper').setAlpha(1);
     this.add.image(640, 360, 'vignette').setDisplaySize(1280, 720).setAlpha(ART.pixel ? 0.55 : 0.7);
 
+    // ---- top bar: every button is the same cream disc with a gold rim and a soft shadow
+    const disc = (g: Phaser.GameObjects.Graphics, x: number, y: number, r = 27) => {
+      g.fillStyle(0x2a2030, 0.22);
+      g.fillCircle(x + 1, y + 4, r);
+      g.fillStyle(0xe2b46a, 1);
+      g.fillCircle(x, y, r);
+      g.fillStyle(0xfffaf0, 1);
+      g.fillCircle(x, y, r - 3);
+      g.fillStyle(0xffffff, 0.55);
+      g.fillEllipse(x - r * 0.2, y - r * 0.42, r * 1.0, r * 0.5);
+    };
+    this.disc = disc;
+    const press = (o: Phaser.GameObjects.Container) => this.tweens.add({ targets: o, scale: 0.88, duration: 70, yoyo: true });
     // sound toggle
-    const snd = this.add.image(1232, 48, Save.data.muted ? 'ui_mute' : 'ui_sound').setScale(0.42).setAlpha(0.85).setInteractive({ useHandCursor: true });
-    snd.on('pointerdown', () => {
+    const sg = this.add.graphics();
+    const drawSnd = () => {
+      sg.clear();
+      disc(sg, 0, 0);
+      sg.fillStyle(0x5a4636, 1);
+      sg.fillRect(-13, -5, 7, 10);
+      sg.fillTriangle(-7, -5, 2, -12, 2, 12);
+      sg.fillTriangle(-7, -5, -7, 5, 2, 12);
+      sg.lineStyle(3, 0x5a4636, 1);
+      if (Audio.muted) {
+        sg.lineBetween(6, -6, 15, 6);
+        sg.lineBetween(15, -6, 6, 6);
+      } else {
+        sg.beginPath();
+        sg.arc(3, 0, 8, -0.9, 0.9);
+        sg.strokePath();
+        sg.beginPath();
+        sg.arc(3, 0, 14, -0.8, 0.8);
+        sg.strokePath();
+      }
+    };
+    drawSnd();
+    const sndC = this.add.container(1232, 48, [sg]);
+    this.topBar.push(sndC);
+    this.add.zone(1232, 48, 60, 60).setInteractive({ useHandCursor: true }).on('pointerdown', () => {
       Audio.unlock();
       Audio.setMuted(!Audio.muted);
-      snd.setTexture(Audio.muted ? 'ui_mute' : 'ui_sound');
+      drawSnd();
+      press(sndC);
     });
-    this.game.events.on('muted', () => snd.setTexture(Audio.muted ? 'ui_mute' : 'ui_sound'));
+    this.game.events.on('muted', drawSnd);
     // pause button (also Esc, P or Start)
     const pg = this.add.graphics();
-    pg.fillStyle(0xfffaf0, 0.85);
-    pg.fillCircle(1160, 48, 26);
-    pg.fillStyle(0x5a4636, 0.9);
-    pg.fillRoundedRect(1150, 37, 7, 22, 2);
-    pg.fillRoundedRect(1163, 37, 7, 22, 2);
-    this.pauseBtn = this.add.container(0, 0, [pg]);
-    this.add.zone(1160, 48, 60, 60).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.pause());
+    disc(pg, 0, 0);
+    pg.fillStyle(0x5a4636, 1);
+    pg.fillRoundedRect(-10, -11, 7, 22, 2);
+    pg.fillRoundedRect(3, -11, 7, 22, 2);
+    this.pauseBtn = this.add.container(1160, 48, [pg]);
+    this.add.zone(1160, 48, 60, 60).setInteractive({ useHandCursor: true }).on('pointerdown', () => {
+      press(this.pauseBtn);
+      this.pause();
+    });
     window.addEventListener('keydown', this.onKey);
     // full screen on and off (also the F key); hidden where the browser cannot do it
     const sc = this.scale;
     const fsG = this.add.graphics();
+    const FX = 1088;
     const drawFs = () => {
       const on = sc.isFullscreen;
       fsG.clear();
-      fsG.fillStyle(0xfffaf0, 0.85);
-      fsG.fillCircle(948, 48, 26);
-      fsG.lineStyle(4, 0x5a4636, 0.9);
+      disc(fsG, FX, 48);
+      fsG.lineStyle(4, 0x5a4636, 1);
       // four corner brackets: at the outside pointing out to go full screen, tucked in to leave it
       for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
         const k = on ? -1 : 1;
-        const cx = 948 + sx * (on ? 4 : 11);
+        const cx = FX + sx * (on ? 4 : 11);
         const cy = 48 + sy * (on ? 4 : 11);
         fsG.beginPath();
         fsG.moveTo(cx - sx * 7 * k, cy);
@@ -83,6 +122,7 @@ export class UI extends Phaser.Scene {
       }
     };
     drawFs();
+    this.topBar.push(fsG);
     // Home-screen apps already fill the screen, so the button is not needed there
     const standalone = (navigator as any).standalone === true || window.matchMedia?.('(display-mode: standalone)').matches;
     const framed = (() => {
@@ -103,6 +143,7 @@ export class UI extends Phaser.Scene {
       }
     };
     fsG.setVisible(!standalone);
+    this.standaloneApp = standalone;
     const toggleFs = () => {
       if (standalone) return;
       if (sc.isFullscreen) return sc.stopFullscreen();
@@ -111,18 +152,34 @@ export class UI extends Phaser.Scene {
     };
     sc.on('fullscreenfailed', fallback);
     sc.on('fullscreenunsupported', fallback);
-    if (!standalone) this.add.zone(948, 48, 60, 60).setInteractive({ useHandCursor: true }).on('pointerup', toggleFs);
+    if (!standalone) this.add.zone(FX, 48, 60, 60).setInteractive({ useHandCursor: true }).on('pointerup', toggleFs);
     sc.on('enterfullscreen', drawFs);
     sc.on('leavefullscreen', drawFs);
     window.addEventListener('keydown', (e) => {
       if (e.code === 'KeyF' && !e.repeat) toggleFs();
     });
-    // how many finds so far
+    // pockets: everything the kids have picked up, and the things they can use
     const cg = this.add.graphics();
-    cg.fillStyle(0xfffaf0, 0.85);
-    cg.fillRoundedRect(-62, -20, 124, 40, 20);
-    this.findsText = label(this, 14, -1, '', 22, INK);
-    this.finds = this.add.container(1054, 48, [cg, this.add.image(-38, 0, 'col_ladybug').setScale(0.3), this.findsText]);
+    cg.fillStyle(0x2a2030, 0.22);
+    cg.fillRoundedRect(-73, -23, 150, 54, 27);
+    cg.fillStyle(0xe2b46a, 1);
+    cg.fillRoundedRect(-75, -27, 150, 54, 27);
+    cg.fillStyle(0xfffaf0, 1);
+    cg.fillRoundedRect(-72, -24, 144, 48, 24);
+    this.findsText = label(this, 28, -1, '', 23, INK);
+    this.finds = this.add.container(980, 48, [cg, this.add.image(-44, 0, 'ui_pocket').setScale(0.4), this.findsText]);
+    this.add.zone(980, 48, 150, 60).setInteractive({ useHandCursor: true }).on('pointerdown', () => {
+      press(this.finds);
+      this.pockets();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      if (e.code === 'KeyI' || e.code === 'Tab') {
+        e.preventDefault();
+        this.pockets();
+      }
+      if (e.code === 'KeyR') this.game.events.emit('useItem');
+    });
     this.input.on('pointerdown', () => Audio.unlock());
     window.addEventListener('keydown', () => Audio.unlock(), { once: true });
 
@@ -150,6 +207,20 @@ export class UI extends Phaser.Scene {
   private onKey = (e: KeyboardEvent) => {
     if (e.code === 'Escape' || e.code === 'KeyP') this.pause();
   };
+  private disc!: (g: Phaser.GameObjects.Graphics, x: number, y: number, r?: number) => void;
+  private itemBtn?: { g: Phaser.GameObjects.Graphics; ic: Phaser.GameObjects.Image; zone: Phaser.GameObjects.Zone };
+  private lastItem = '';
+  /** top-bar buttons that step aside while a menu is open */
+  private topBar: (Phaser.GameObjects.Container | Phaser.GameObjects.Graphics)[] = [];
+  private standaloneApp = false;
+  /** open the pockets over whichever walk-around scene is running */
+  private pockets() {
+    if (this.game.registry.get('modal')) return;
+    const play = this.game.scene.getScenes(true).find((sc) => (sc as any).kid1 && typeof (sc as any).overlay === 'function') as any;
+    if (!play || play.busy) return;
+    Audio.sfx('select');
+    play.overlay('Pockets');
+  }
   /** open the pause menu over whichever walk-around scene is running */
   private pause() {
     if (this.game.registry.get('modal')) return;
@@ -163,22 +234,26 @@ export class UI extends Phaser.Scene {
     this.input.addPointer(3);
     this.touchLayer = this.add.container(0, 0).setVisible(false);
     // round button: pressed while a finger is on it
-    const btn = (x: number, y: number, rad: number, prop: 'jump' | 'interact' | 'hands', icon: string, iconScale: number) => {
+    const btn = (x: number, y: number, rad: number, prop: 'jump' | 'interact' | 'hands' | 'item', icon: string, iconScale: number) => {
       const g = this.add.graphics();
       const draw = (down: boolean) => {
         g.clear();
-        g.fillStyle(0x2a2030, down ? 0.35 : 0.22);
-        g.fillCircle(x + 2, y + 4, rad);
-        g.fillStyle(0xfffaf0, down ? 0.95 : 0.78);
-        g.fillCircle(x, y, rad * (down ? 0.94 : 1));
-        g.lineStyle(3, 0xe2b46a, down ? 1 : 0.8);
-        g.strokeCircle(x, y, rad * (down ? 0.94 : 1));
+        const q = rad * (down ? 0.93 : 1);
+        g.fillStyle(0x2a2030, 0.26);
+        g.fillCircle(x + 2, y + (down ? 3 : 7), q);
+        g.fillStyle(down ? 0xc99548 : 0xe2b46a, 1);
+        g.fillCircle(x, y, q);
+        g.fillStyle(down ? 0xf3e6c8 : 0xfffaf0, 0.96);
+        g.fillCircle(x, y, q - 5);
+        g.fillStyle(0xffffff, down ? 0.2 : 0.5);
+        g.fillEllipse(x - q * 0.18, y - q * 0.45, q * 1.05, q * 0.5);
       };
       draw(false);
       const ic = this.add.image(x, y - (prop === 'interact' ? 10 : 0), icon).setScale(iconScale);
       const zone = this.add.zone(x, y, rad * 2.3, rad * 2.3).setInteractive();
       const set = (v: boolean) => {
-        controls.touch[prop] = v;
+        if (prop !== 'item') controls.touch[prop] = v;
+        else if (v) this.game.events.emit('useItem');
         draw(v);
       };
       zone.on('pointerdown', () => set(true));
@@ -193,6 +268,8 @@ export class UI extends Phaser.Scene {
     this.actionBtn = act;
     this.touchLayer.add(this.actionText);
     const hands = btn(1196, 462, 40, 'hands', 'ui_heart', 0.4);
+    // whatever is ready in the pocket: tap to use it
+    this.itemBtn = btn(896, 664, 42, 'item', 'itm_bubbles', 0.5);
     this.handsBtn = hands;
 
     // floating joystick: put a finger down anywhere on the open screen and drag
@@ -336,6 +413,15 @@ export class UI extends Phaser.Scene {
         this.tweens.killTweensOf(this.actionBtn.ic);
         if (live) this.tweens.add({ targets: this.actionBtn.ic, scale: 0.62, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
       }
+      const it = Save.data.item || 'bubbles';
+      if (it !== this.lastItem && this.itemBtn) {
+        this.lastItem = it;
+        this.itemBtn.ic.setTexture(`itm_${it}`);
+      }
+      const itemOk = !!play;
+      this.itemBtn?.g.setVisible(itemOk);
+      this.itemBtn?.ic.setVisible(itemOk);
+      if (this.itemBtn) this.itemBtn.zone.input!.enabled = itemOk;
       const handsOk = !!play && !controls.p2Active;
       this.handsBtn.g.setVisible(handsOk);
       this.handsBtn.ic.setVisible(handsOk);
@@ -343,6 +429,7 @@ export class UI extends Phaser.Scene {
     }
     const playing = this.game.scene.getScenes(true).some((sc) => (sc as any).kid1) && !modal;
     this.pauseBtn.setVisible(playing);
+    this.topBar.forEach((o, i) => o.setVisible(!modal && !(i === 1 && this.standaloneApp)));
     this.finds.setVisible(playing);
     if (playing) this.findsText.setText(`${Save.count()}/${COLLECTIBLES.length}`);
     const pad = navigator.getGamepads ? navigator.getGamepads()[0] : null;

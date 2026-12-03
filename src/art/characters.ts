@@ -55,6 +55,8 @@ export interface Pose {
   hipY?: number;
   /** raise the body this much above the planted foot */
   lift?: number;
+  /** running: hip height as a share of the full leg, used when it is above the planted foot (both feet off the ground) */
+  fly?: number;
   mouth?: boolean;
   blink?: boolean;
 }
@@ -439,7 +441,7 @@ export function drawPerson(c: Ctx, r: Rng, L: Look, p: Pose) {
   };
   const legs = [legPts(0), legPts(1)];
   const lowest = Math.max(legs[0].ay, legs[1].ay) + shoeH;
-  const hipY = p.hipY ?? (p.air ? -(L.thigh + L.shin + shoeH) : -lowest - (p.lift || 0));
+  const hipY = p.hipY ?? (p.air ? -(L.thigh + L.shin + shoeH) : -Math.max(lowest + (p.lift || 0), (p.fly || 0) * (L.thigh + L.shin + shoeH)));
   const d = L.depth;
   const T = L.torso;
   // in three-quarter view the near hip and shoulder sit toward the viewer's right
@@ -690,21 +692,42 @@ function kidPose(i: number, little: boolean): Pose {
   }
   if (i >= F.walk[0] && i <= F.run[CYCLE - 1]) {
     const run = i >= F.run[0];
-    const t = ((i - (run ? F.run[0] : F.walk[0])) / CYCLE) * Math.PI * 2;
-    const A = run ? (little ? 0.8 : 0.92) : little ? 0.5 : 0.56;
-    const K = run ? 1.7 : 1.0;
+    const u = (i - (run ? F.run[0] : F.walk[0])) / CYCLE;
+    // One leg's stride as key poses [time, thigh, knee]. The foot lands out in front, travels
+    // BACK along the ground under the body, pushes off behind, then folds and swings forward.
+    const keys: [number, number, number][] = run
+      ? [[0, 0.62, 0.18], [0.12, 0.3, 0.46], [0.25, -0.1, 0.3], [0.4, -0.72, 0.12], [0.52, -0.56, 1.3], [0.68, 0.25, 1.9], [0.84, 0.95, 1.1]]
+      : [[0, 0.5, 0.06], [0.14, 0.26, 0.2], [0.3, -0.06, 0.08], [0.5, -0.52, 0.22], [0.62, -0.3, 0.95], [0.78, 0.3, 0.95], [0.92, 0.56, 0.3]];
+    const amp = little ? 0.88 : 1;
     const one = (ph: number): [number, number] => {
-      const s = Math.sin(ph);
-      // the knee folds while the leg swings forward, and is nearly straight on the ground
-      const swing = Math.max(0, -Math.cos(ph - 0.5));
-      return [s * A + (run ? 0.2 : 0.06), 0.1 + Math.pow(swing, 1.3) * K + (run ? Math.max(0, -s) * 0.35 : 0)];
+      const t = ((ph % 1) + 1) % 1;
+      const n = keys.length;
+      let k = n - 1;
+      for (let j = 0; j < n; j++) if (keys[j][0] <= t) k = j;
+      const at = (j: number) => keys[((j % n) + n) % n];
+      const k0 = at(k);
+      const k1 = at(k + 1);
+      const span = (k1[0] - k0[0] + 1) % 1 || 1;
+      const f = (t - k0[0]) / span;
+      // smooth curve through the key poses so the leg never snaps between them
+      const cr = (c: number) => {
+        const p0 = at(k - 1)[c];
+        const p1 = k0[c];
+        const p2 = k1[c];
+        const p3 = at(k + 2)[c];
+        return 0.5 * (2 * p1 + (-p0 + p2) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (-p0 + 3 * p1 - 3 * p2 + p3) * f * f * f);
+      };
+      return [cr(1) * amp, Math.max(0.04, cr(2))];
     };
-    const B = run ? 0.95 : 0.5;
-    // arms swing opposite the legs, and the elbows follow a beat behind so they don't snap
-    const armOne = (ph: number): [number, number] => [-Math.sin(ph) * B, run ? 1.3 + Math.sin(ph - 0.6) * 0.25 : 0.25 + (0.5 - 0.5 * Math.sin(ph - 0.5)) * 0.32];
-    // the body rises a touch between footfalls instead of popping up on single frames
-    const lift = run ? 3.2 * (0.5 - 0.5 * Math.cos(t * 2)) : 1.2 * (0.5 - 0.5 * Math.cos(t * 2));
-    return { lean: (run ? 0.22 : 0.07) + Math.sin(t * 2) * (run ? 0.025 : 0.01), head: (run ? -0.12 : -0.02) - Math.sin(t * 2) * 0.03, legs: [one(t), one(t + Math.PI)], arms: [armOne(t), armOne(t + Math.PI)], lift };
+    // each arm swings against the leg on its own side, and the elbow closes as it comes forward
+    const armOne = (ph: number): [number, number] => {
+      const c = Math.cos((ph - 0.04) * Math.PI * 2);
+      return run ? [-c * 0.95 + 0.05, 1.35 - c * 0.3] : [-c * 0.5, 0.22 + (0.5 - 0.5 * c) * 0.3];
+    };
+    // the body dips as a foot takes the weight and rises as it pushes off
+    const wave = Math.cos((u - (run ? 0.45 : 0.3)) * Math.PI * 4);
+    const fly = run ? 0.955 + wave * 0.035 : 0;
+    return { lean: (run ? 0.2 : 0.06) - wave * (run ? 0.03 : 0.012), head: (run ? -0.1 : -0.02) + wave * 0.035, legs: [one(u), one(u + 0.5)], arms: [armOne(u), armOne(u + 0.5)], fly };
   }
   switch (i) {
     case F.jump:
