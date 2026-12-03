@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { Audio } from './core/Audio';
 import { ART } from './art/pixel';
+import { PaintFX } from './fx/PaintFX';
 import { controls } from './core/Controls';
 import { Save } from './core/Save';
 import { Boot } from './scenes/Boot';
@@ -43,12 +44,14 @@ async function start() {
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 2400 }, debug: false } },
     input: { activePointers: 4 },
+    pipeline: ART.pixel ? undefined : ({ PaintFX } as any),
     render: ART.pixel ? { pixelArt: true, antialias: false, roundPixels: true } : { antialias: true, roundPixels: false },
     // Each world and mini game is its own scene. Add new worlds to this list.
     scene: [Boot, Title, House, Yard, Space, MeteorDodge, RingRace, Pancakes, Socks, Collection, Picker, Pause, Result, EndCard, UI],
   });
   if (new URLSearchParams(location.search).has('lowfx')) game.registry.set('lowfx', true);
   if (new URLSearchParams(location.search).has('glow')) game.registry.set('glow', true);
+  if (new URLSearchParams(location.search).has('nopaint')) game.registry.set('nopaint', true);
   if (ART.pixel) document.body.classList.add('pixel');
   controls.init(game);
   (window as any).__game = game;

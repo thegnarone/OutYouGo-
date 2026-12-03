@@ -71,7 +71,7 @@ interface HazeLayer {
   speed: number;
 }
 
-const AMBIENT: Record<AtmoKind, number> = { yard: 0xc8bed8, yardDusk: 0x54487e, house: 0xd8c2bc, houseDusk: 0x5e4868, space: 0xb0a4d4 };
+const AMBIENT: Record<AtmoKind, number> = { yard: 0xb2a6c6, yardDusk: 0x54487e, house: 0xd8c2bc, houseDusk: 0x5e4868, space: 0xb0a4d4 };
 
 /** sets the mood of a place: ambient light, light sources, haze, specks and wildlife. Returns the light map. */
 export function atmosphere(scene: Phaser.Scene, kind: AtmoKind, opts: { ground: number; worldW: number; windows?: number[]; trees?: number[]; grass?: Phaser.GameObjects.Image[]; lamps?: Light[] }): LightMap {

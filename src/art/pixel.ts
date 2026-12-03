@@ -2,12 +2,12 @@
 // pass turns each one into true pixel art: it shrinks the drawing onto a coarse pixel grid
 // (area averaged, so brushwork becomes texture instead of noise), snaps every pixel to one
 // shared palette, dithers big gradients, gives sprites a one pixel outline, and blows the
-// result back up with hard edges. The painted look is still there: open the game with
-// ?painted in the address to skip this pass.
+// result back up with hard edges. The painted look is the default; open the game with
+// ?pixel in the address to turn this pass on.
 import Phaser from 'phaser';
 
 export const ART = {
-  pixel: !new URLSearchParams(location.search).has('painted'),
+  pixel: new URLSearchParams(location.search).has('pixel'),
   /** screen pixels per art pixel at camera zoom 1 */
   px: 4,
 };

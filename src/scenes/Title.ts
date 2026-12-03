@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { ART } from '../art/pixel';
+import { paintCamera } from '../fx/PaintFX';
 import { controls } from '../core/Controls';
 import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
@@ -11,6 +13,7 @@ export class Title extends Phaser.Scene {
     super('Title');
   }
   create() {
+    if (!ART.pixel) paintCamera(this);
     this.started = false;
     this.game.registry.set('modal', true);
     this.add.image(640, 360, 'sky_day');

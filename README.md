@@ -33,7 +33,7 @@ No fail state, no damage. Progress saves in the browser.
 
 **Where to go:** walk out the back door into the yard, explore to the right, and find the cardboard rocket to fly to space. Collect stars, bugs, rocks and treasures; they show up on the shelves at home.
 
-Add `?painted` to the address for the older painted art style.
+Add `?pixel` to the address for the pixel art style, or `?nopaint` to turn off the painting effect on a slow device.
 
 ## Run it yourself
 

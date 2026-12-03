@@ -3,6 +3,7 @@
 import Phaser from 'phaser';
 import { ART } from '../art/pixel';
 import { LightMap } from '../fx/Lighting';
+import { paintCamera, paintFocus } from '../fx/PaintFX';
 import { controls, PInput } from '../core/Controls';
 import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
@@ -88,6 +89,7 @@ export class PlayScene extends Phaser.Scene {
 
   // ------------------------------------------------------------ setup
   protected setupWorld(w: number, h: number, groundY: number, gravity: number, flatCam: boolean) {
+    if (!ART.pixel) paintCamera(this);
     this.worldW = w;
     this.worldH = h;
     this.groundY = groundY;
@@ -595,6 +597,7 @@ export class PlayScene extends Phaser.Scene {
     this.camX = snap ? cx : this.camX + (cx - this.camX) * kx;
     this.camY = snap ? cy : this.camY + (cy - this.camY) * (1 - Math.exp(-dt * 5));
     cam.centerOn(this.camX, this.camY);
+    paintFocus(this, k1, k2);
   }
 
   /** a soft light that travels with each kid so they stay readable in dim places */

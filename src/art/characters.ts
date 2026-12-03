@@ -583,7 +583,7 @@ function outlined(c: Ctx, w: number, h: number, draw: (s: Ctx) => void, width = 
     oc.drawImage(cv, Math.cos(a) * width, Math.sin(a) * width);
   }
   oc.globalCompositeOperation = 'source-in';
-  oc.fillStyle = rgba(INKLINE, 0.88);
+  oc.fillStyle = rgba('#3a2430', 0.6);
   oc.fillRect(0, 0, w, h);
   oc.globalCompositeOperation = 'source-over';
   oc.drawImage(cv, 0, 0);
@@ -1062,7 +1062,7 @@ export function makeCharacters(scene: Phaser.Scene) {
           o.translate(F.ox, F.oy);
           drawPerson(o, r, L, pose(i));
         })
-      , true, 0.55);
+      , true, 0.9);
     });
   person('kid', KID_FRAME, 28, BIG, (i) => kidPose(i, false));
   person('toddler', TODDLER_FRAME, 28, LITTLE, (i) => kidPose(i, true));
