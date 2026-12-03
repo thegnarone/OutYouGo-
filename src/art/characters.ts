@@ -1527,7 +1527,9 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
   c.imageSmoothingEnabled = true;
   c.imageSmoothingQuality = 'high';
   c.save();
-  c.translate(80, 116 + (p.dy || 0));
+  // longer legs than the code-drawn dog: the body rides higher by the same amount
+  const LEG = p.sit || p.upside ? 1 : 1.13;
+  c.translate(80, 116 + (p.dy || 0) - (LEG - 1) * 42);
   if (p.upside) {
     c.translate(0, -46);
     c.scale(1, -1);
@@ -1582,14 +1584,14 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
     const fy = hoy + Math.cos(a3) * l * 0.36;
     bone(P.hfoot, hox, hoy, fx, fy, 15.5, 5, 5, 1.5);
     bone(P.hshank, kx, ky, hox, hoy, 18, 7, 6);
-    bone(P.hthigh, hx, hy, kx, ky, 31, 14, 7);
+    bone(P.hthigh, hx, hy, kx, ky, 27, 10, 7, 2);
   };
   const tx = -47 + rx;
   const ty = -56 + ry;
   bone(N.tail, tx + 4, ty + 1, tx - Math.cos(p.tail) * 31, ty - Math.sin(p.tail) * 31 + 1, 7.5, 2, 0);
   const BD = p.bend || [0, 0];
-  hind(FAR, -27 + rx, -44 + ry, p.legs[0], 44 * LL[0]);
-  front(FAR, 27, -42, p.legs[2], 40 * LL[2], BD[0]);
+  hind(FAR, -22 + rx, -43 + ry, p.legs[0], 44 * LEG * LL[0]);
+  front(FAR, 27, -42, p.legs[2], 40 * LEG * LL[2], BD[0]);
   // trunk: drawn in upright slices so the back can round and the rump tuck under
   const B = N.body;
   const S = 26;
@@ -1605,8 +1607,8 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
     const dy = -up * Math.sin(Math.PI * Math.min(1, t * 1.15)) + ry * back;
     c.drawImage(B, (i * B.width) / S, 0, B.width / S + 0.6, B.height, X0 + (i * W) / S + dx, Y0 + dy, W / S + 0.7, H);
   }
-  hind(N, -31 + rx, -44 + ry, p.legs[1], 44 * LL[1]);
-  front(N, 21, -42, p.legs[3], 40 * LL[3], BD[1]);
+  hind(N, -26 + rx, -43 + ry, p.legs[1], 44 * LEG * LL[1]);
+  front(N, 21, -42, p.legs[3], 40 * LEG * LL[3], BD[1]);
   const hd = p.headDy || 0;
   const head = p.mouth || p.tongue ? N.headopen : N.head;
   c.save();

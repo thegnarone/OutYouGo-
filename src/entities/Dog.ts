@@ -277,7 +277,7 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
       const reach = this.ball.getData('kind') === 'frisbee' ? 66 : 59;
       const a = this.rotation;
       const lx = this.facing * reach;
-      const ly = -57;
+      const ly = -62;
       this.ball.setPosition(this.x + lx * Math.cos(a) - ly * Math.sin(a), this.y + lx * Math.sin(a) + ly * Math.cos(a)).setRotation(a).setFlipX(this.facing < 0).setDepth(this.depth + 0.5);
     }
 
