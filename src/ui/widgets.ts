@@ -7,6 +7,51 @@ import { ART } from '../art/pixel';
 export const FONT = ART.pixel ? '"Pixelify Sans", "Patrick Hand", "Trebuchet MS", sans-serif' : '"Patrick Hand", "Comic Sans MS", "Chalkboard SE", sans-serif';
 export const TITLE_FONT = ART.pixel ? '"Pixelify Sans", "Fredoka", "Trebuchet MS", sans-serif' : '"Fredoka", "Patrick Hand", "Trebuchet MS", sans-serif';
 export const INK = '#5a4636';
+export const KID_FONT = '"Gochi Hand", "Patrick Hand", "Comic Sans MS", sans-serif';
+
+/** the crayon-and-paper pieces, with plain stand-ins when the artwork is switched off */
+export function ensureCrayon(scene: Phaser.Scene) {
+  const T = scene.textures;
+  const mk = (key: string, w: number, h: number, fill: string, edge: string, r: number) => {
+    if (T.exists(key)) return;
+    const t = T.createCanvas(key, w, h)!;
+    const c = t.getContext();
+    c.fillStyle = fill;
+    c.strokeStyle = edge;
+    c.lineWidth = Math.max(4, w * 0.05);
+    c.beginPath();
+    (c as any).roundRect(c.lineWidth, c.lineWidth, w - c.lineWidth * 2, h - c.lineWidth * 2, r);
+    c.fill();
+    c.stroke();
+    t.refresh();
+  };
+  for (const k of ['ui_btn', 'ui_btn_pause', 'ui_btn_sound', 'ui_btn_mute', 'ui_btn_full', 'ui_stick']) mk(k, 128, 128, '#fffaf0', '#e2a04a', 64);
+  mk('ui_btn_jump', 160, 160, '#bfe0f6', '#3a62b0', 80);
+  mk('ui_btn_act', 168, 168, '#f6e08a', '#c8443a', 84);
+  mk('ui_btn_heart', 112, 112, '#f6c0d0', '#c8443a', 56);
+  mk('ui_knob', 84, 84, '#f6d84a', '#e2903a', 42);
+  mk('ui_star', 160, 160, '#f6d84a', '#e2903a', 80);
+  mk('ui_bubble', 320, 180, '#fffaf0', '#6a4a36', 30);
+  mk('ui_banner', 620, 170, '#fffaf0', '#c8443a', 20);
+  mk('ui_map', 900, 506, '#f6ecd9', '#c9a36b', 10);
+}
+
+/** a sheet of cream paper with a crayon edge, any size */
+export function paper(scene: Phaser.Scene, w: number, h: number, k = 0.55) {
+  ensureCrayon(scene);
+  return scene.add.nineslice(0, 0, 'ui_bubble', undefined, Math.max(100, w / k), Math.max(100, h / k), 46, 46, 46, 46).setScale(k);
+}
+
+/** hand-drawn wobble: things redrawn a little differently a few times a second, like a flip-book */
+export function boil(scene: Phaser.Scene, items: () => Phaser.GameObjects.Image[], amount = 1) {
+  return scene.time.addEvent({
+    delay: 190,
+    loop: true,
+    callback: () => {
+      for (const o of items()) if (o.active && o.visible) o.setAngle((Math.random() - 0.5) * 4.4 * amount);
+    },
+  });
+}
 
 export function label(scene: Phaser.Scene, x: number, y: number, text: string, size = 28, color = INK, extra: Phaser.Types.GameObjects.Text.TextStyle = {}) {
   return scene.add.text(x, y, text, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center', ...extra }).setOrigin(0.5);
@@ -28,18 +73,17 @@ export function tileStrip(scene: Phaser.Scene, key: string, x0: number, x1: numb
 
 /** speech bubble; follows `target` if given */
 export function bubble(scene: Phaser.Scene, x: number, y: number, text: string, ms = 2600, target?: { x: number; y: number; active?: boolean }, offY = 0, small = false) {
-  const t = scene.add.text(0, 0, text, { fontFamily: FONT, fontSize: small ? '22px' : '28px', color: INK, align: 'center', wordWrap: { width: 320 } }).setOrigin(0.5);
+  const t = scene.add.text(0, 0, text, { fontFamily: KID_FONT, fontSize: small ? '22px' : '27px', color: INK, align: 'center', wordWrap: { width: 320 } }).setOrigin(0.5);
   const w = Math.max(70, t.width + 36);
   const h = t.height + 24;
-  const g = scene.add.graphics();
-  g.fillStyle(0x5a4636, 0.14);
-  g.fillRoundedRect(-w / 2 + 3, -h / 2 + 5, w, h, 18);
-  g.fillStyle(0xfffaf0, 0.97);
-  g.fillRoundedRect(-w / 2, -h / 2, w, h, 18);
-  g.fillTriangle(-10, h / 2 - 2, 10, h / 2 - 2, 0, h / 2 + 14);
-  g.lineStyle(2.5, 0xa98a66, 0.7);
-  g.strokeRoundedRect(-w / 2, -h / 2, w, h, 18);
-  const cont = scene.add.container(x, y - h / 2 - 14, [g, t]).setDepth(80).setScale(0.3);
+  const g = paper(scene, w + 12, h + 12, 0.5);
+  const tail = scene.add.graphics();
+  tail.fillStyle(0xf7efdc, 1);
+  tail.fillTriangle(-11, h / 2 - 1, 11, h / 2 - 1, 2, h / 2 + 15);
+  tail.lineStyle(4, 0x6a4a36, 1);
+  tail.lineBetween(-11, h / 2 + 1, 2, h / 2 + 15);
+  tail.lineBetween(11, h / 2 + 1, 2, h / 2 + 15);
+  const cont = scene.add.container(x, y - h / 2 - 14, [g, tail, t]).setDepth(80).setScale(0.3).setAngle(Phaser.Math.Between(-2, 2));
   scene.tweens.add({ targets: cont, scale: 1, duration: 220, ease: 'Back.out' });
   const follow = () => {
     if (target && target.active !== false) cont.setPosition(target.x, target.y + offY - h / 2 - 14);

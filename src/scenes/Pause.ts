@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
 import { COLLECTIBLES } from '../config/collectibles';
-import { label, title, MenuNav, pillButton } from '../ui/widgets';
+import { label, MenuNav, pillButton, KID_FONT, ensureCrayon, boil } from '../ui/widgets';
 
 export const CONTROL_ROWS: [string, string, string][] = [
   ['Move', 'A  D', 'Arrows'],
@@ -37,23 +37,58 @@ export class Pause extends Phaser.Scene {
   create(data: { parent: string }) {
     this.parentKey = data.parent;
     this.add.rectangle(640, 360, 1280, 720, 0x2a2030, 0.6).setInteractive();
+    ensureCrayon(this);
     this.add.image(640, 350, 'panel').setScale(1.12, 1.06);
-    title(this, 640, 96, 'Paused', 52);
-    label(this, 640, 146, `${Save.count()} of ${COLLECTIBLES.length} finds so far`, 24, '#a07a52');
-    controlsCard(this, 640, 196, 22);
+    this.add.text(640, 92, 'Our Adventure Map', { fontFamily: KID_FONT, fontSize: '46px', color: '#4a3a6a' }).setOrigin(0.5).setAngle(-1.5);
+    // the boys' own crayon map, with a star on the place they are right now
+    const MX = 640;
+    const MY = 318;
+    const K = 0.66;
+    const map = this.add.image(MX, MY, 'ui_map').setScale(K).setAngle(-1);
+    const at = (fx: number, fy: number): [number, number] => [MX + (fx - 0.5) * 900 * K, MY + (fy - 0.5) * 506 * K];
+    const SPOTS: Record<string, { p: [number, number]; name: string }> = {
+      House: { p: [0.1, 0.3], name: 'Home' },
+      Bedroom: { p: [0.3, 0.7], name: 'Our room' },
+      Yard: { p: [0.53, 0.42], name: 'Back yard' },
+      Space: { p: [0.74, 0.24], name: 'The Moon' },
+      Cowboy: { p: [0.9, 0.5], name: 'Wild West' },
+    };
+    const been = (k: string) => k === 'House' || k === 'Yard' || k === this.parentKey || Save.flag(`been_${k}`);
+    Object.entries(SPOTS).forEach(([k, sp], i) => {
+      const [x, y] = at(...sp.p);
+      const tag = this.add.text(x, y + 62, been(k) ? sp.name : '???', { fontFamily: KID_FONT, fontSize: '24px', color: '#4a3a6a', backgroundColor: '#fff6dc', padding: { x: 8, y: 2 } }).setOrigin(0.5).setAngle([-4, 3, -2, 4, -3][i]);
+      void tag;
+      if (k === this.parentKey) {
+        const star = this.add.image(x, y - 50, 'ui_star').setDisplaySize(74, 74);
+        this.tweens.add({ targets: star, y: y - 64, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+        boil(this, () => [star, map], 0.5);
+        this.add.text(x, y - 104, 'We are here!', { fontFamily: KID_FONT, fontSize: '24px', color: '#c8443a' }).setOrigin(0.5).setAngle(-3);
+      }
+    });
+    label(this, 640, 528, `${Save.count()} of ${COLLECTIBLES.length} treasures found`, 26, '#a07a52', { fontFamily: KID_FONT });
+    // the grown-up bit: how the keys work, on a sheet that flips over the map
+    const help = this.add.container(0, 0).setVisible(false);
+    const before = this.children.list.length;
+    this.add.image(640, 322, 'ui_bubble').setDisplaySize(880, 420);
+    controlsCard(this, 660, 170, 22);
+    help.add(this.children.list.slice(before));
     this.nav = new MenuNav(this);
-    pillButton(this, this.nav, 400, 590, 'Keep playing', () => this.close(), 0xf6e7b8, 0.85);
-    const snd = pillButton(this, this.nav, 680, 590, Audio.muted ? 'Sound: off' : 'Sound: on', () => {
+    pillButton(this, this.nav, 330, 596, 'Keep playing', () => this.close(), 0xfff0a8, 0.85);
+    const how = pillButton(this, this.nav, 590, 596, 'How to play', () => {
+      help.setVisible(!help.visible);
+      (how[1] as Phaser.GameObjects.Text).setText(help.visible ? 'Show map' : 'How to play');
+    }, 0xffffff, 0.7);
+    const snd = pillButton(this, this.nav, 810, 596, Audio.muted ? 'Sound: off' : 'Sound: on', () => {
       Audio.unlock();
       Audio.setMuted(!Audio.muted);
       (snd[1] as Phaser.GameObjects.Text).setText(Audio.muted ? 'Sound: off' : 'Sound: on');
       this.game.events.emit('muted');
     }, 0xffffff, 0.7);
-    pillButton(this, this.nav, 930, 590, 'Title screen', () => {
+    pillButton(this, this.nav, 1020, 596, 'Title', () => {
       this.game.registry.set('modal', false);
       this.scene.stop(this.parentKey);
       this.scene.start('Title');
-    }, 0xffffff, 0.7);
+    }, 0xffffff, 0.6);
     // the key that opened the menu must not close it again in the same breath
     this.time.delayedCall(250, () => {
       this.nav.onBack = () => this.close();

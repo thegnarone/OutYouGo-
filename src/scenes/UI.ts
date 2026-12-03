@@ -5,7 +5,7 @@ import { ART } from '../art/pixel';
 import { controls, TouchState } from '../core/Controls';
 import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
-import { label, INK } from '../ui/widgets';
+import { label, INK, KID_FONT, ensureCrayon, paper, boil } from '../ui/widgets';
 import { COLLECTIBLES } from '../config/collectibles';
 import { ITEMS, TOYS } from '../config/items';
 
@@ -15,19 +15,22 @@ interface Toast {
   sub?: string;
 }
 
+const PLACES: Record<string, string> = { House: 'Home', Bedroom: "The Boys' Room", Yard: 'The Back Yard', Space: 'The Moon', Cowboy: 'The Wild West' };
+
 export class UI extends Phaser.Scene {
   private touchLayer!: Phaser.GameObjects.Container;
   private queue: Toast[] = [];
   private showing = false;
   private p2Badge!: Phaser.GameObjects.Container;
-  private stickBase!: Phaser.GameObjects.Graphics;
-  private stickKnob!: Phaser.GameObjects.Graphics;
+  private stickBase!: Phaser.GameObjects.Image;
+  private stickKnob!: Phaser.GameObjects.Image;
+  private wobbly: Phaser.GameObjects.Image[] = [];
   private stickId = -1;
   private stickX = 0;
   private stickY = 0;
   private actionText!: Phaser.GameObjects.Text;
-  private actionBtn!: { g: Phaser.GameObjects.Graphics; ic: Phaser.GameObjects.Image; zone: Phaser.GameObjects.Zone };
-  private handsBtn!: { g: Phaser.GameObjects.Graphics; ic: Phaser.GameObjects.Image; zone: Phaser.GameObjects.Zone };
+  private actionBtn!: { g: Phaser.GameObjects.Image; ic: Phaser.GameObjects.Image; zone: Phaser.GameObjects.Zone };
+  private handsBtn!: { g: Phaser.GameObjects.Image; ic: Phaser.GameObjects.Image; zone: Phaser.GameObjects.Zone };
   private lastAction = '';
   private pauseBtn!: Phaser.GameObjects.Container;
   private finds!: Phaser.GameObjects.Container;
@@ -44,42 +47,20 @@ export class UI extends Phaser.Scene {
     if (!ART.pixel) this.add.tileSprite(640, 360, 1280, 720, 'paper').setAlpha(0.5);
     this.add.image(640, 360, 'vignette').setDisplaySize(1280, 720).setAlpha(ART.pixel ? 0.55 : 0.7);
 
-    // ---- top bar: every button is the same cream disc with a gold rim and a soft shadow
-    const disc = (g: Phaser.GameObjects.Graphics, x: number, y: number, r = 27) => {
-      g.fillStyle(0x2a2030, 0.22);
-      g.fillCircle(x + 1, y + 4, r);
-      g.fillStyle(0xe2b46a, 1);
-      g.fillCircle(x, y, r);
-      g.fillStyle(0xfffaf0, 1);
-      g.fillCircle(x, y, r - 3);
-      g.fillStyle(0xffffff, 0.55);
-      g.fillEllipse(x - r * 0.2, y - r * 0.42, r * 1.0, r * 0.5);
+    // ---- top bar: every button is a paper circle the boys coloured in with crayons
+    ensureCrayon(this);
+    this.wobbly = [];
+    const disc = (x: number, y: number, key = 'ui_btn', size = 60) => {
+      const im = this.add.image(x, y, key).setDisplaySize(size, size);
+      this.wobbly.push(im);
+      return im;
     };
     this.disc = disc;
+    boil(this, () => (this.wobbly = this.wobbly.filter((o) => o.active)));
     const press = (o: Phaser.GameObjects.Container) => this.tweens.add({ targets: o, scale: 0.88, duration: 70, yoyo: true });
     // sound toggle
-    const sg = this.add.graphics();
-    const drawSnd = () => {
-      sg.clear();
-      disc(sg, 0, 0);
-      sg.fillStyle(0x5a4636, 1);
-      sg.fillRect(-13, -5, 7, 10);
-      sg.fillTriangle(-7, -5, 2, -12, 2, 12);
-      sg.fillTriangle(-7, -5, -7, 5, 2, 12);
-      sg.lineStyle(3, 0x5a4636, 1);
-      if (Audio.muted) {
-        sg.lineBetween(6, -6, 15, 6);
-        sg.lineBetween(15, -6, 6, 6);
-      } else {
-        sg.beginPath();
-        sg.arc(3, 0, 8, -0.9, 0.9);
-        sg.strokePath();
-        sg.beginPath();
-        sg.arc(3, 0, 14, -0.8, 0.8);
-        sg.strokePath();
-      }
-    };
-    drawSnd();
+    const sg = disc(0, 0, Audio.muted ? 'ui_btn_mute' : 'ui_btn_sound');
+    const drawSnd = () => sg.setTexture(Audio.muted ? 'ui_btn_mute' : 'ui_btn_sound');
     const sndC = this.add.container(1232, 48, [sg]);
     this.topBar.push(sndC);
     this.add.zone(1232, 48, 60, 60).setInteractive({ useHandCursor: true }).on('pointerdown', () => {
@@ -90,11 +71,7 @@ export class UI extends Phaser.Scene {
     });
     this.game.events.on('muted', drawSnd);
     // pause button (also Esc, P or Start)
-    const pg = this.add.graphics();
-    disc(pg, 0, 0);
-    pg.fillStyle(0x5a4636, 1);
-    pg.fillRoundedRect(-10, -11, 7, 22, 2);
-    pg.fillRoundedRect(3, -11, 7, 22, 2);
+    const pg = disc(0, 0, 'ui_btn_pause');
     this.pauseBtn = this.add.container(1160, 48, [pg]);
     this.add.zone(1160, 48, 60, 60).setInteractive({ useHandCursor: true }).on('pointerdown', () => {
       press(this.pauseBtn);
@@ -103,25 +80,9 @@ export class UI extends Phaser.Scene {
     window.addEventListener('keydown', this.onKey);
     // full screen on and off (also the F key); hidden where the browser cannot do it
     const sc = this.scale;
-    const fsG = this.add.graphics();
     const FX = 1088;
-    const drawFs = () => {
-      const on = sc.isFullscreen;
-      fsG.clear();
-      disc(fsG, FX, 48);
-      fsG.lineStyle(4, 0x5a4636, 1);
-      // four corner brackets: at the outside pointing out to go full screen, tucked in to leave it
-      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-        const k = on ? -1 : 1;
-        const cx = FX + sx * (on ? 4 : 11);
-        const cy = 48 + sy * (on ? 4 : 11);
-        fsG.beginPath();
-        fsG.moveTo(cx - sx * 7 * k, cy);
-        fsG.lineTo(cx, cy);
-        fsG.lineTo(cx, cy - sy * 7 * k);
-        fsG.strokePath();
-      }
-    };
+    const fsG = disc(FX, 48, 'ui_btn_full');
+    const drawFs = () => fsG.setFlipX(sc.isFullscreen);
     drawFs();
     this.topBar.push(fsG);
     // Home-screen apps already fill the screen, so the button is not needed there
@@ -160,14 +121,8 @@ export class UI extends Phaser.Scene {
       if (e.code === 'KeyF' && !e.repeat) toggleFs();
     });
     // pockets: everything the kids have picked up, and the things they can use
-    const cg = this.add.graphics();
-    cg.fillStyle(0x2a2030, 0.22);
-    cg.fillRoundedRect(-73, -23, 150, 54, 27);
-    cg.fillStyle(0xe2b46a, 1);
-    cg.fillRoundedRect(-75, -27, 150, 54, 27);
-    cg.fillStyle(0xfffaf0, 1);
-    cg.fillRoundedRect(-72, -24, 144, 48, 24);
-    this.findsText = label(this, 28, -1, '', 23, INK);
+    const cg = this.add.image(0, 0, 'pill').setDisplaySize(160, 62);
+    this.findsText = label(this, 28, -1, '', 24, INK, { fontFamily: KID_FONT });
     this.finds = this.add.container(980, 48, [cg, this.add.image(-44, 0, 'ui_pocket').setScale(0.4), this.findsText]);
     this.add.zone(980, 48, 150, 60).setInteractive({ useHandCursor: true }).on('pointerdown', () => {
       press(this.finds);
@@ -214,7 +169,7 @@ export class UI extends Phaser.Scene {
   private onKey = (e: KeyboardEvent) => {
     if (e.code === 'Escape' || e.code === 'KeyP') this.pause();
   };
-  private disc!: (g: Phaser.GameObjects.Graphics, x: number, y: number, r?: number) => void;
+  private disc!: (x: number, y: number, key?: string, size?: number) => Phaser.GameObjects.Image;
   private hotbar!: Phaser.GameObjects.Container;
   private hotIds: string[] = [];
   private hotKey = '';
@@ -234,15 +189,8 @@ export class UI extends Phaser.Scene {
     this.hotbar.removeAll(true);
     ids.forEach((id, i) => {
       const x = 50 + i * 64;
-      const g = this.add.graphics();
-      if (id === sel) {
-        // the one in hand wears a brighter ring
-        g.fillStyle(0xfff0b0, 0.9);
-        g.fillCircle(x, 48, 32);
-        g.fillStyle(0xd9902a, 1);
-        g.fillCircle(x, 48, 30);
-      }
-      this.disc(g, x, 48, 27);
+      // the one in hand is the big yellow one
+      const g = this.disc(x, 48, id === sel ? 'ui_btn_act' : 'ui_btn', id === sel ? 68 : 56);
       const ic = this.add.image(x, 48, `itm_${id}`).setScale(0.36);
       const zone = this.add.zone(x, 48, 60, 60).setInteractive({ useHandCursor: true });
       zone.on('pointerdown', () => {
@@ -252,10 +200,10 @@ export class UI extends Phaser.Scene {
       this.hotbar.add([g, ic, zone]);
     });
   }
-  private itemBtn?: { g: Phaser.GameObjects.Graphics; ic: Phaser.GameObjects.Image; zone: Phaser.GameObjects.Zone };
+  private itemBtn?: { g: Phaser.GameObjects.Image; ic: Phaser.GameObjects.Image; zone: Phaser.GameObjects.Zone };
   private lastItem = '';
   /** top-bar buttons that step aside while a menu is open */
-  private topBar: (Phaser.GameObjects.Container | Phaser.GameObjects.Graphics)[] = [];
+  private topBar: (Phaser.GameObjects.Container | Phaser.GameObjects.Image)[] = [];
   private standaloneApp = false;
   /** open the pockets over whichever walk-around scene is running */
   private pockets() {
@@ -279,21 +227,11 @@ export class UI extends Phaser.Scene {
     this.touchLayer = this.add.container(0, 0).setVisible(false);
     // round button: pressed while a finger is on it
     const btn = (x: number, y: number, rad: number, prop: 'jump' | 'interact' | 'hands' | 'item', icon: string, iconScale: number) => {
-      const g = this.add.graphics();
-      const draw = (down: boolean) => {
-        g.clear();
-        const q = rad * (down ? 0.93 : 1);
-        g.fillStyle(0x2a2030, 0.26);
-        g.fillCircle(x + 2, y + (down ? 3 : 7), q);
-        g.fillStyle(down ? 0xc99548 : 0xe2b46a, 1);
-        g.fillCircle(x, y, q);
-        g.fillStyle(down ? 0xf3e6c8 : 0xfffaf0, 0.96);
-        g.fillCircle(x, y, q - 5);
-        g.fillStyle(0xffffff, down ? 0.2 : 0.5);
-        g.fillEllipse(x - q * 0.18, y - q * 0.45, q * 1.05, q * 0.5);
-      };
-      draw(false);
-      const ic = this.add.image(x, y - (prop === 'interact' ? 10 : 0), icon).setScale(iconScale);
+      const key = { jump: 'ui_btn_jump', interact: 'ui_btn_act', hands: 'ui_btn_heart', item: 'ui_btn' }[prop];
+      const g = this.disc(x, y, key, rad * 2.06);
+      const base = g.scaleX;
+      const draw = (down: boolean) => g.setScale(base * (down ? 0.9 : 1)).setTint(down ? 0xd8d0c0 : 0xffffff);
+      const ic = this.add.image(x, y - (prop === 'interact' ? 12 : 0), icon).setScale(iconScale).setAlpha(prop === 'jump' || prop === 'hands' ? 0 : 1);
       const zone = this.add.zone(x, y, rad * 2.3, rad * 2.3).setInteractive();
       const set = (v: boolean) => {
         if (prop !== 'item') controls.touch[prop] = v;
@@ -308,7 +246,7 @@ export class UI extends Phaser.Scene {
     };
     btn(1180, 600, 62, 'jump', 'ui_jump', 0.62);
     const act = btn(1030, 640, 66, 'interact', 'ui_hand', 0.5);
-    this.actionText = label(this, 1030, 672, '', 20, INK);
+    this.actionText = label(this, 1030, 676, '', 22, INK, { fontFamily: KID_FONT });
     this.actionBtn = act;
     this.touchLayer.add(this.actionText);
     const hands = btn(1196, 462, 40, 'hands', 'ui_heart', 0.4);
@@ -317,8 +255,9 @@ export class UI extends Phaser.Scene {
     this.handsBtn = hands;
 
     // floating joystick: put a finger down anywhere on the open screen and drag
-    this.stickBase = this.add.graphics();
-    this.stickKnob = this.add.graphics();
+    this.stickBase = this.add.image(0, 0, 'ui_stick').setDisplaySize(172, 172).setAlpha(0.8).setVisible(false);
+    this.stickKnob = this.add.image(0, 0, 'ui_knob').setDisplaySize(78, 78).setVisible(false);
+    this.wobbly.push(this.stickKnob);
     this.touchLayer.add([this.stickBase, this.stickKnob]);
     this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (!this.touchLayer.visible || this.stickId >= 0 || over.length) return;
@@ -353,38 +292,36 @@ export class UI extends Phaser.Scene {
   }
 
   private drawStick(dx: number, dy: number) {
-    const b = this.stickBase;
-    const k = this.stickKnob;
-    b.clear();
-    k.clear();
-    b.fillStyle(0x2a2030, 0.18);
-    b.fillCircle(this.stickX, this.stickY, 78);
-    b.lineStyle(3, 0xfffaf0, 0.55);
-    b.strokeCircle(this.stickX, this.stickY, 78);
-    k.fillStyle(0x2a2030, 0.25);
-    k.fillCircle(this.stickX + dx + 2, this.stickY + dy + 4, 34);
-    k.fillStyle(0xfffaf0, 0.9);
-    k.fillCircle(this.stickX + dx, this.stickY + dy, 34);
-    k.lineStyle(3, 0xe2b46a, 0.9);
-    k.strokeCircle(this.stickX + dx, this.stickY + dy, 34);
+    this.stickBase.setPosition(this.stickX, this.stickY).setVisible(true);
+    this.stickKnob.setPosition(this.stickX + dx, this.stickY + dy).setVisible(true);
   }
   stickEnd() {
     this.stickId = -1;
     controls.touch.x = 0;
     controls.touch.y = 0;
-    this.stickBase?.clear();
-    this.stickKnob?.clear();
+    this.stickBase?.setVisible(false);
+    this.stickKnob?.setVisible(false);
+  }
+
+  /** a paper banner that names the place when the boys arrive */
+  private placeKey = '';
+  private banner?: Phaser.GameObjects.Container;
+  private showPlace(name: string) {
+    this.banner?.destroy();
+    const b = this.add.image(0, 0, 'ui_banner').setDisplaySize(400, 110);
+    const t = this.add.text(0, -8, name, { fontFamily: KID_FONT, fontSize: '34px', color: '#4a3a6a' }).setOrigin(0.5);
+    const c = this.add.container(640, -90, [b, t]).setAngle(-3);
+    this.banner = c;
+    this.tweens.add({ targets: c, y: 176, duration: 520, ease: 'Back.out' });
+    this.tweens.add({ targets: c, angle: 3, duration: 900, yoyo: true, repeat: 1, ease: 'Sine.inOut' });
+    this.time.delayedCall(2900, () => c.active && this.tweens.add({ targets: c, y: -100, duration: 380, ease: 'Back.in', onComplete: () => c.destroy() }));
   }
 
   private showHint(text: string) {
     this.hint?.destroy();
-    const t = label(this, 0, 0, text, 26, INK);
-    const g = this.add.graphics();
-    g.fillStyle(0x3a2c34, 0.2);
-    g.fillRoundedRect(-t.width / 2 - 22, -20, t.width + 44, 48, 24);
-    g.fillStyle(0xfffaf0, 0.96);
-    g.fillRoundedRect(-t.width / 2 - 22, -24, t.width + 44, 48, 24);
-    const c = this.add.container(640, 168, [g, t]).setAlpha(0);
+    const t = label(this, 0, 0, text, 26, INK, { fontFamily: KID_FONT });
+    const g = paper(this, t.width + 64, 62, 0.5);
+    const c = this.add.container(640, this.banner?.active ? 268 : 176, [g, t]).setAlpha(0).setAngle(-1);
     this.hint = c;
     this.tweens.add({ targets: c, alpha: 1, duration: 300 });
     this.time.delayedCall(5200, () => this.tweens.add({ targets: c, alpha: 0, duration: 400, onComplete: () => c.destroy() }));
@@ -401,21 +338,19 @@ export class UI extends Phaser.Scene {
       return;
     }
     this.showing = true;
-    const g = this.add.graphics();
-    const name = label(this, 36, t.sub ? -12 : 0, t.text, 30, INK).setOrigin(0, 0.5);
+    const name = label(this, 36, t.sub ? -13 : 0, t.text, 31, INK, { fontFamily: KID_FONT }).setOrigin(0, 0.5);
     const sub = t.sub ? label(this, 36, 18, t.sub, 20, '#a07a52').setOrigin(0, 0.5) : undefined;
-    const w = Math.max(name.width, sub?.width || 0) + 150;
-    g.fillStyle(0x5a4636, 0.15);
-    g.fillRoundedRect(-w / 2 + 3, -44 + 5, w, 88, 44);
-    g.fillStyle(0xfffaf0, 0.97);
-    g.fillRoundedRect(-w / 2, -44, w, 88, 44);
-    g.lineStyle(3, 0xe2b46a, 0.9);
-    g.strokeRoundedRect(-w / 2, -44, w, 88, 44);
+    const w = Math.max(name.width, sub?.width || 0) + 160;
+    const g = paper(this, w, 96, 0.55);
+    // a gold star spins behind whatever was found
+    const star = this.add.image(-w / 2 + 52, 0, 'ui_star').setDisplaySize(96, 96);
+    this.tweens.add({ targets: star, angle: 360, duration: 6000, repeat: -1 });
     const icon = this.add.image(-w / 2 + 52, 0, t.icon);
     icon.setScale(70 / Math.max(icon.width, icon.height));
-    name.x = -w / 2 + 100;
-    if (sub) sub.x = -w / 2 + 100;
-    const c = this.add.container(640, -70, [g, icon, name, ...(sub ? [sub] : [])]);
+    icon.setScale(58 / Math.max(icon.width, icon.height));
+    name.x = -w / 2 + 108;
+    if (sub) sub.x = -w / 2 + 108;
+    const c = this.add.container(640, -70, [g, star, icon, name, ...(sub ? [sub] : [])]).setAngle(Phaser.Math.Between(-2, 2));
     this.tweens.add({
       targets: c,
       y: 70,
@@ -471,7 +406,12 @@ export class UI extends Phaser.Scene {
       this.handsBtn.ic.setVisible(handsOk);
       this.handsBtn.zone.input!.enabled = handsOk;
     }
+    const pk = play ? (play.scene.key as string) : '';
+    if (pk && pk !== this.placeKey && PLACES[pk]) this.showPlace(PLACES[pk]);
+    if (pk) this.placeKey = pk;
     const playing = this.game.scene.getScenes(true).some((sc) => (sc as any).kid1) && !modal;
+    this.banner?.setVisible(!modal);
+    this.hint?.setVisible(!modal);
     this.pauseBtn.setVisible(playing);
     const bar = !modal && (playing || this.game.scene.isActive('Title'));
     this.topBar.forEach((o, i) => o.setVisible(bar && !(i === 1 && this.standaloneApp)));

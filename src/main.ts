@@ -31,7 +31,7 @@ async function start() {
     const fonts = (document as any).fonts;
     if (fonts?.load) {
       await Promise.race([
-        Promise.all([fonts.load('28px "Patrick Hand"'), fonts.load('600 48px "Fredoka"'), fonts.load('28px "Pixelify Sans"'), fonts.load('600 48px "Pixelify Sans"')]),
+        Promise.all([fonts.load('28px "Patrick Hand"'), fonts.load('40px "Gochi Hand"'), fonts.load('600 48px "Fredoka"'), fonts.load('28px "Pixelify Sans"'), fonts.load('600 48px "Pixelify Sans"')]),
         new Promise((res) => setTimeout(res, 2500)),
       ]);
     }

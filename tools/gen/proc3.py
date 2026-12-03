@@ -3,7 +3,7 @@
 import numpy as np, sys, importlib
 from PIL import Image, ImageFilter
 OUT='/home/user/out-you-go/public/art/'
-STRETCH={'shelf','rug','playmat','hay','boulder','moon_a','moon_b','moon_c','moon_s'}
+STRETCH={'pill','panel','card','slot','ui_bubble','ui_banner','shelf','rug','playmat','hay','boulder','moon_a','moon_b','moon_c','moon_s'}
 TIGHT={'moon_a','moon_c','moon_s','alien_rock'}
 def key(path,green=False,tight=False):
     im=np.asarray(Image.open(path).convert('RGB')).astype(np.float32); R,G,B=im[...,0],im[...,1],im[...,2]

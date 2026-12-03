@@ -163,6 +163,7 @@ export class PlayScene extends Phaser.Scene {
       this.physics.add.collider(k, this.solids);
       this.physics.add.collider(k, this.platforms);
     }
+    Save.setFlag(`been_${this.scene.key}`);
     const l = this.light ?? LIGHTS[this.scene.key];
     if (l) for (const k of [this.kid1, this.kid2]) k.setLight(l);
     this.camX = x;
