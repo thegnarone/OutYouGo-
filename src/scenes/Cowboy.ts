@@ -44,14 +44,14 @@ export class Cowboy extends PlayScene {
 
     // ---- scenery
     [[620, 1], [1500, 0.8], [2650, 1.1], [3300, 0.7], [4500, 0.9]].forEach(([x, s]) => this.add.image(x, G + 8, 'cactus').setOrigin(0.5, 1).setDepth(-12).setScale(s));
-    [[880, 0.9], [2050, 1], [3720, 0.8], [4300, 1.1]].forEach(([x, s]) => this.add.image(x, G + 6, 'cactus_small').setOrigin(0.5, 1).setDepth(3).setScale(s));
+    [[880, 0.9], [2050, 1], [3640, 0.8], [4470, 1.1]].forEach(([x, s]) => this.add.image(x, G + 6, 'cactus_small').setOrigin(0.5, 1).setDepth(3).setScale(s));
     this.add.image(2300, G + 10, 'cabin').setOrigin(0.5, 1).setDepth(-15);
     this.add.image(3540, G + 10, 'boulder').setOrigin(0.5, 1).setDepth(-11);
 
     // ---- the way home: the rocking horse, standing in the desert
     const rh = this.add.image(200, G + 4, 'rocking_horse').setOrigin(0.5, 1).setDepth(5).setScale(0.9);
     this.tweens.add({ targets: rh, angle: { from: -2, to: 2 }, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    this.addInteract({ label: 'Ride home', x: 200, y: G - 90, r: 95, enabled: () => !this.finished, action: () => this.go('House', { x: 1560 }, [255, 236, 210]) });
+    this.addInteract({ label: 'Ride home', x: 200, y: G - 90, r: 95, enabled: () => !this.finished, action: () => this.go('House', { x: 1380 }, [255, 236, 210]) });
 
     // ---- a friendly pony by the fence
     this.pony = this.add.image(1200, G + 4, 'pony').setOrigin(0.5, 1).setDepth(4).setFlipX(true);
@@ -67,11 +67,24 @@ export class Cowboy extends PlayScene {
     this.addPickup('desertrose', 3560, G - 170);
 
     // ---- other finds
-    this.addPickup('feather', 2900, G - 220, 'flutter');
-    this.addPickup('arrowhead', 4200, G - 24);
+    this.addPickup('feather', 3250, G - 220, 'flutter');
+    // ---- the windmill by the water trough: the wheel turns in the evening breeze
+    this.add.image(2800, G + 10, 'mill_tower').setOrigin(0.5, 1).setDepth(-13);
+    const wheel = this.add.image(2800, G - 360, 'mill_wheel').setDepth(-12);
+    this.tweens.add({ targets: wheel, angle: 360, duration: 9000, repeat: -1 });
+    this.add.image(2990, G + 8, 'trough').setOrigin(0.5, 1).setDepth(3);
+    this.addInteract({ label: 'Splash', x: 3010, y: G - 50, r: 90, action: (k) => this.splash(k) });
+    // ---- a covered wagon to climb, with something left on top of the bonnet
+    this.add.image(4190, G + 6, 'wagon_west').setOrigin(0.5, 1).setDepth(-10);
+    this.addPlatform(3930, G - 100, 'hay', 6).setOrigin(0.5, 0);
+    this.add.image(4010, G + 6, 'hay').setOrigin(0.5, 1).setDepth(2);
+    this.addPlatform(4010, G - 200, 'hay', 6).setOrigin(0.5, 0);
+    for (const x of [4130, 4250]) this.addPlatform(x, G - 266, 'hay', 0).setVisible(false);
+    this.addPickup('arrowhead', 4200, G - 290);
+    this.pois.push({ x: 2990 }, { x: 4160 });
     if (!Save.has('goldnugget')) {
-      const mound = this.add.image(3020, G + 4, 'mound').setOrigin(0.5, 1).setDepth(2).setTint(0xd9a06a);
-      this.digSpots.push({ x: 3020, id: 'goldnugget', dug: false, mound });
+      const mound = this.add.image(3760, G + 4, 'mound').setOrigin(0.5, 1).setDepth(2).setTint(0xd9a06a);
+      this.digSpots.push({ x: 3760, id: 'goldnugget', dug: false, mound });
     }
     this.pois.push({ x: 1200 }, { x: 2300 }, { x: 3540 });
 
@@ -106,6 +119,15 @@ export class Cowboy extends PlayScene {
     this.tweens.add({ targets: this.pony, angle: { from: -3, to: 0 }, duration: 300, ease: 'Back.out' });
     if (this.ponyPets === 2) this.addPickup('horseshoe', this.pony.x - 90, G - 40, 'still', true);
     this.say({ x: this.pony.x, y: this.pony.y }, Phaser.Utils.Array.GetRandom(['Neigh!', 'Hrrrmph!', '*happy snort*']), 1500, -200, true);
+  }
+
+  private splashes = 0;
+  private splash(kid: { x: number; y: number; pose: (n: string, ms: number) => void }) {
+    Audio.sfx('splash');
+    this.fx.drop.emitParticleAt(3000, G - 60, 14);
+    this.splashes++;
+    if (this.dog?.withKids) this.dog.chase(2960);
+    if (this.splashes === 3) this.say(kid, 'Cool and wet!', 1500, -150, true);
   }
 
   private tumble() {
@@ -146,7 +168,7 @@ export class Cowboy extends PlayScene {
     this.time.delayedCall(7000, () => {
       this.game.registry.set('dinner', true);
       this.busy = false;
-      this.go('House', { x: 1560 }, [110, 70, 60]);
+      this.go('House', { x: 1380 }, [110, 70, 60]);
     });
   }
 

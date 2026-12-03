@@ -429,7 +429,8 @@ export class UI extends Phaser.Scene {
     }
     const playing = this.game.scene.getScenes(true).some((sc) => (sc as any).kid1) && !modal;
     this.pauseBtn.setVisible(playing);
-    this.topBar.forEach((o, i) => o.setVisible(!modal && !(i === 1 && this.standaloneApp)));
+    const bar = !modal && (playing || this.game.scene.isActive('Title'));
+    this.topBar.forEach((o, i) => o.setVisible(bar && !(i === 1 && this.standaloneApp)));
     this.finds.setVisible(playing);
     if (playing) this.findsText.setText(`${Save.count()}/${COLLECTIBLES.length}`);
     const pad = navigator.getGamepads ? navigator.getGamepads()[0] : null;

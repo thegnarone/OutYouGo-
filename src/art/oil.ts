@@ -129,6 +129,8 @@ export function rimLight(cv: HTMLCanvasElement, strength = 1) {
   ctx.putImageData(img, 0, 0);
 }
 
+/** big plain surfaces (walls, floors): the brush keeps to one direction so they stay quiet */
+const CALM = new Set(['house_wall', 'house_wall_low', 'house_floor', 'house_back', 'moon_ground', 'sand']);
 const SKIES = new Set(['sky_day', 'sky_dusk', 'space_sky', 'space_far', 'desert_sky']);
 
 /** one job per texture, so the loading screen can show progress between them */
@@ -156,7 +158,8 @@ export function oilJobs(scene: Phaser.Scene, keys: string[]): (() => void)[] {
     const seed = ++n;
     jobs.push(() => {
     // broad sweeps for skies, big strokes on the land and buildings, smaller ones on props
-    if (SKIES.has(k)) brushPaint(cv, { size: 30, layers: 3, vary: 0.05, impasto: 0.09, flow: -0.12, seed });
+    if (SKIES.has(k)) brushPaint(cv, { size: 30, layers: 3, vary: 0.035, impasto: 0.05, flow: -0.12, wobble: 0.3, seed });
+    else if (CALM.has(k)) brushPaint(cv, { size: 20, layers: 3, vary: 0.035, impasto: 0.06, flow: k === 'house_floor' ? 0.05 : -1.2, wobble: 0.22, seed });
     else if (SCENERY.has(k)) brushPaint(cv, { size: 18, layers: 3, vary: 0.08, impasto: 0.13, flow: -0.6, seed });
     else brushPaint(cv, { size: Math.max(5, Math.min(11, Math.min(cv.width, cv.height) / 14)), layers: 3, vary: 0.07, impasto: 0.12, flow: -0.9, seed });
     t.refresh();

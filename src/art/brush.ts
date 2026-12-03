@@ -27,6 +27,8 @@ export interface BrushOpts {
   /** general direction the brush moves in flat areas, radians */
   flow?: number;
   seed?: number;
+  /** how much the stroke direction wanders in flat areas (0 = all one way) */
+  wobble?: number;
 }
 
 export function brushPaint(cv: HTMLCanvasElement, o: BrushOpts) {
@@ -58,6 +60,7 @@ export function brushPaint(cv: HTMLCanvasElement, o: BrushOpts) {
   const vary = o.vary ?? 0.06;
   const imp = o.impasto ?? 0.12;
   const flow = o.flow ?? -0.5;
+  const wob = o.wobble ?? 0.7;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.lineCap = 'round';
   for (let layer = 0; layer < layers; layer++) {
@@ -78,8 +81,8 @@ export function brushPaint(cv: HTMLCanvasElement, o: BrushOpts) {
         // small brushes only go where there is something to describe
         if (layer > 0 && mag < (layer === 1 ? 5 : 11)) continue;
         // along the edge where there is one, otherwise with the general sweep of the picture
-        let ang = mag > 6 ? Math.atan2(dy, dx) + Math.PI / 2 : flow + Math.sin(x * 0.011 + y * 0.007) * 0.7;
-        ang += (rnd() - 0.5) * 0.5;
+        let ang = mag > 6 ? Math.atan2(dy, dx) + Math.PI / 2 : flow + Math.sin(x * 0.011 + y * 0.007) * wob;
+        ang += (rnd() - 0.5) * (mag > 6 ? 0.5 : wob * 0.7);
         let len = r * (1.2 + rnd() * 1.8);
         const cx = Math.cos(ang);
         const sy = Math.sin(ang);

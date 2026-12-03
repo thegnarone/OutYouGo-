@@ -44,18 +44,18 @@ export class House extends PlayScene {
       this.add.ellipse(x, FLOOR + 60, 300, 70, this.dusk ? 0xd9a8c0 : 0xfff0c0, 0.22).setDepth(-47);
     });
     this.add.image(800, 250, 'frame').setDepth(-40);
-    this.add.image(1500, 230, 'frame').setDepth(-40).setScale(0.8).setAngle(-2);
+    this.add.image(1470, 215, 'frame').setDepth(-40).setScale(0.8).setAngle(-2);
 
     // ---- living room (left)
     this.add.image(130, FLOOR, 'lamp').setOrigin(0.5, 1).setDepth(2);
     this.add.image(1180, FLOOR + 4, 'sofa').setOrigin(0.5, 1).setDepth(2);
     this.add.image(1180, FLOOR + 40, 'rug').setDepth(-46).setScale(1.5, 1.3);
-    this.add.image(1430, FLOOR, 'plant').setOrigin(0.5, 1).setDepth(2);
+    this.add.image(1352, FLOOR, 'plant').setOrigin(0.5, 1).setDepth(1);
 
     this.display('stickers', 280, 'bookstand');
     this.display('box', 520, 'chest');
     this.display('shelf', 800, 'shelf');
-    this.display('jars', 1700, 'shelf');
+    this.display('jars', 1735, 'shelf');
     this.pois.push({ x: 1430 }, { x: 640 });
 
     // laundry basket: sock matching
@@ -64,8 +64,8 @@ export class House extends PlayScene {
     this.pois.push({ x: 960 });
 
     // ---- the rocking horse: hop on, rock, and imagine the Wild West
-    this.horse = this.add.image(1565, FLOOR + 4, 'rocking_horse').setOrigin(0.5, 1).setDepth(6).setScale(0.82);
-    this.addInteract({ label: 'Ride', x: 1565, y: FLOOR - 90, r: 100, enabled: () => !this.dusk && !this.riding, action: () => this.rideHorse() });
+    this.horse = this.add.image(1476, FLOOR + 4, 'rocking_horse').setOrigin(0.5, 1).setDepth(6).setScale(0.82);
+    this.addInteract({ label: 'Ride', x: 1476, y: FLOOR - 90, r: 100, enabled: () => !this.dusk && !this.riding, action: () => this.rideHorse() });
 
     // ---- kitchen (right)
     this.add.image(1960, FLOOR, 'fridge').setOrigin(0.5, 1).setDepth(2);

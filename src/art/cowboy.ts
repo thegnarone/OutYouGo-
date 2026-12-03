@@ -340,6 +340,87 @@ export function makeCowboyArt(scene: Phaser.Scene) {
     paint(c, r, '#f08a3a', () => { c.moveTo(60, 10); c.quadraticCurveTo(110, 90, 92, 140); c.quadraticCurveTo(60, 160, 28, 140); c.quadraticCurveTo(10, 90, 60, 10); c.closePath(); }, [10, 10, 100, 150], { dabs: 6, edge: 0 });
     paint(c, r, '#f8d070', () => { c.moveTo(60, 60); c.quadraticCurveTo(86, 110, 76, 140); c.quadraticCurveTo(60, 150, 44, 140); c.quadraticCurveTo(34, 110, 60, 60); c.closePath(); }, [34, 60, 52, 90], { dabs: 3, edge: 0 });
   });
+  // ---- a ranch windmill: a timber tower, and a wheel of blades that turns on its own sprite
+  tex(scene, 'mill_tower', 200, 420, (c, r) => {
+    for (const [x0, x1] of [[40, 86], [160, 114]]) paint(c, r, '#6f4f3a', () => P(c, [x0, 418, x0 + 12, 418, x1 + 8, 60, x1, 60]), [Math.min(x0, x1), 60, 60, 360], { dabs: 8 });
+    for (let i = 0; i < 4; i++) {
+      const y = 110 + i * 82;
+      const w = 20 + i * 22;
+      limb(c, '#805c44', 100 - w, y, 100 + w, y, 7, 0.3);
+      limb(c, '#5f4434', 100 - w, y, 100 + w + 14, y + 82, 4, 0.2);
+    }
+    paint(c, r, '#7a5a44', () => R(c, 78, 44, 44, 22, 5), [78, 44, 44, 22], { dabs: 3 });
+    // tail vane
+    paint(c, r, '#a8563e', () => P(c, [100, 50, 14, 30, 14, 76]), [14, 30, 86, 46], { dabs: 5 });
+  });
+  tex(scene, 'mill_wheel', 220, 220, (c, r) => {
+    c.translate(110, 110);
+    for (let i = 0; i < 12; i++) {
+      c.save();
+      c.rotate((i / 12) * Math.PI * 2);
+      paint(c, r, i % 2 ? '#c9c2b4' : '#b3ab9c', () => P(c, [-7, -22, 7, -22, 17, -100, -17, -100]), [-17, -100, 34, 80], { dabs: 3 });
+      c.restore();
+    }
+    c.strokeStyle = '#6f675c';
+    c.lineWidth = 4;
+    c.beginPath();
+    c.arc(0, 0, 62, 0, Math.PI * 2);
+    c.stroke();
+    paint(c, r, '#7a5a44', () => E(c, 0, 0, 16, 16), [-16, -16, 32, 32], { dabs: 2 });
+  });
+  // ---- a covered wagon to climb on: canvas bonnet over hoops, a plank box, spoked wheels
+  tex(scene, 'wagon_west', 400, 290, (c, r) => {
+    // bonnet
+    paint(c, r, '#efe4cc', () => {
+      c.moveTo(50, 170);
+      c.bezierCurveTo(40, 40, 120, 14, 200, 14);
+      c.bezierCurveTo(290, 14, 360, 44, 350, 170);
+      c.closePath();
+    }, [40, 14, 320, 160], { dabs: 26 });
+    c.strokeStyle = 'rgba(150,128,96,0.55)';
+    c.lineWidth = 3;
+    for (const x of [100, 150, 200, 250, 300]) {
+      c.beginPath();
+      c.moveTo(x - (200 - x) * 0.25, 168);
+      c.quadraticCurveTo(x - (200 - x) * 0.1, 40, x, 18);
+      c.stroke();
+    }
+    // dark opening at the front
+    paint(c, r, '#5a4032', () => E(c, 334, 108, 22, 58), [312, 50, 44, 116], { dabs: 4 });
+    // box
+    paint(c, r, '#8a5f40', () => R(c, 40, 160, 322, 62, 6), [40, 160, 322, 62], { dabs: 14 });
+    for (const y of [180, 200]) limb(c, '#6d4a32', 44, y, 358, y, 2.5, 0);
+    // tongue
+    limb(c, '#6d4a32', 360, 214, 398, 236, 7, 0.3);
+    // wheels
+    for (const [x, q] of [[110, 52], [300, 44]]) {
+      c.strokeStyle = '#5a3f2e';
+      c.lineWidth = 9;
+      c.beginPath();
+      c.arc(x, 288 - q - 4, q, 0, Math.PI * 2);
+      c.stroke();
+      c.lineWidth = 4;
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        c.beginPath();
+        c.moveTo(x, 288 - q - 4);
+        c.lineTo(x + Math.cos(a) * q, 288 - q - 4 + Math.sin(a) * q);
+        c.stroke();
+      }
+      paint(c, r, '#7a5a44', () => E(c, x, 288 - q - 4, 9, 9), [x - 9, 288 - q - 13, 18, 18], { dabs: 2 });
+    }
+  });
+  // ---- a water trough with a hand pump
+  tex(scene, 'trough', 240, 150, (c, r) => {
+    limb(c, '#5f6a70', 40, 20, 40, 96, 9, 0.3);
+    limb(c, '#5f6a70', 40, 26, 78, 40, 7, 0.3);
+    limb(c, '#48525a', 36, 14, 8, 40, 6, 0.3);
+    paint(c, r, '#8a6244', () => P(c, [50, 84, 232, 84, 220, 146, 62, 146]), [50, 84, 182, 62], { dabs: 12 });
+    paint(c, r, '#7fb2c4', () => P(c, [58, 86, 224, 86, 221, 98, 61, 98]), [58, 86, 166, 12], { dabs: 5 });
+    for (const x of [96, 142, 188]) limb(c, '#6d4a32', x, 98, x - 2, 146, 2.5, 0);
+    c.fillStyle = 'rgba(255,255,255,0.5)';
+    c.fillRect(84, 89, 50, 3);
+  });
   tex(scene, 'boulder', 260, 150, (c, r) => {
     paint(c, r, '#b07a5a', () => blobPath(c, 130, 92, 122, 60, r, 0.12, 10), [8, 32, 244, 120], { dabs: 20 });
     paint(c, r, '#d9a07a', () => blobPath(c, 150, 64, 80, 26, r, 0.15, 8), [70, 38, 160, 52], { dabs: 6, edge: 0 });
