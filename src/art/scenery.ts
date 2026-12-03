@@ -595,7 +595,7 @@ export function makeScenery(scene: Phaser.Scene) {
     c.fillStyle = g;
     c.fillRect(0, h - 150, w, 150);
   });
-  ink(scene, ['wagon', 'sandbox', 'box_rocket', 'gate', 'tire', 'dogbed', 'flatrock', 'sprinkler', 'ball', 'pinwheel', 'moonflag', 'sign_meteor', 'sign_rings', 'alien_rock', 'teddy', 'lantern', 'lantern_lit', 'fridge', 'stove', 'table', 'shelf', 'chest', 'bookstand', 'basket', 'sofa', 'lamp', 'plant', 'door', 'vase_flowers', 'jar', 'puddle', 'mound', 'bush', 'cookie', 'star', 'meteor', 'rocket_fly', 'big_basket', 'pan', 'plate']);
+  ink(scene, ['wagon', 'sandbox', 'box_rocket', 'gate', 'tire', 'dogbed', 'flatrock', 'sprinkler', 'ball', 'pinwheel', 'moonflag', 'sign_meteor', 'sign_rings', 'alien_rock', 'teddy', 'lantern', 'lantern_lit', 'fridge', 'stove', 'table', 'shelf', 'chest', 'bookstand', 'basket', 'sofa', 'lamp', 'plant', 'door', 'vase_flowers', 'jar', 'puddle', 'mound', 'bush', 'cookie', 'star', 'meteor', 'rocket_fly', 'big_basket', 'pan', 'plate', 'rocking_horse', 'dream_rocket', 'pony', 'hay', 'cactus', 'cactus_small', 'boulder', 'campfire']);
   grade(scene, ['wagon', 'sandbox', 'box_rocket', 'gate', 'tire', 'door', 'flatrock', 'mound', 'dogbed', 'pinwheel', 'moonflag', 'fridge', 'stove', 'table', 'shelf', 'chest', 'bookstand', 'basket', 'sofa', 'lamp', 'plant', 'alien_rock', 'teddy', 'sign_meteor', 'sign_rings', 'rocket_fly', 'meteor', 'big_basket']);
 
   // where a tap is headed

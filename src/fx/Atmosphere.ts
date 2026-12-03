@@ -63,7 +63,7 @@ export function makeFxTextures(scene: Phaser.Scene) {
   });
 }
 
-export type AtmoKind = 'yard' | 'yardDusk' | 'house' | 'houseDusk' | 'space';
+export type AtmoKind = 'yard' | 'yardDusk' | 'house' | 'houseDusk' | 'space' | 'cowboy';
 
 interface HazeLayer {
   ts: Phaser.GameObjects.TileSprite;
@@ -71,7 +71,7 @@ interface HazeLayer {
   speed: number;
 }
 
-const AMBIENT: Record<AtmoKind, number> = { yard: 0xb2a6c6, yardDusk: 0x54487e, house: 0xd8c2bc, houseDusk: 0x5e4868, space: 0xb0a4d4 };
+const AMBIENT: Record<AtmoKind, number> = { yard: 0xb2a6c6, yardDusk: 0x54487e, house: 0xd8c2bc, houseDusk: 0x5e4868, space: 0xb0a4d4, cowboy: 0xa88a9a };
 
 /** sets the mood of a place: ambient light, light sources, haze, specks and wildlife. Returns the light map. */
 export function atmosphere(scene: Phaser.Scene, kind: AtmoKind, opts: { ground: number; worldW: number; windows?: number[]; trees?: number[]; grass?: Phaser.GameObjects.Image[]; lamps?: Light[] }): LightMap {
@@ -195,6 +195,25 @@ export function atmosphere(scene: Phaser.Scene, kind: AtmoKind, opts: { ground: 
     const lamp = scene.add.image(130, G - 250, 'glow_soft').setScale(dusk ? 7 : 4.5).setBlendMode(Phaser.BlendModes.ADD).setTint(0xffc070).setAlpha(dusk ? 0.55 : 0.28).setDepth(29);
     scene.tweens.add({ targets: lamp, alpha: lamp.alpha * 0.8, scale: lamp.scale * 0.96, duration: 1700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     if (dusk) specks([0xffd8a0], low ? 6 : 12, 41, 3);
+  }
+
+  if (kind === 'cowboy') {
+    // a low sun on the right throws long warm light across the trail; the left sinks into dusky violet
+    lm.add({ screen: true, x: 1180, y: 420, r: 1500, color: 0xffcf98, a: 1 });
+    lm.add({ screen: true, x: 1050, y: 470, r: 600, color: 0xffe0b0, a: 0.6 });
+    const sun = scene.add.image(1100, 470, 'glow_soft').setScrollFactor(0).setDepth(39).setScale(14).setTint(0xff9040).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.35);
+    scene.tweens.add({ targets: sun, alpha: 0.26, duration: 4600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    haze(G - 230, -89, 0xf0b090, 0.4, 0.25, 5, 200);
+    haze(G - 70, -75, 0xe8a878, 0.3, 0.6, 12, 120);
+    [[380, 0.1], [760, 0.14]].forEach(([x, a], i) => {
+      const s = scene.add.image(x, -40, 'shaft').setOrigin(0.5, 0).setScrollFactor(0).setDepth(39).setAngle(-28).setBlendMode(Phaser.BlendModes.ADD).setTint(0xffc890).setAlpha(a).setScale(1.4 + i * 0.3, 1.3);
+      scene.tweens.add({ targets: s, alpha: a * 0.4, duration: 5200 + i * 1500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    });
+    specks([0xffe0b0, 0xf0c090], low ? 12 : 28, 41, 6);
+    (opts.grass || []).forEach((g, i) => {
+      g.setOrigin(0, 1).setY(g.y + g.displayHeight);
+      scene.tweens.add({ targets: g, scaleY: { from: g.scaleY * 0.92, to: g.scaleY * 1.04 }, duration: 1500 + (i % 5) * 210, yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: (i * 260) % 1500 });
+    });
   }
 
   if (kind === 'space') {

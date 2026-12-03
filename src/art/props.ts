@@ -522,38 +522,6 @@ function makeYard(scene: Phaser.Scene) {
     [[80, 120, 76, 60], [200, 124, 74, 56], [140, 86, 90, 70]].forEach(([x, y, rx, ry], i) => paint(c, r, cols[i], () => blobPath(c, x, y, rx, ry, r, 0.14, 11), [x - rx, y - ry, rx * 2, ry * 2], { edge: 0.2, dabs: 10 }));
     for (let i = 0; i < 8; i++) dot(c, '#d98f8f', r.range(40, 240), r.range(50, 150), 4);
   });
-  tex(scene, 'box_rocket', 190, 250, (c, r) => {
-    const card = '#c9a36b';
-    // fins
-    paint(c, r, '#c9785a', () => { P(c, [40, 170, 6, 240, 48, 228]); P(c, [150, 170, 184, 240, 142, 228]); }, [6, 170, 178, 70], { dabs: 3 });
-    // nose cone (paper)
-    paint(c, r, '#d98f8f', () => { c.moveTo(95, 6); c.quadraticCurveTo(140, 50, 150, 96); c.lineTo(40, 96); c.quadraticCurveTo(50, 50, 95, 6); c.closePath(); }, [40, 6, 110, 90]);
-    // box
-    paint(c, r, card, () => R(c, 36, 92, 118, 142, 5), [36, 92, 118, 142], { dabs: 10 });
-    c.strokeStyle = rgba('#8a6a48', 0.5);
-    c.lineWidth = 2;
-    c.beginPath();
-    c.moveTo(36, 122);
-    c.lineTo(154, 122);
-    c.stroke();
-    // crayon porthole + buttons
-    c.strokeStyle = '#5f9c9b';
-    c.lineWidth = 6;
-    c.beginPath();
-    c.arc(95, 160, 22, 0, 6.3);
-    c.stroke();
-    c.fillStyle = 'rgba(190,225,235,0.8)';
-    c.fill();
-    c.fillStyle = '#f2c94c';
-    c.beginPath();
-    starPath(c, 62, 208, 10, 4.5);
-    c.fill();
-    dot(c, '#c9785a', 112, 206, 6);
-    dot(c, '#7fa3b8', 132, 206, 6);
-    // tape
-    c.fillStyle = 'rgba(245,235,210,0.8)';
-    c.fillRect(84, 92, 22, 34);
-  });
   tex(scene, 'gate', 220, 260, (c, r) => {
     for (const x of [16, 204]) paint(c, r, '#e4d5b8', () => R(c, x - 12, 30, 24, 230, 4), [x - 12, 30, 24, 230], { dabs: 3 });
     for (let i = 0; i < 6; i++) {

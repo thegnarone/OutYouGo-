@@ -7,7 +7,7 @@
 import Phaser from 'phaser';
 
 const SKIP = new Set(['p_spark', 'p_dust', 'p_flame', 'p_drop', 'p_dirt', 'p_leaf', 'p_heart', 'p_note', 'p_star', 'sunrays', 'tree_shade', 'paper', 'vignette', 'room_light', 'window_beam', 'tap_ring', 'bubble', 'glow_soft', 'haze', 'mote', 'shaft', 'twinkle', 'panel', 'card', 'pill', 'slot', 'prompt', 'arrow', 'stardust_bit']);
-const SCENERY = new Set(['sky_day', 'sky_dusk', 'space_sky', 'space_far', 'hills', 'trees_far', 'house_wall', 'house_wall_low', 'house_floor', 'grass', 'fg_grass', 'moon_ground', 'cloud', 'tree', 'bush', 'house_back', 'fence', 'rainbow', 'stove_close', 'moon_a', 'moon_b', 'moon_c', 'moon_s']);
+const SCENERY = new Set(['sky_day', 'sky_dusk', 'space_sky', 'space_far', 'hills', 'trees_far', 'house_wall', 'house_wall_low', 'house_floor', 'grass', 'fg_grass', 'moon_ground', 'cloud', 'tree', 'bush', 'house_back', 'fence', 'rainbow', 'stove_close', 'moon_a', 'moon_b', 'moon_c', 'moon_s', 'desert_sky', 'mesas', 'buttes', 'sand', 'cabin']);
 
 /** Kuwahara filter in place, using summed-area tables so the cost does not grow with radius */
 export function oilPaint(cv: HTMLCanvasElement, r: number) {
@@ -86,7 +86,54 @@ export function oilPaint(cv: HTMLCanvasElement, r: number) {
   ctx.putImageData(img, 0, 0);
 }
 
+/**
+ * Painter's light on a character sheet: the edges that face the sun (upper right) catch a
+ * warm rim of light, and the edges facing away fall into a cool core shadow. This is what
+ * turns flat cut-out shapes into rounded, lit forms.
+ */
+export function rimLight(cv: HTMLCanvasElement, strength = 1) {
+  const W = cv.width;
+  const H = cv.height;
+  const ctx = cv.getContext('2d', { willReadFrequently: true })!;
+  const img = ctx.getImageData(0, 0, W, H);
+  const d = img.data;
+  const a = (x: number, y: number) => (x < 0 || y < 0 || x >= W || y >= H ? 0 : d[(y * W + x) * 4 + 3]);
+  const out = new Uint8ClampedArray(d);
+  const LIT = [255, 226, 170];
+  const COOL = [52, 48, 96];
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      if (d[i + 3] < 200) continue;
+      let sun = 0;
+      let shade = 0;
+      for (let k = 1; k <= 4; k++) {
+        if (a(x + k, y - k) < 170) sun += (5 - k) / 10;
+        if (a(x - k, y + k) < 170) shade += (5 - k) / 10;
+      }
+      if (!sun && !shade) continue;
+      const lt = Math.min(1, sun) * 0.55 * strength;
+      const sh = Math.min(1, shade) * 0.32 * strength;
+      for (let c = 0; c < 3; c++) {
+        let v = d[i + c];
+        v += (LIT[c] - v) * lt;
+        v += (COOL[c] - v) * sh;
+        out[i + c] = v;
+      }
+    }
+  }
+  img.data.set(out);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.putImageData(img, 0, 0);
+}
+
 export function oilAll(scene: Phaser.Scene, keys: string[]) {
+  for (const k of ['kid', 'toddler', 'mom', 'dog', 'dog_space']) {
+    if (!keys.includes(k)) continue;
+    const t = scene.textures.get(k) as Phaser.Textures.CanvasTexture;
+    rimLight(t.getSourceImage() as HTMLCanvasElement, k.startsWith('dog') ? 0.8 : 1);
+    t.refresh();
+  }
   for (const k of keys) {
     if (SKIP.has(k) || k.startsWith('ui_') || k.startsWith('medal_')) continue;
     const t = scene.textures.get(k) as Phaser.Textures.CanvasTexture;

@@ -9,26 +9,64 @@
 // Swap in real recordings later by replacing setMood() and sfx().
 import { Save } from './Save';
 
-type Mood = 'none' | 'home' | 'yard' | 'dusk' | 'space';
+type Mood = 'none' | 'home' | 'yard' | 'dusk' | 'space' | 'cowboy';
 
 const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
+type Inst = 'epiano' | 'guitar' | 'bell' | 'harmonica';
 interface Song {
   bpm: number;
-  /** chord voicings as MIDI notes, low to high */
+  /** eight bars of chords as MIDI notes: a low root, then three upper notes */
   chords: number[][];
-  /** eighth-note figures: index into the chord voicing, -1 = rest */
+  /** eighth-note accompaniment figures: index into the upper notes (1-3), -1 = rest */
   figures: number[][];
+  /** eight bars of melody, eight eighths each: a MIDI note, -2 = hold the last note, -1 = rest */
+  melody: number[];
+  comp: Inst;
+  lead: Inst;
   pad: number;
-  drums: boolean;
+  drums: 'none' | 'brush' | 'folk' | 'train';
   /** extra swing on the off beats, in fractions of an eighth */
   swing: number;
 }
+const _ = -2;
+const o = -1;
 const SONGS: Record<string, Song> = {
-  home: { bpm: 76, swing: 0.12, drums: true, chords: [[48, 55, 60, 64], [45, 52, 57, 60], [41, 53, 57, 60], [43, 55, 59, 62]], figures: [[1, -1, 2, 3, -1, 2, -1, -1], [2, -1, 3, -1, 2, 1, -1, -1], [1, 2, -1, 3, -1, -1, 2, -1], [3, -1, 2, -1, 1, -1, -1, -1]], pad: 0.03 },
-  yard: { bpm: 88, swing: 0.1, drums: true, chords: [[43, 55, 59, 62], [40, 52, 55, 59], [48, 55, 60, 64], [50, 54, 57, 62]], figures: [[1, 2, 3, -1, 2, -1, 1, -1], [2, -1, 3, 2, -1, 1, -1, -1], [1, -1, 2, 3, 2, -1, -1, -1], [3, 2, -1, 1, -1, 2, -1, -1]], pad: 0.026 },
-  dusk: { bpm: 62, swing: 0, drums: false, chords: [[45, 52, 57, 60], [41, 53, 57, 60], [48, 55, 60, 64], [43, 55, 59, 62]], figures: [[1, -1, -1, 2, -1, 3, -1, -1], [2, -1, -1, 1, -1, -1, -1, -1], [3, -1, 2, -1, -1, 1, -1, -1], [1, -1, -1, -1, 2, -1, -1, -1]], pad: 0.034 },
-  space: { bpm: 56, swing: 0, drums: false, chords: [[44, 51, 56, 60], [41, 53, 56, 60], [37, 49, 53, 56], [39, 51, 55, 58]], figures: [[2, -1, -1, 3, -1, -1, -1, -1], [-1, -1, 1, -1, -1, 2, -1, -1], [3, -1, -1, -1, 2, -1, -1, -1], [-1, 1, -1, -1, 2, -1, -1, -1]], pad: 0.045 },
+  // cozy kitchen: F major, jazzy electric piano with brushes
+  home: {
+    bpm: 84, swing: 0.16, drums: 'brush', comp: 'epiano', lead: 'epiano', pad: 0.022,
+    chords: [[41, 57, 60, 64], [45, 55, 60, 64], [38, 57, 60, 65], [46, 57, 62, 65], [41, 57, 60, 64], [43, 58, 62, 65], [48, 58, 60, 65], [48, 58, 60, 64]],
+    figures: [[1, o, 2, 3, o, 2, o, o], [2, o, 3, o, 2, 1, o, o], [1, 2, o, 3, o, o, 2, o], [3, o, 2, o, 1, o, o, o]],
+    melody: [72, _, 69, _, 67, 65, _, _, 64, _, 67, _, 69, _, _, o, 69, _, _, 67, 65, _, 62, _, 65, _, _, _, o, o, o, o, 72, _, 74, 72, 69, _, 67, _, 70, _, 69, _, 67, _, 65, _, 67, _, 69, _, 70, _, 72, _, 69, _, _, _, _, o, o, o],
+  },
+  // the yard: G major folk, picked guitar, shaker and a soft kick
+  yard: {
+    bpm: 100, swing: 0.08, drums: 'folk', comp: 'guitar', lead: 'guitar', pad: 0.016,
+    chords: [[43, 55, 59, 62], [42, 54, 57, 62], [40, 55, 59, 64], [36, 55, 60, 64], [43, 55, 59, 62], [48, 55, 60, 64], [38, 54, 57, 62], [38, 54, 60, 62]],
+    figures: [[1, 3, 2, 3, 1, 3, 2, 3], [1, 2, 3, 2, 1, 2, 3, 2], [1, 3, 2, 3, 2, 3, 1, 3], [1, 2, 3, 1, 2, 3, 2, 1]],
+    melody: [67, _, 71, _, 74, _, 71, _, 69, _, _, 66, 62, _, o, o, 64, _, 67, _, 71, _, 69, 67, 67, _, _, _, o, o, 64, 66, 67, _, 71, _, 74, _, 76, _, 74, _, 72, _, 71, _, 69, _, 66, _, 69, _, 72, _, 71, 69, 67, _, _, _, _, _, o, o],
+  },
+  // dusk: A minor lullaby on a soft music box over strings
+  dusk: {
+    bpm: 66, swing: 0, drums: 'none', comp: 'bell', lead: 'bell', pad: 0.03,
+    chords: [[45, 57, 60, 64], [41, 57, 60, 65], [48, 55, 60, 64], [43, 55, 59, 62], [45, 57, 60, 64], [41, 57, 60, 65], [38, 57, 62, 65], [40, 56, 59, 64]],
+    figures: [[1, o, o, 2, o, 3, o, o], [2, o, o, 1, o, o, o, o], [3, o, 2, o, o, 1, o, o], [1, o, o, o, 2, o, o, o]],
+    melody: [64, _, _, 69, _, _, 67, _, 65, _, _, _, 64, _, 62, _, 60, _, _, 64, _, _, 67, _, 67, _, _, _, _, o, o, o, 64, _, _, 69, _, _, 71, _, 72, _, _, _, 71, _, 69, _, 65, _, _, 69, _, _, 71, _, 68, _, _, _, _, _, o, o],
+  },
+  // space: slow and floating, bells and wide strings
+  space: {
+    bpm: 58, swing: 0, drums: 'none', comp: 'bell', lead: 'epiano', pad: 0.04,
+    chords: [[39, 55, 58, 62], [36, 55, 58, 63], [44, 55, 60, 63], [46, 58, 60, 65], [39, 55, 58, 62], [43, 58, 62, 65], [44, 55, 60, 63], [46, 58, 62, 65]],
+    figures: [[2, o, o, 3, o, o, o, o], [o, o, 1, o, o, 2, o, o], [3, o, o, o, 2, o, o, o], [o, 1, o, o, 2, o, o, o]],
+    melody: [70, _, _, _, 67, _, _, _, 63, _, _, _, _, _, o, o, 68, _, _, 67, _, _, 63, _, 65, _, _, _, _, _, o, o, 70, _, _, _, 74, _, _, _, 72, _, _, 70, _, _, o, o, 68, _, _, _, 67, _, 63, _, 65, _, _, _, _, _, _, o],
+  },
+  // cowboy: D major trail song, boom-chick guitar, a train beat and a harmonica
+  cowboy: {
+    bpm: 108, swing: 0.18, drums: 'train', comp: 'guitar', lead: 'harmonica', pad: 0.01,
+    chords: [[38, 54, 57, 62], [43, 55, 59, 62], [38, 54, 57, 62], [45, 52, 57, 61], [38, 54, 57, 62], [43, 55, 59, 62], [45, 52, 57, 61], [38, 54, 57, 62]],
+    figures: [[o, o, 9, o, o, o, 9, o], [o, o, 9, o, o, o, 9, 9], [o, o, 9, o, o, o, 9, o], [o, o, 9, o, o, 9, 9, o]],
+    melody: [66, _, 69, _, 69, _, 66, _, 67, _, 71, _, 71, _, o, 67, 66, _, 69, _, 74, _, 69, _, 64, _, _, _, o, o, o, o, 66, _, 69, _, 69, _, 71, 69, 67, _, 71, _, 74, _, 71, _, 69, _, 67, _, 64, _, 61, _, 62, _, _, _, _, o, o, o],
+  },
 };
 
 const VOL = 0.55;
@@ -287,35 +325,174 @@ class AudioImpl {
     while (this.nextAt < now + 0.35) {
       const pos = this.step % 8;
       const t = this.nextAt + (pos % 2 ? song.swing * eighth : 0);
-      const bar = Math.floor(this.step / 8) % 4;
+      const bar = Math.floor(this.step / 8) % 8;
       const chord = song.chords[bar];
-      const loop = Math.floor(this.step / 32);
-      const section = loop % 8;
-      if (pos === 0) {
-        const len = eighth * 8;
-        this.pad(chord, t, len, song.pad);
-        if (section !== 0 || this.mood === 'space') this.bass(hz(chord[0] - (chord[0] > 45 ? 12 : 0)), t, len * 0.9);
-      }
-      if (pos === 5 && song.drums && section > 0) this.bass(hz(chord[0] + 7 - (chord[0] > 45 ? 12 : 0)), t, eighth * 2.5, 0.6);
-      // drums: soft kick on 1 and 3, brushed shaker on the off beats, a rest every eighth loop
-      if (song.drums && section >= 2 && section !== 6) {
-        if (pos === 0 || pos === 4) this.kick(t, pos === 0 ? 1 : 0.7);
-        if (pos % 2 === 1) this.shaker(t, pos === 3 || pos === 7 ? 1 : 0.6);
-        if (pos === 4 && section % 2) this.brush(t);
-      }
-      // electric piano: the figure changes every time round so it does not grind
+      const loop = Math.floor(this.step / 64);
+      // the song goes round in four passes: intro, melody, accompaniment only, melody again
+      const pass = loop % 4;
+      const root = hz(chord[0] - (chord[0] > 45 ? 12 : 0));
+      if (pos === 0) this.pad(chord, t, eighth * 8, song.pad);
+      // bass
+      if (song.drums === 'train' || song.drums === 'folk') {
+        if (pos === 0) this.bass(root, t, eighth * 3.5);
+        if (pos === 4) this.bass(root * 1.4983, t, eighth * 3.5, 0.75);
+      } else if (song.drums === 'brush') {
+        if (pos === 0) this.bass(root, t, eighth * 5);
+        if (pos === 5 && pass > 0) this.bass(root * 1.4983, t, eighth * 2.5, 0.6);
+      } else if (pos === 0) this.bass(root, t, eighth * 8);
+      // drums
+      if (pass > 0 || song.drums === 'train') this.drums(song.drums, pos, t, bar);
+      // accompaniment
       const fig = song.figures[(bar + loop) % song.figures.length];
       const n = fig[pos];
-      if (n >= 0 && section !== 0 && !(section === 7 && bar === 3 && pos > 2)) {
-        const f = hz(chord[n] + 12);
-        const dur = eighth * (this.mood === 'space' ? 9 : 5);
-        this.epiano(f, t + Math.random() * 0.01, dur, 0.07 * (pos === 0 ? 1.15 : 0.9), (n - 1.5) * 0.25);
+      if (n === 9) this.strum(chord, t, eighth * 2.2, 0.08);
+      else if (n >= 0 && !(pass === 3 && bar === 7 && pos > 2)) {
+        const f = hz(chord[n] + (song.comp === 'guitar' ? 0 : 12));
+        const dur = eighth * (this.mood === 'space' ? 9 : song.comp === 'guitar' ? 3 : 5);
+        this.play(song.comp, f, t + Math.random() * 0.01, dur, (song.comp === 'guitar' ? 0.075 : 0.06) * (pos === 0 ? 1.15 : 0.85), (n - 2) * 0.3);
       }
-      // a little melody in the upper voice on later passes
-      if (section >= 4 && section !== 6 && pos === 6 && bar % 2 === 1) this.epiano(hz(chord[3] + 12), t, eighth * 4, 0.045, 0.3);
+      // melody on the second and fourth passes
+      if (pass === 1 || pass === 3) {
+        const i = bar * 8 + pos;
+        const m = song.melody[i];
+        if (m > 0) {
+          let len = 1;
+          while (i + len < song.melody.length && song.melody[i + len] === -2) len++;
+          this.play(song.lead, hz(m), t, eighth * (len + (song.lead === 'harmonica' ? 0.2 : 1.5)), song.lead === 'harmonica' ? 0.05 : 0.085, 0.1);
+        }
+      }
       this.step++;
       this.nextAt += eighth;
     }
+  }
+
+  private play(inst: Inst, f: number, t: number, dur: number, vol: number, pan: number) {
+    if (inst === 'guitar') this.guitar(f, t, dur * 1.6, vol * 1.4, pan);
+    else if (inst === 'bell') this.bell(f, t, dur, vol, pan);
+    else if (inst === 'harmonica') this.harmonica(f, t, dur, vol, pan);
+    else this.epiano(f, t, dur, vol, pan);
+  }
+
+  private drums(kind: Song['drums'], pos: number, t: number, bar: number) {
+    if (kind === 'brush') {
+      if (pos === 0) this.kick(t, 0.6);
+      if (pos === 2 || pos === 6) this.brush(t);
+      if (pos % 2 === 1) this.shaker(t, 0.5);
+    } else if (kind === 'folk') {
+      if (pos === 0 || pos === 4) this.kick(t, pos === 0 ? 1 : 0.7);
+      if (pos % 2 === 1) this.shaker(t, pos === 3 || pos === 7 ? 1 : 0.6);
+      if ((pos === 2 || pos === 6) && bar % 2) this.brush(t);
+    } else if (kind === 'train') {
+      // chugga-chugga: soft brush on every eighth, accents on the off beats
+      this.noiseHit(t, 0.06, pos % 2 ? 0.022 : 0.012, 'bandpass', 1800, 0, 0.08);
+      if (pos === 0 || pos === 4) this.kick(t, 0.8);
+      if (pos === 2 || pos === 6) this.brush(t);
+    }
+  }
+
+  /** plucked string: a cached Karplus-Strong tone for each pitch */
+  private ksCache = new Map<number, AudioBuffer>();
+  private guitar(freq: number, t0: number, dur: number, vol: number, pan = 0, bus?: AudioNode) {
+    const ctx = this.ctx!;
+    const key = Math.round(freq * 10);
+    let buf = this.ksCache.get(key);
+    if (!buf) {
+      const sr = ctx.sampleRate;
+      const len = Math.floor(sr * 2.2);
+      buf = ctx.createBuffer(1, len, sr);
+      const d = buf.getChannelData(0);
+      const p = Math.max(2, Math.round(sr / freq));
+      const ring = new Float32Array(p);
+      // a soft pick: low-passed noise burst
+      let lp = 0;
+      for (let i = 0; i < p; i++) {
+        lp = lp * 0.5 + (Math.random() * 2 - 1) * 0.5;
+        ring[i] = lp;
+      }
+      let idx = 0;
+      for (let i = 0; i < len; i++) {
+        const next = (idx + 1) % p;
+        const v = (ring[idx] + ring[next]) * 0.4985;
+        d[i] = ring[idx];
+        ring[idx] = v;
+        idx = next;
+      }
+      this.ksCache.set(key, buf);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 2200;
+    const g = this.out(t0, pan, 0.3, bus);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.004);
+    g.gain.setValueAtTime(vol, t0 + Math.min(dur, 2) * 0.6);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.min(dur, 2.1));
+    src.connect(f);
+    f.connect(g);
+    src.start(t0);
+    src.stop(t0 + 2.2);
+  }
+  private strum(chord: number[], t0: number, dur: number, vol: number) {
+    const notes = [chord[0] + 12, ...chord.slice(1)];
+    notes.forEach((m, i) => this.guitar(hz(m), t0 + i * 0.014, dur * 1.5, vol * (i ? 0.8 : 1), (i - 1.5) * 0.2));
+  }
+
+  /** soft music-box bell: a sine with a gentle inharmonic shimmer that fades first */
+  private bell(freq: number, t0: number, dur: number, vol: number, pan = 0) {
+    const ctx = this.ctx!;
+    const g = this.out(t0, pan, 0.6);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(dur, 1.2));
+    const car = ctx.createOscillator();
+    car.frequency.value = freq;
+    const mod = ctx.createOscillator();
+    mod.frequency.value = freq * 3.5;
+    const idx = ctx.createGain();
+    idx.gain.setValueAtTime(freq * 0.5, t0);
+    idx.gain.exponentialRampToValueAtTime(freq * 0.02, t0 + 0.6);
+    mod.connect(idx);
+    idx.connect(car.frequency);
+    car.connect(g);
+    for (const o2 of [car, mod]) {
+      o2.start(t0);
+      o2.stop(t0 + Math.max(dur, 1.2) + 0.05);
+    }
+  }
+
+  /** mellow harmonica: two reedy voices, dark filter, a slow vibrato that grows in */
+  private harmonica(freq: number, t0: number, dur: number, vol: number, pan = 0) {
+    const ctx = this.ctx!;
+    const g = this.out(t0, pan, 0.35);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.05);
+    g.gain.setValueAtTime(vol, t0 + Math.max(0.06, dur - 0.08));
+    g.gain.linearRampToValueAtTime(0.0001, t0 + dur + 0.05);
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = Math.min(1500, freq * 2.4);
+    f.Q.value = 1.2;
+    f.connect(g);
+    const vib = ctx.createOscillator();
+    vib.frequency.value = 5.2;
+    const vg = ctx.createGain();
+    vg.gain.setValueAtTime(0, t0);
+    vg.gain.linearRampToValueAtTime(7, t0 + Math.min(0.5, dur));
+    vib.connect(vg);
+    for (const [type, det] of [['sawtooth', -6], ['square', 6]] as [OscillatorType, number][]) {
+      const o2 = ctx.createOscillator();
+      o2.type = type;
+      o2.frequency.value = freq;
+      o2.detune.value = det;
+      vg.connect(o2.detune);
+      const og = ctx.createGain();
+      og.gain.value = type === 'square' ? 0.35 : 0.6;
+      o2.connect(og);
+      og.connect(f);
+      o2.start(t0);
+      o2.stop(t0 + dur + 0.1);
+    }
+    vib.start(t0);
+    vib.stop(t0 + dur + 0.1);
   }
 
   private out(t0: number, pan: number, wet: number, bus?: AudioNode) {
@@ -561,6 +738,18 @@ class AudioImpl {
         this.noise(0, 1.6, 0.14, 'lowpass', 500);
         this.noise(0.2, 1.3, 0.05, 'bandpass', 1200, 0.6);
         this.tone(90, 0, 1.6, 0.12, 'sine', 520);
+        break;
+      case 'neigh':
+        // a friendly whinny, kept low
+        this.tone(420, 0, 0.5, 0.05, 'sawtooth', 300, 0.03);
+        this.tone(440, 0.05, 0.4, 0.03, 'triangle', 330, 0.03);
+        this.noise(0, 0.3, 0.03, 'bandpass', 900, 1.5);
+        this.noise(0.5, 0.25, 0.05, 'lowpass', 600);
+        break;
+      case 'imagine':
+        // a soft rising sweep of chimes, like a daydream opening up
+        [60, 64, 67, 71, 72, 76].forEach((m, i) => this.chime(hz(m), 0.1 + i * 0.16, 1.6, 0.07, -0.5 + i * 0.2));
+        this.noise(0, 2.2, 0.03, 'bandpass', 700, 0.5);
         break;
       case 'dinner':
         [67, 64, 67, 64].forEach((m, i) => this.chime(hz(m), i * 0.3, 1.4, 0.11, i % 2 ? 0.2 : -0.2));

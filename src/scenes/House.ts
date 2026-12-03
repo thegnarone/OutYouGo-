@@ -2,6 +2,7 @@
 // collection displays live here, and the stove and laundry basket start mini games.
 import Phaser from 'phaser';
 import { atmosphere } from '../fx/Atmosphere';
+import { imagine } from '../fx/Imagine';
 import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
 import { COLLECTIBLES, displayOf, Display, STICKERS } from '../config/collectibles';
@@ -14,6 +15,8 @@ const FLOOR = 600;
 export class House extends PlayScene {
   private mom!: Phaser.GameObjects.Sprite;
   private dusk = false;
+  private horse!: Phaser.GameObjects.Image;
+  private riding = false;
 
   constructor() {
     super('House');
@@ -21,6 +24,7 @@ export class House extends PlayScene {
 
   create(data: { from?: string; x?: number; msg?: string }) {
     this.dusk = !!this.game.registry.get('dinner');
+    this.riding = false;
     this.setupWorld(W, 720, FLOOR, 2400, true);
     Audio.setMood(this.dusk ? 'dusk' : 'home');
     this.game.registry.set('modal', false);
@@ -58,6 +62,10 @@ export class House extends PlayScene {
     this.add.image(1010, FLOOR + 2, 'basket').setOrigin(0.5, 1).setDepth(3);
     this.addInteract({ label: 'Socks', x: 1010, y: FLOOR - 50, r: 90, action: () => this.go('Socks', { x: 1010 }) });
     this.pois.push({ x: 960 });
+
+    // ---- the rocking horse: hop on, rock, and imagine the Wild West
+    this.horse = this.add.image(1565, FLOOR + 4, 'rocking_horse').setOrigin(0.5, 1).setDepth(6).setScale(0.82);
+    this.addInteract({ label: 'Ride', x: 1565, y: FLOOR - 90, r: 100, enabled: () => !this.dusk && !this.riding, action: () => this.rideHorse() });
 
     // ---- kitchen (right)
     this.add.image(1960, FLOOR, 'fridge').setOrigin(0.5, 1).setDepth(2);
@@ -128,6 +136,28 @@ export class House extends PlayScene {
     label(this, x, FLOOR - img.height - 26, names[kind], 26, '#a07a52').setDepth(2);
     this.addInteract({ label: 'Look', x, y: FLOOR - 80, r: 100, action: () => this.overlay('Collection', { kind }) });
     return img;
+  }
+
+  /** both kids climb on, it rocks faster and faster, and the room turns into the desert */
+  private rideHorse() {
+    if (this.riding) return;
+    this.riding = true;
+    this.busy = true;
+    const h = this.horse;
+    [this.kid1, this.kid2].forEach((k, i) => {
+      k.setRiding(true);
+      k.setDepth(7);
+      this.tweens.add({ targets: k, x: h.x - 20 + i * 34, y: h.y - 70 - i * 4, duration: 380, delay: i * 240, ease: 'Sine.out' });
+    });
+    if (this.dog?.withKids) (this.dog.body as Phaser.Physics.Arcade.Body).velocity.x = 0;
+    this.time.delayedCall(800, () => {
+      Audio.sfx('neigh');
+      const riders = [h, this.kid1, this.kid2];
+      this.tweens.add({ targets: riders, angle: { from: -5, to: 5 }, duration: 420, yoyo: true, repeat: 2, ease: 'Sine.inOut' });
+      this.time.delayedCall(1700, () => this.tweens.add({ targets: riders, angle: { from: -8, to: 8 }, duration: 220, yoyo: true, repeat: 6, ease: 'Sine.inOut' }));
+      this.say({ x: h.x, y: h.y - 60 }, 'Giddy-up!', 1500, -110);
+      this.time.delayedCall(2000, () => imagine(this, h.x, h.y - 90, [0xe8a23a, 0xc9564a, 0xf2d070, 0x9a6a44], () => this.scene.start('Cowboy', {})));
+    });
   }
 
   private fridgeArt() {

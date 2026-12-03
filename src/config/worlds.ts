@@ -24,7 +24,7 @@ export interface WorldDef {
 
 export const WORLDS: WorldDef[] = [
   { id: 'space', name: 'Space', scene: 'Space', prop: { texture: 'box_rocket', name: 'Cardboard Rocket' }, sticker: 'space', dogCostume: 'space', challenges: ['meteor', 'rings'], available: true },
-  { id: 'cowboy', name: 'Cowboy', scene: 'Cowboy', prop: { texture: 'broom_horse', name: 'Broomstick Horse' }, sticker: 'cowboy', dogCostume: 'cowboy', challenges: ['lasso', 'horserace'], available: false },
+  { id: 'cowboy', name: 'Cowboy', scene: 'Cowboy', prop: { texture: 'rocking_horse', name: 'Rocking Horse' }, sticker: 'cowboy', dogCostume: '', challenges: [], available: true },
   { id: 'racecar', name: 'Racecar', scene: 'Racecar', prop: { texture: 'basket_kart', name: 'Laundry Basket Go-Kart' }, sticker: 'racecar', dogCostume: 'racecar', challenges: ['lap', 'pitstop'], available: false },
 ];
 

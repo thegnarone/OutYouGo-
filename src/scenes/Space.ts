@@ -109,8 +109,8 @@ export class Space extends PlayScene {
       this.starSprites.push(s);
     });
 
-    // ---- the cardboard rocket: the way home
-    this.add.image(170, G + 6, 'box_rocket').setOrigin(0.5, 1).setDepth(5).setScale(0.9);
+    // ---- the rocket they imagined their cardboard box into: the way home
+    this.add.image(170, G + 6, 'dream_rocket').setOrigin(0.5, 1).setDepth(5).setScale(0.9);
     this.addInteract({ label: 'Fly home', x: 170, y: G - 90, r: 95, enabled: () => !this.finished, action: () => this.go('Yard', { from: 'space' }) });
 
     // ---- challenge signposts

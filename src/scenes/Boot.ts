@@ -3,6 +3,7 @@ import { makeCharacters } from '../art/characters';
 import { makeIcons } from '../art/icons';
 import { makeProps } from '../art/props';
 import { makeScenery } from '../art/scenery';
+import { makeCowboyArt } from '../art/cowboy';
 import { ART, pixelizeAll } from '../art/pixel';
 import { oilAll } from '../art/oil';
 import { makeFxTextures } from '../fx/Atmosphere';
@@ -15,6 +16,7 @@ export class Boot extends Phaser.Scene {
   create() {
     const before = new Set(this.textures.getTextureKeys());
     makeProps(this);
+    makeCowboyArt(this);
     makeScenery(this);
     makeIcons(this);
     makeCharacters(this);

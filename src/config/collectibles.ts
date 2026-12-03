@@ -1,7 +1,7 @@
 // Data-driven collectibles. Add an entry here (plus an icon shape in art/icons.ts or a
 // PNG with the key `col_<id>`) and place it in a scene with addPickup('<id>', x, y).
 
-export type Category = 'bug' | 'rock' | 'trinket' | 'space';
+export type Category = 'bug' | 'rock' | 'trinket' | 'space' | 'cowboy';
 export type Display = 'jars' | 'shelf' | 'box';
 
 export interface CollectibleDef {
@@ -45,6 +45,13 @@ export const COLLECTIBLES: CollectibleDef[] = [
   { id: 'ringcharm', name: 'Ring Charm', category: 'space', rare: true, fact: "Saturn's rings are made of ice and rock. Some pieces are as small as sand.", icon: { shape: 'ring', colors: ['#e8c98a', '#d9a8a0'] } },
   { id: 'stardust', name: 'Jar of Stardust', category: 'space', rare: true, fact: 'You are made of stardust! The stuff in your body was made inside old stars.', icon: { shape: 'jar', colors: ['#f6d77a'] } },
   { id: 'starmap', name: 'Star Map', category: 'space', rare: true, fact: 'Long ago, people connected the stars into pictures and told stories about them.', icon: { shape: 'map', colors: ['#3d4a78'] } },
+  // ---- cowboy world
+  { id: 'horseshoe', name: 'Lucky Horseshoe', category: 'cowboy', fact: 'Horseshoes protect a horse\'s hooves, like shoes protect your feet. People hang them up for luck.', icon: { shape: 'horseshoe', colors: ['#9aa0a8'] } },
+  { id: 'sheriffstar', name: 'Sheriff Star', category: 'cowboy', fact: 'Long ago a sheriff wore a star badge so everyone knew who would help keep the town safe.', icon: { shape: 'badge', colors: ['#e2b84a'] } },
+  { id: 'arrowhead', name: 'Arrowhead', category: 'cowboy', rare: true, fact: 'People who lived here long ago shaped stones like this by chipping them very carefully.', icon: { shape: 'arrowhead', colors: ['#8a8078', '#b8aea4'] } },
+  { id: 'goldnugget', name: 'Gold Nugget', category: 'cowboy', rare: true, fact: 'Gold never rusts. Miners searched in rivers and dirt for little shiny nuggets like this.', icon: { shape: 'speckle', colors: ['#e8b83a', '#a87a1a'] } },
+  { id: 'desertrose', name: 'Desert Rose', category: 'cowboy', rare: true, fact: 'A desert rose is a rock made of crystals that grew in the sand into the shape of a flower.', icon: { shape: 'layers', colors: ['#d9a07a', '#f2d0b0'] } },
+  { id: 'feather', name: 'Hawk Feather', category: 'cowboy', fact: 'Hawks ride warm air high above the desert and can spot a mouse from far away.', icon: { shape: 'feather', colors: ['#8a5a3a', '#e2c9a0'] } },
 ];
 
 export const COLLECTIBLE_BY_ID: Record<string, CollectibleDef> = Object.fromEntries(COLLECTIBLES.map((c) => [c.id, c]));
@@ -69,4 +76,5 @@ export const STICKERS: StickerDef[] = [
   { id: 'dog', name: 'Best Friend', how: 'Give the dog a pet.', color: '#8fa58a', shape: 'paw' },
   { id: 'fetch', name: 'Fetch Champ', how: 'Play fetch three times.', color: '#7fa3b8', shape: 'ball' },
   { id: 'rainbow', name: 'Rainbow Maker', how: 'Make a rainbow in the yard.', color: '#f2b78f', shape: 'rainbow' },
+  { id: 'cowboy', name: 'Trail Boss', how: 'Light the campfire at the end of the trail.', color: '#d9905a', shape: 'hat' },
 ];

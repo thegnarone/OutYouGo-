@@ -3,6 +3,7 @@
 // the fantasy worlds when you walk out through the gate on the right.
 import Phaser from 'phaser';
 import { atmosphere } from '../fx/Atmosphere';
+import { imagine } from '../fx/Imagine';
 import { controls } from '../core/Controls';
 import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
@@ -252,39 +253,33 @@ export class Yard extends PlayScene {
       this.box.setPosition(3900, G - 30).setScale(0.2);
       this.tweens.add({ targets: this.box, x, y: G + 6, scale: 0.86, duration: 700, ease: 'Back.out' });
     }
-    this.addInteract({ label: 'Blast off', x, y: G - 80, r: 95, enabled: () => !this.dusk && !this.launching, action: () => this.launch() });
+    this.addInteract({ label: 'Climb in', x, y: G - 80, r: 95, enabled: () => !this.dusk && !this.launching, action: () => this.launch() });
   }
 
+  /** the kids climb into the box and imagine it into a rocket */
   private launch() {
     if (this.launching || !this.box) return;
     const world = WORLDS[0];
     this.launching = true;
     this.busy = true;
     this.detachWagon();
-    Audio.sfx('launch');
     const box = this.box;
     const riders: Phaser.GameObjects.Sprite[] = [this.kid1, this.kid2];
     if (this.dog?.withKids) riders.push(this.dog);
+    // hop in, one after another, and sink down inside the box
     riders.forEach((r, i) => {
       (r.body as Phaser.Physics.Arcade.Body).enable = false;
-      this.tweens.add({ targets: r, x: box.x + (i - 1) * 16, y: box.y - 90, scale: 0.4, alpha: 0, duration: 500, delay: i * 120, ease: 'Cubic.in' });
+      r.setDepth(17);
+      this.tweens.add({ targets: r, x: box.x + (i - 1) * 26, y: box.y - 150, duration: 320, delay: i * 260, ease: 'Sine.out',
+        onComplete: () => this.tweens.add({ targets: r, y: box.y - 70, duration: 260, ease: 'Sine.in', onComplete: () => Audio.sfx('flip') }) });
     });
-    this.time.delayedCall(900, () => {
-      this.tweens.add({ targets: box, x: { from: box.x - 4, to: box.x + 4 }, duration: 60, yoyo: true, repeat: 8 });
-      const flame = this.add.particles(0, 0, 'p_flame', { follow: box, followOffset: { x: 0, y: 0 }, speedY: { min: 120, max: 320 }, speedX: { min: -50, max: 50 }, lifespan: 500, scale: { start: 1.3, end: 0 }, blendMode: 'ADD', frequency: 20 }).setDepth(17);
-      this.time.delayedCall(700, () => {
-        this.tweens.add({ targets: box, y: -400, angle: 8, duration: 1300, ease: 'Cubic.in' });
-        this.time.delayedCall(700, () => {
-          flame.stop();
-          this.launchDone(world.scene);
-        });
+    this.time.delayedCall(riders.length * 260 + 700, () => {
+      this.say({ x: box.x, y: box.y - 120 }, '3... 2... 1...', 1600, -60);
+      this.tweens.add({ targets: box, angle: { from: -2, to: 2 }, duration: 90, yoyo: true, repeat: 10 });
+      this.time.delayedCall(1300, () => {
+        imagine(this, box.x, box.y - 80, [0xf6d77a, 0xa99cc5, 0x7fb6d0, 0xf2b78f], () => this.scene.start(world.scene, { from: 'yard' }));
       });
     });
-  }
-  private launchDone(scene: string) {
-    this.busy = false;
-    this.go(scene, { from: 'yard' }, [58, 54, 96]);
-    this.busy = true;
   }
 
   private shakeTree(x: number, id: string) {

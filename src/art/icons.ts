@@ -222,6 +222,35 @@ function shape(c: Ctx, r: Rng, kind: string, col: string[]) {
         c.stroke();
       }
       break;
+    case 'horseshoe':
+      c.lineCap = 'round';
+      c.strokeStyle = shade(a, -0.3);
+      c.lineWidth = 16;
+      c.beginPath();
+      c.arc(0, -2, 22, Math.PI * 0.85, Math.PI * 0.15, false);
+      c.stroke();
+      c.strokeStyle = a;
+      c.lineWidth = 11;
+      c.stroke();
+      for (const t of [0.95, 1.25, 1.5, 1.75, 2.05]) dot(c, shade(a, -0.45), Math.cos(Math.PI * t) * 22, -2 + Math.sin(Math.PI * t) * 22, 2);
+      break;
+    case 'badge':
+      paint(c, r, a, () => starPath(c, 0, 0, 32, 17, 6), [-32, -32, 64, 64], { edge: 0.5 });
+      for (let i = 0; i < 6; i++) {
+        const ang = -Math.PI / 2 + (i * Math.PI) / 3;
+        dot(c, a, Math.cos(ang) * 32, Math.sin(ang) * 32, 4.5);
+      }
+      paint(c, r, shade(a, -0.15), () => E(c, 0, 0, 12, 12), [-12, -12, 24, 24], { dabs: 1 });
+      break;
+    case 'arrowhead':
+      paint(c, r, a, () => P(c, [0, -32, 18, 8, 10, 14, 6, 26, -6, 26, -10, 14, -18, 8]), [-18, -32, 36, 58], { edge: 0.5 });
+      for (let i = 0; i < 6; i++) dot(c, rgba(b, 0.7), r.range(-10, 10), r.range(-18, 12), r.range(2, 4));
+      break;
+    case 'feather':
+      paint(c, r, b, () => { c.moveTo(-18, 28); c.quadraticCurveTo(-24, -10, 16, -32); c.quadraticCurveTo(24, 4, -18, 28); c.closePath(); }, [-24, -32, 48, 60], { edge: 0.4 });
+      for (let i = 0; i < 6; i++) limb(c, a, -10 + i * 4, 18 - i * 8, 8 + i * 2, 8 - i * 8, 3, 0);
+      limb(c, shade(a, -0.3), -20, 32, 16, -30, 2, 0);
+      break;
     case 'star':
       glow(c, 0, 0, 44, a, 0.8);
       paint(c, r, a, () => starPath(c, 0, 0, 30, 14), [-30, -30, 60, 60], { edge: 0.4 });
@@ -328,6 +357,10 @@ function sticker(c: Ctx, r: Rng, kind: string, color: string) {
       c.beginPath();
       c.arc(26, 0, 22, Math.PI - 0.9, Math.PI + 0.9);
       c.stroke();
+      break;
+    case 'hat':
+      paint(c, r, cream, () => { E(c, 0, 12, 36, 9); c.moveTo(-18, 10); c.quadraticCurveTo(-20, -22, -6, -20); c.quadraticCurveTo(0, -14, 6, -20); c.quadraticCurveTo(20, -22, 18, 10); c.closePath(); }, [-36, -22, 72, 44], { dabs: 2 });
+      limb(c, shade(color, -0.2), -17, 4, 17, 4, 4, 0);
       break;
     case 'rainbow':
       ['#d98f8f', '#f2b78f', '#f6e08a', '#9db08a', '#7fa3b8'].forEach((col, i) => {

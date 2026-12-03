@@ -37,9 +37,9 @@ export interface Look {
   skirt?: string;
   apron?: string;
 }
-export const BIG: Look = { thigh: 25, shin: 24, legW: 11.5, torso: 34, depth: 21, neck: 3, head: 14.5, upper: 19, fore: 17, armW: 8.5, shirt: '#c98f34', trim: '#9c6a28', pants: '#3e6385', shoe: '#7a4630', sole: '#efe3cf', shoeL: 16, hair: 'shag', eye: '#4f7a7c' };
-export const LITTLE: Look = { thigh: 15, shin: 14, legW: 11, torso: 27, depth: 20, neck: 2, head: 13.5, upper: 14, fore: 12, armW: 8, shirt: '#c97a76', trim: '#a95c5a', pants: '#5b7fa2', shoe: '#d9c39e', sole: '#f6eee0', shoeL: 13, hair: 'tuft', eye: '#5a7f9a', overalls: '#5b7fa2', stripes: '#f1e2d2' };
-const MOM: Look = { thigh: 50, shin: 48, legW: 14, torso: 62, depth: 28, neck: 8, head: 16, upper: 34, fore: 31, armW: 10.5, shirt: '#6f8778', trim: '#566b5e', pants: SKIN, shoe: '#8a5a44', sole: '#e6d8c2', shoeL: 22, hair: 'bun', eye: '#5d7a6a', skirt: '#6f8778', apron: '#ece2cc' };
+export const BIG: Look = { thigh: 30, shin: 29, legW: 10.5, torso: 38, depth: 20, neck: 4, head: 12.8, upper: 22, fore: 19, armW: 7.6, shirt: '#c98f34', trim: '#9c6a28', pants: '#3e6385', shoe: '#7a4630', sole: '#efe3cf', shoeL: 16, hair: 'shag', eye: '#4f7a7c' };
+export const LITTLE: Look = { thigh: 18, shin: 16, legW: 10, torso: 29, depth: 19, neck: 3, head: 12.6, upper: 16, fore: 13, armW: 7.2, shirt: '#c97a76', trim: '#a95c5a', pants: '#5b7fa2', shoe: '#d9c39e', sole: '#f6eee0', shoeL: 13, hair: 'tuft', eye: '#5a7f9a', overalls: '#5b7fa2', stripes: '#f1e2d2' };
+const MOM: Look = { thigh: 50, shin: 48, legW: 13, torso: 62, depth: 27, neck: 8, head: 15, upper: 34, fore: 31, armW: 10.5, shirt: '#6f8778', trim: '#566b5e', pants: SKIN, shoe: '#8a5a44', sole: '#e6d8c2', shoeL: 22, hair: 'bun', eye: '#5d7a6a', skirt: '#6f8778', apron: '#ece2cc' };
 
 /** angles are measured from straight down; positive swings forward (the way they face) */
 export interface Pose {
@@ -583,7 +583,7 @@ function outlined(c: Ctx, w: number, h: number, draw: (s: Ctx) => void, width = 
     oc.drawImage(cv, Math.cos(a) * width, Math.sin(a) * width);
   }
   oc.globalCompositeOperation = 'source-in';
-  oc.fillStyle = rgba('#3a2430', 0.6);
+  oc.fillStyle = rgba('#3a2430', 0.42);
   oc.fillRect(0, 0, w, h);
   oc.globalCompositeOperation = 'source-over';
   oc.drawImage(cv, 0, 0);
