@@ -36,8 +36,14 @@ export class Title extends Phaser.Scene {
     void kid; void tod; void dog;
     this.add.image(920, 520, 'box_rocket').setOrigin(0.5, 1).setScale(0.9).setAngle(6);
 
+    if (new URLSearchParams(location.search).has('songs') && !this.game.registry.get('songsShown')) {
+      this.game.registry.set('songsShown', true);
+      this.scene.start('Jukebox');
+      return;
+    }
     this.nav = new MenuNav(this);
     pillButton(this, this.nav, 640, 590, Save.count() || Save.flag('intro') ? 'Keep playing' : 'Play', () => this.begin(), 0xf6e7b8, 1);
+    pillButton(this, this.nav, 160, 590, 'Songs', () => this.scene.start('Jukebox'), 0xffffff, 0.55);
     if (Save.count() || Save.flag('intro')) {
       pillButton(this, this.nav, 1120, 590, 'Start over', () => {
         Save.reset();
@@ -71,7 +77,7 @@ export class Title extends Phaser.Scene {
     });
   }
   update() {
-    this.nav.update();
+    this.nav?.update();
     void controls;
   }
 }

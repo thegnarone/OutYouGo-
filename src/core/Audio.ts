@@ -253,6 +253,10 @@ class AudioImpl {
     if (this.master && this.ctx) this.master.gain.setTargetAtTime(m ? 0 : VOL, this.ctx.currentTime, 0.05);
   }
 
+  /** jump straight to the pass with the melody (the song player uses this) */
+  skipIntro() {
+    this.step = 64;
+  }
   setMood(m: Mood) {
     if (m === this.mood) return;
     this.mood = m;
