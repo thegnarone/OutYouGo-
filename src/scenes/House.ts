@@ -58,6 +58,12 @@ export class House extends PlayScene {
     this.add.image(1180, FLOOR + 4, 'sofa').setOrigin(0.5, 1).setDepth(2);
     this.add.image(1180, FLOOR + 40, 'rug').setDepth(-46).setScale(1.5, 1.3);
     this.add.image(1352, FLOOR, 'plant').setOrigin(0.5, 1).setDepth(1);
+    // a heap of cushions and blankets: fort time
+    if (this.textures.exists('ft_pile')) {
+      this.add.image(930, FLOOR + 6, 'ft_pile').setOrigin(0.5, 1).setDepth(3).setScale(0.72);
+      this.addInteract({ label: 'Build a fort', x: 930, y: FLOOR - 60, r: 90, action: () => this.go('BlanketFort', {}) });
+      this.pois.push({ x: 930 });
+    }
 
     this.display('stickers', 280, 'bookstand');
     this.display('box', 520, 'chest');

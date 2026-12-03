@@ -56,7 +56,6 @@ export class Yard extends PlayScene {
   private wagonOwner?: Kid;
   private wagonRider?: Kid;
   private box?: Phaser.GameObjects.Image;
-  private bush!: Phaser.GameObjects.Image;
   private flies: Phaser.GameObjects.Sprite[] = [];
   private hinted = 0;
   private launching = false;
@@ -159,10 +158,8 @@ export class Yard extends PlayScene {
     const PW = 520;
     this.add.image(PX, G + 6, painted ? 'pond' : 'puddle').setDepth(-5).setDisplaySize(PW, painted ? 56 : 40);
     this.puddles.push({ x: PX, w: PW });
-    this.add.image(3080, G + 4, 'puddle').setDepth(-5).setDisplaySize(240, 36);
-    this.puddles.push({ x: 3080, w: 240 });
     const hoseX = PX - PW / 2 + 34;
-    this.add.image(hoseX, G + 2, 'hose').setOrigin(1, 1).setDepth(-4);
+    this.add.image(hoseX, G + 2, 'hose').setOrigin(1, 1).setDepth(-4).setScale(painted ? 0.6 : 1);
     this.add.particles(hoseX + 6, G - 20, 'p_drop', { speedX: { min: 110, max: 190 }, speedY: { min: -40, max: 10 }, gravityY: 620, lifespan: 300, scale: { start: 1.1, end: 0.6 }, alpha: { start: 0.95, end: 0.5 }, frequency: 26 }).setDepth(-3);
     this.time.addEvent({ delay: 420, loop: true, callback: () => this.ripple(hoseX + 52 + Math.random() * 14, false, 0.7) });
     this.time.addEvent({ delay: 1500, loop: true, callback: () => this.ripple(PX + (Math.random() - 0.5) * (PW - 140), false, 0.35) });
@@ -170,7 +167,7 @@ export class Yard extends PlayScene {
     this.pois.push({ x: 2480, onPoke: () => this.fx.drop.emitParticleAt(2460, G - 6, 6) });
 
     // ---- flower bed with bugs and butterflies
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < (painted ? 0 : 16); i++) {
       const x = 2620 + i * 28 + ((i * 37) % 13);
       const f = this.add.image(x, G + 8 + (i % 3) * 3, `flower_${i % 5}`).setOrigin(0.5, 1).setDepth(i % 2 ? 24 : 3).setScale(0.8 + ((i * 7) % 5) * 0.08);
       this.tweens.add({ targets: f, angle: { from: -3, to: 3 }, duration: 1800 + i * 90, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
@@ -206,13 +203,19 @@ export class Yard extends PlayScene {
       this.cat = this.add.sprite(3440, G - 150, 'cat', 0).setDepth(-65).setOrigin(0.5, 1);
     }
 
+    // ---- the dog's agility gear, piled by the back fence
+    if (this.textures.exists('ag_kit')) {
+      this.add.image(3110, G + 6, 'ag_kit').setOrigin(0.5, 1).setDepth(2).setScale(0.8);
+      this.addInteract({ label: 'Dog course', x: 3110, y: G - 70, r: 110, enabled: () => !this.dusk, action: () => this.go('DogCourse', {}) });
+      this.pois.push({ x: 3110 });
+    }
     this.comeToLife();
 
     // ---- collectibles lying around
     if (!this.dusk) {
       this.addPickup('ladybug', 2780, G - 76);
       this.addPickup('car_yellow', 1700, G - 20);
-      this.addPickup('car_fire', 4420, G - 20);
+      this.addPickup('car_fire', 4090, G - 20);
       this.addPickup('monarch', 2900, G - 150, 'flutter');
       this.addPickup('grasshopper', 1900, G - 22, 'hop');
       this.addPickup('snail', 2330, G - 22);
@@ -238,38 +241,17 @@ export class Yard extends PlayScene {
     });
 
     // ---- hidden imagination props and the gate out to the worlds
-    this.bush = this.add.image(3900, G + 12, 'bush').setOrigin(0.5, 1).setDepth(12);
     this.add.image(W - 90, G + 8, 'gate').setOrigin(0.5, 1).setDepth(-15).setScale(painted ? 0.72 : 1);
-    const space = WORLDS[0];
-    if (Save.prop(space.id)) this.placeBox(false);
-    else if (!this.dusk) {
-      this.tweens.add({ targets: this.bush, angle: { from: -1.5, to: 1.5 }, duration: 240, yoyo: true, repeat: -1, repeatDelay: 2600 });
-      const spark = this.time.addEvent({ delay: 1400, loop: true, callback: () => this.fx.spark.emitParticleAt(3900 + Phaser.Math.Between(-70, 70), G - 80 - Math.random() * 60, 1) });
-      this.addInteract({ label: 'Look',
-        x: 3900,
-        y: G - 60,
-        r: 100,
-        enabled: () => !Save.prop(space.id),
-        action: (k) => {
-          spark.remove();
-          Save.setProp(space.id);
-          this.tweens.killTweensOf(this.bush);
-          this.tweens.add({ targets: this.bush, angle: { from: -6, to: 6 }, duration: 90, yoyo: true, repeat: 5, onComplete: () => this.bush.setAngle(0) });
-          this.fx.leaf.emitParticleAt(3900, G - 90, 16);
-          this.placeBox(true);
-          Audio.sfx('cheer');
-          this.say(k, 'A rocket ship!', 2400, -130);
-          this.game.events.emit('toast', { icon: 'stk_space', text: space.prop.name, sub: 'Hop in, or walk out the gate!' });
-        },
-      });
-    }
+    // the cardboard box sits out on the lawn in plain sight
+    if (!Save.prop(WORLDS[0].id)) Save.setProp(WORLDS[0].id);
+    this.placeBox();
 
     // ---- decorations that grow with the collection
     this.decorate();
 
     // ---- kids and dog
     const fromWorld = data?.from && data.from !== 'house';
-    this.spawnKids(fromWorld ? W - 560 : 250, G - 4);
+    this.spawnKids(data?.from === 'course' ? 3000 : fromWorld ? W - 560 : 250, G - 4);
     if (fromWorld) {
       this.kid1.facing = -1;
       this.kid1.setFlipX(true);
@@ -306,13 +288,9 @@ export class Yard extends PlayScene {
     for (let i = 0; i < Math.min(3, Math.floor(bugs / 2)); i++) this.add.image(230 + i * 30, G - 34, 'jar').setOrigin(0.5, 1).setScale(0.6).setDepth(-18);
   }
 
-  private placeBox(pop: boolean) {
-    const x = 4100;
+  private placeBox() {
+    const x = 3920;
     this.box = this.add.image(x, G + 6, 'box_rocket').setOrigin(0.5, 1).setDepth(18).setScale(0.86);
-    if (pop) {
-      this.box.setPosition(3900, G - 30).setScale(0.2);
-      this.tweens.add({ targets: this.box, x, y: G + 6, scale: 0.86, duration: 700, ease: 'Back.out' });
-    }
     this.addInteract({ label: 'Climb in', x, y: G - 80, r: 95, enabled: () => !this.dusk && !this.launching, action: () => this.launch() });
   }
 
@@ -752,7 +730,7 @@ export class Yard extends PlayScene {
       } else if (Save.prop(WORLDS[0].id)) this.launch();
       else if (time - this.hinted > 5000) {
         this.hinted = time;
-        this.say(k1, 'We need something to ride...\nWhat is rustling in that bush?', 3000, -130, true);
+        this.say(k1, 'Let us take the rocket box!', 2400, -130, true);
       }
     }
   }

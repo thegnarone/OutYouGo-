@@ -96,5 +96,8 @@ export const STICKERS: StickerDef[] = [
   { id: 'fetch', name: 'Fetch Champ', how: 'Play fetch three times.', color: '#7fa3b8', shape: 'ball' },
   { id: 'rainbow', name: 'Rainbow Maker', how: 'Make a rainbow in the yard.', color: '#f2b78f', shape: 'rainbow' },
   { id: 'cowboy', name: 'Trail Boss', how: 'Light the campfire at the end of the trail.', color: '#d9905a', shape: 'hat' },
+  { id: 'agility', name: 'Top Dog', how: 'Lead the dog through a five-part course without a miss.', color: '#7fa3b8', shape: 'paw' },
+  { id: 'fort', name: 'Fort Builder', how: 'Build a blanket fort and put on a shadow show.', color: '#c86a5a', shape: 'ball' },
+  { id: 'builder', name: 'Track Star', how: 'Build a track with a loop and a jump, and land them both.', color: '#f08a2a', shape: 'ball' },
   { id: 'cars', name: 'Smash Champ', how: 'Send six toy cars into the pile-up.', color: '#e8782a', shape: 'ball' },
 ];

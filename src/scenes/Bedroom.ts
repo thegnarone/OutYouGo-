@@ -85,6 +85,12 @@ export class Bedroom extends PlayScene {
       if (n < 2) this.say(k, n ? 'One more car and we can race!\nLook around the house.' : 'We need toy cars to race!\nLook around the room.', 2800, -130, true);
       else this.go('CarRace', {});
     } });
+    // a box of loose track by the mat: build your own
+    this.addInteract({ label: 'Build a track', x: 1160, y: FLOOR - 60, r: 80, action: (k) => {
+      const n = CARS.filter((c) => Save.has(c.id)).length;
+      if (n < 2) this.say(k, 'We need two toy cars first!', 2400, -130, true);
+      else this.go('TrackBuilder', {});
+    } });
     this.pois.push({ x: 1330 }, { x: 985 }, { x: 420 });
     if (has('toybin')) this.add.image(1575, FLOOR + 4, 'toybin').setOrigin(0.5, 1).setDepth(3).setScale(0.9);
 
