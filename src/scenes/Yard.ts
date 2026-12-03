@@ -11,6 +11,7 @@ import { COLLECTIBLES } from '../config/collectibles';
 import { WORLDS } from '../config/worlds';
 import { Kid } from '../entities/Kid';
 import { PlayScene } from './PlayScene';
+import { mirrorStrip } from '../art/painted';
 import { tileStrip } from '../ui/widgets';
 
 const W = 4300;
@@ -62,16 +63,25 @@ export class Yard extends PlayScene {
 
     // ---- backdrop: sky, hills, trees, fence, lawn (soft parallax)
     this.backdrop(this.dusk ? 'sky_dusk' : 'sky_day');
-    if (!this.dusk) {
-      [[260, 120, 1.1], [880, 210, 0.75], [1500, 100, 1.3]].forEach(([x, y, s]) => {
-        const c = this.add.image(x, y, 'cloud').setScrollFactor(0.06).setDepth(-95).setAlpha(0.95).setScale(s);
-        this.tweens.add({ targets: c, x: x + 60, duration: 30000, yoyo: true, repeat: -1 });
-      });
+    const painted = !!this.game.registry.get('painted');
+    if (painted) {
+      // real paintings: the far view drifts slowly, the fence and lawn move with the ground
+      const far = mirrorStrip(this, 'ai_far', -900, W * 0.12 + 2600, G - 60 - 672, -90, 0.12);
+      const fence = mirrorStrip(this, 'ai_fence', -900, W + 900, G - 29 - 314, -70);
+      const lawn = mirrorStrip(this, 'ai_lawn', -900, W + 900, G - 29 - 314 + 428, -71);
+      if (this.dusk) [...far, ...fence, ...lawn].forEach((t) => t.setTint(0xb6a4d8));
+    } else {
+      if (!this.dusk) {
+        [[260, 120, 1.1], [880, 210, 0.75], [1500, 100, 1.3]].forEach(([x, y, s]) => {
+          const c = this.add.image(x, y, 'cloud').setScrollFactor(0.06).setDepth(-95).setAlpha(0.95).setScale(s);
+          this.tweens.add({ targets: c, x: x + 60, duration: 30000, yoyo: true, repeat: -1 });
+        });
+      }
+      tileStrip(this, 'hills', -700, W * 0.2 + 2200, G - 460, -90, 0.2);
+      tileStrip(this, 'trees_far', -700, W * 0.45 + 2200, G - 470, -85, 0.45).forEach((t) => t.setAlpha(0.92));
+      tileStrip(this, 'fence', -700, W + 700, G - 181, -70);
+      tileStrip(this, 'grass', -700, W + 700, G - 29, -60);
     }
-    tileStrip(this, 'hills', -700, W * 0.2 + 2200, G - 460, -90, 0.2);
-    tileStrip(this, 'trees_far', -700, W * 0.45 + 2200, G - 470, -85, 0.45).forEach((t) => t.setAlpha(0.92));
-    tileStrip(this, 'fence', -700, W + 700, G - 181, -70);
-    tileStrip(this, 'grass', -700, W + 700, G - 29, -60);
     // light and depth: sun beams, shade under the tree, dark grass sliding past up close
     if (!this.dusk) this.add.image(640, 360, 'sunrays').setScrollFactor(0).setDepth(40).setScale(2 / this.minZoom).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.32);
     this.add.image(850, G + 26, 'tree_shade').setDepth(-9).setAlpha(this.dusk ? 0.6 : 1);

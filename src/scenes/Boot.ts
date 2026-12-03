@@ -7,12 +7,16 @@ import { makeCowboyArt } from '../art/cowboy';
 import { ART, pixelizeAll } from '../art/pixel';
 import { oilJobs } from '../art/oil';
 import { label, INK } from '../ui/widgets';
+import { preloadPainted, applyPainted } from '../art/painted';
 import { makeFxTextures } from '../fx/Atmosphere';
 
 /** Generates every placeholder texture, then opens the title screen. */
 export class Boot extends Phaser.Scene {
   constructor() {
     super('Boot');
+  }
+  preload() {
+    preloadPainted(this);
   }
   create() {
     const before = new Set(this.textures.getTextureKeys());
@@ -22,7 +26,8 @@ export class Boot extends Phaser.Scene {
     makeIcons(this);
     makeCharacters(this);
     makeFxTextures(this);
-    const made = this.textures.getTextureKeys().filter((k) => !before.has(k));
+    const swapped = new Set(applyPainted(this));
+    const made = this.textures.getTextureKeys().filter((k) => !before.has(k) && !swapped.has(k) && !k.startsWith('ai_'));
     this.t0 = performance.now();
     if (ART.pixel) {
       pixelizeAll(this, made);

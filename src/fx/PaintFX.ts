@@ -64,8 +64,8 @@ void main() {
 
   // richer paint: deepen the colours and stretch light against dark so nothing looks faded
   float l2 = dot(col, vec3(0.299, 0.587, 0.114));
-  col = mix(vec3(l2), col, 1.0 + 0.38 * uAmount);
-  col = (col - 0.5) * (1.0 + 0.14 * uAmount) + 0.5 - 0.015 * uAmount;
+  col = mix(vec3(l2), col, 1.0 + 0.16 * uAmount);
+  col = (col - 0.5) * (1.0 + 0.07 * uAmount) + 0.5 - 0.008 * uAmount;
   col = clamp(col, 0.0, 1.0);
 
   // canvas weave and a faint bristle grain
