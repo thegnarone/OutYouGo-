@@ -9,7 +9,7 @@ export const PAINTED_ON = !new URLSearchParams(location.search).has('classic') &
 /** file in public/art -> the texture it replaces, and where it sits in that texture */
 const SWAPS: { file: string; key: string; padLeft?: number }[] = [
   { file: 'tree', key: 'tree' },
-  { file: 'house', key: 'house_back', padLeft: 59 },
+  { file: 'house', key: 'house_back', padLeft: 101 },
   { file: 'wagon', key: 'wagon' },
   { file: 'sandbox', key: 'sandbox' },
   { file: 'box', key: 'box_rocket' },
@@ -19,11 +19,13 @@ const SWAPS: { file: string; key: string; padLeft?: number }[] = [
 ];
 /** paintings used under their own names by the scenes */
 const EXTRA = ['far', 'fence'];
+/** painted animation sheets, laid out frame for frame like the code-drawn ones they replace */
+const SHEETS = ['kid', 'toddler', 'dog'];
 
 export function preloadPainted(scene: Phaser.Scene) {
   if (!PAINTED_ON) return;
   for (const s of SWAPS) scene.load.image(`ai_${s.file}`, `art/${s.file}.webp`);
-  for (const f of EXTRA) scene.load.image(`ai_${f}`, `art/${f}.webp`);
+  for (const f of [...EXTRA, ...SHEETS]) scene.load.image(`ai_${f}`, `art/${f}.webp`);
 }
 
 /** swap the paintings in; returns the texture keys that must not be repainted by the brush pass */
@@ -41,6 +43,17 @@ export function applyPainted(scene: Phaser.Scene): string[] {
     t.refresh();
     done.push(s.key);
   }
+  // the space dog shares the painted dog until his space suit is painted
+  for (const [k, from] of [...SHEETS.map((n) => [n, n]), ['dog_space', 'dog']]) {
+    if (!T.exists(`ai_${from}`) || !T.exists(k)) continue;
+    const img = T.get(`ai_${from}`).getSourceImage() as HTMLImageElement;
+    const t = T.get(k) as Phaser.Textures.CanvasTexture;
+    if (img.width !== t.width || img.height !== t.height) continue;
+    t.getContext().clearRect(0, 0, t.width, t.height);
+    t.getContext().drawImage(img, 0, 0);
+    t.refresh();
+    done.push(k);
+  }
   if (T.exists('ai_house') && T.exists('door')) {
     // the painted house has its own door
     T.remove('door');
@@ -50,11 +63,20 @@ export function applyPainted(scene: Phaser.Scene): string[] {
   if (T.exists('ai_fence')) {
     // lawn that carries on below the fence painting: its bottom rows, stretched
     const img = T.get('ai_fence').getSourceImage() as HTMLImageElement;
-    const t = T.createCanvas('ai_lawn', img.width, 240)!;
+    const t = T.createCanvas('ai_lawn', img.width, 300)!;
     const lc = t.getContext();
     lc.filter = 'blur(6px)';
-    lc.drawImage(img, 0, img.height - 30, img.width, 28, -10, -10, img.width + 20, 260);
+    lc.drawImage(img, 0, img.height - 30, img.width, 28, -10, -10, img.width + 20, 320);
     lc.filter = 'none';
+    // fade the top edge so it melts into the painted lawn above it
+    const fade = lc.createLinearGradient(0, 0, 0, 300);
+    fade.addColorStop(0, 'rgba(0,0,0,0)');
+    fade.addColorStop(0.22, 'rgba(0,0,0,1)');
+    fade.addColorStop(1, 'rgba(0,0,0,1)');
+    lc.globalCompositeOperation = 'destination-in';
+    lc.fillStyle = fade;
+    lc.fillRect(0, 0, img.width, 300);
+    lc.globalCompositeOperation = 'source-over';
     t.refresh();
   }
   scene.game.registry.set('painted', T.exists('ai_far') && T.exists('ai_fence'));
@@ -62,10 +84,10 @@ export function applyPainted(scene: Phaser.Scene): string[] {
 }
 
 /** lay one painting end to end, flipping every other copy so the joins always match */
-export function mirrorStrip(scene: Phaser.Scene, key: string, x0: number, x1: number, topY: number, depth: number, sf = 1, scale = 1) {
+export function mirrorStrip(scene: Phaser.Scene, key: string, x0: number, x1: number, topY: number, depth: number, sf = 1, scale = 1, flip = true) {
   const w = (scene.textures.get(key).getSourceImage() as HTMLImageElement).width * scale - 1;
   const out: Phaser.GameObjects.Image[] = [];
   let i = 0;
-  for (let x = x0; x < x1; x += w, i++) out.push(scene.add.image(x + w / 2, topY, key).setOrigin(0.5, 0).setScale(scale).setFlipX(i % 2 === 1).setScrollFactor(sf, 1).setDepth(depth));
+  for (let x = x0; x < x1; x += w, i++) out.push(scene.add.image(x + w / 2, topY, key).setOrigin(0.5, 0).setScale(scale).setFlipX(flip && i % 2 === 1).setScrollFactor(sf, 1).setDepth(depth));
   return out;
 }

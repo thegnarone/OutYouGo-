@@ -1,0 +1,10 @@
+from gen import gen
+import sys
+STYLE="Oil painting with rich saturated colors and lifelike detail, warm golden late-afternoon sunlight coming from the upper right, visible confident brushwork, classic storybook illustration style. "
+BIG=STYLE+"Full-body character painting of a 6 year old boy standing, seen from the side in profile facing right, arms relaxed. He has short neat strawberry-blond (light ginger) hair, fair skin with a few freckles, small round glasses with thin dark grey frames, a plain red long-sleeve knit pullover, blue denim jeans and grey sneakers. Natural child proportions, friendly calm expression. The whole figure head to shoes is visible, centred, alone, on a completely flat pure magenta (#FF00FF) background with no shadow, no ground and no text."
+LIT=STYLE+"Full-body character painting of a 3 year old toddler boy standing, seen from the side in profile facing right, arms relaxed. He has bright copper-red ginger hair, fairly long and tousled with a fringe over the forehead, fair skin with rosy cheeks, a white short-sleeve t-shirt with horizontal blue and tan stripes and a blue collar, blue elastic-waist denim jeans and tan sneakers. Natural toddler proportions (big head, short legs), happy expression. The whole figure head to shoes is visible, centred, alone, on a completely flat pure magenta (#FF00FF) background with no shadow, no ground and no text."
+DOG=STYLE+"Full-body painting of a fit, muscular, friendly black Staffordshire bull terrier standing, seen from the side in profile facing right, mouth open with tongue out, red collar. Glossy black short coat, a white patch on the chest, and white front paws speckled with black spots; the back paws are black. Rose ears, thin tail. The whole dog is visible, centred, alone, on a completely flat pure magenta (#FF00FF) background with no shadow, no ground and no text."
+import threading
+js=[(BIG,'ch/ref_big.png','3:4'),(LIT,'ch/ref_little.png','3:4'),(DOG,'ch/ref_dog.png','4:3')]
+ts=[threading.Thread(target=gen,args=(p,o),kwargs={'aspect':a}) for p,o,a in js]
+[t.start() for t in ts]; [t.join() for t in ts]

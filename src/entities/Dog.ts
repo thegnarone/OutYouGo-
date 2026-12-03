@@ -45,6 +45,8 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
     b.setSize(64, 46);
     b.setOffset(48, 70);
     this.setDepth(20);
+    // a big Staffy stands about hip high on the older boy
+    this.setScale(0.84);
     this.setCollideWorldBounds(true);
     this.mode = waiting ? 'wait' : 'follow';
     const now = ps.time.now;
@@ -380,7 +382,7 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
     const tx = this.zoomDir > 0 ? this.zoomR : this.zoomL;
     this.face(this.zoomDir);
     b.velocity.x += (this.zoomDir * 880 - b.velocity.x) * 0.15;
-    this.anim('run');
+    this.anim('zoom');
     if (this.onFloor && (b.blocked.left || b.blocked.right)) b.velocity.y = -540;
     if (time - this.lastLeaf > 70) {
       this.lastLeaf = time;

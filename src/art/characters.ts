@@ -8,7 +8,7 @@ import { ART } from './pixel';
 void seg;
 
 const SKIN = '#f0cfb6';
-const HAIR = '#8a4526';
+const HAIR0 = '#8a4526';
 const INKLINE = '#2c1f24';
 const LIGHT = { x: 0.6, y: -0.8 };
 
@@ -30,15 +30,19 @@ export interface Look {
   shoe: string;
   sole: string;
   shoeL: number;
-  hair: 'shag' | 'tuft' | 'bun';
+  hair: 'shag' | 'tuft' | 'bun' | 'short';
+  hairCol?: string;
+  glasses?: boolean;
+  shortSleeve?: boolean;
+  stripes2?: string;
   eye: string;
   overalls?: string;
   stripes?: string;
   skirt?: string;
   apron?: string;
 }
-export const BIG: Look = { thigh: 30, shin: 29, legW: 10.5, torso: 38, depth: 20, neck: 4, head: 12.8, upper: 22, fore: 19, armW: 7.6, shirt: '#c98f34', trim: '#9c6a28', pants: '#3e6385', shoe: '#7a4630', sole: '#efe3cf', shoeL: 16, hair: 'shag', eye: '#4f7a7c' };
-export const LITTLE: Look = { thigh: 18, shin: 16, legW: 10, torso: 29, depth: 19, neck: 3, head: 12.6, upper: 16, fore: 13, armW: 7.2, shirt: '#c97a76', trim: '#a95c5a', pants: '#5b7fa2', shoe: '#d9c39e', sole: '#f6eee0', shoeL: 13, hair: 'tuft', eye: '#5a7f9a', overalls: '#5b7fa2', stripes: '#f1e2d2' };
+export const BIG: Look = { thigh: 30, shin: 29, legW: 10.5, torso: 38, depth: 20, neck: 4, head: 12.8, upper: 22, fore: 19, armW: 7.6, shirt: '#c22a22', trim: '#8f1d1a', pants: '#3f68a3', shoe: '#5a5e68', sole: '#efe9dc', shoeL: 16, hair: 'short', hairCol: '#d0914e', glasses: true, eye: '#4f7a7c' };
+export const LITTLE: Look = { thigh: 18, shin: 16, legW: 10, torso: 29, depth: 19, neck: 3, head: 12.6, upper: 16, fore: 13, armW: 7.2, shirt: '#f1ede4', trim: '#2f5ca6', pants: '#4672ad', shoe: '#d9c39e', sole: '#f6eee0', shoeL: 13, hair: 'shag', hairCol: '#c9541a', eye: '#5a7f9a', stripes: '#3a66ad', stripes2: '#c9a36c', shortSleeve: true };
 const MOM: Look = { thigh: 50, shin: 48, legW: 13, torso: 62, depth: 27, neck: 8, head: 15, upper: 34, fore: 31, armW: 10.5, shirt: '#6f8778', trim: '#566b5e', pants: SKIN, shoe: '#8a5a44', sole: '#e6d8c2', shoeL: 22, hair: 'bun', eye: '#5d7a6a', skirt: '#6f8778', apron: '#ece2cc' };
 
 /** angles are measured from straight down; positive swings forward (the way they face) */
@@ -191,7 +195,10 @@ function drawHead(c: Ctx, r: Rng, L: Look, x: number, y: number, tilt: number, p
   c.save();
   c.translate(x, y);
   c.rotate(tilt);
+  const HAIR = L.hairCol || HAIR0;
   const hairD = shade(HAIR, -0.32);
+  const hairL = mix(HAIR, '#ffe2a8', 0.42);
+  const hairM = mix(HAIR, '#ffd9a0', 0.2);
   // hair mass behind the head
   if (L.hair === 'shag') {
     solid(c, hairD, () => {
@@ -277,6 +284,24 @@ function drawHead(c: Ctx, r: Rng, L: Look, x: number, y: number, tilt: number, p
   c.moveTo(H * 0.56, -H * 0.33);
   c.quadraticCurveTo(H * 0.7, -H * 0.4, H * 0.82, -H * 0.3);
   c.stroke();
+  if (L.glasses) {
+    c.strokeStyle = 'rgba(52,54,62,0.92)';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.ellipse(H * 0.13, -H * 0.03, H * 0.3, H * 0.27, 0, 0, Math.PI * 2);
+    c.moveTo(H * 0.86, -H * 0.05);
+    c.ellipse(H * 0.69, -H * 0.05, H * 0.19, H * 0.25, 0, 0, Math.PI * 2);
+    c.moveTo(H * 0.43, -H * 0.08);
+    c.lineTo(H * 0.5, -H * 0.1);
+    c.moveTo(-H * 0.17, -H * 0.08);
+    c.lineTo(-H * 0.5, -H * 0.02);
+    c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,0.5)';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.arc(H * 0.13, -H * 0.03, H * 0.2, -2.4, -1.5);
+    c.stroke();
+  }
   // nose: a lit bridge and a shadow under the tip
   c.fillStyle = rgba(mix(SKIN, '#9a5a56', 0.6), 0.7);
   c.beginPath();
@@ -306,7 +331,7 @@ function drawHead(c: Ctx, r: Rng, L: Look, x: number, y: number, tilt: number, p
   }
   // hair on top: fringe sweeping across the forehead, volume over the back
   const top = () => {
-    if (L.hair === 'tuft') {
+    if (L.hair === 'tuft' || L.hair === 'short') {
       c.moveTo(H * 0.92, -H * 0.42);
       c.bezierCurveTo(H * 0.7, -H * 1.3, -H * 0.9, -H * 1.42, -H * 1.04, -H * 0.3);
       c.quadraticCurveTo(-H * 1.06, H * 0.2, -H * 0.8, H * 0.36);
@@ -334,7 +359,7 @@ function drawHead(c: Ctx, r: Rng, L: Look, x: number, y: number, tilt: number, p
   const hg = c.createLinearGradient(-H, H * 0.6, H * 0.7, -H * 1.3);
   hg.addColorStop(0, shade(HAIR, -0.3));
   hg.addColorStop(0.5, HAIR);
-  hg.addColorStop(1, mix(HAIR, '#e8a060', 0.4));
+  hg.addColorStop(1, hairL);
   c.beginPath();
   top();
   c.fillStyle = hg;
@@ -345,7 +370,7 @@ function drawHead(c: Ctx, r: Rng, L: Look, x: number, y: number, tilt: number, p
   c.lineCap = 'round';
   for (let i = 0; i < 16; i++) {
     const t = i / 15;
-    c.strokeStyle = rgba(i % 3 === 0 ? '#e09a5a' : i % 3 === 1 ? '#5e2c18' : '#b0623a', i % 3 === 1 ? 0.5 : 0.6);
+    c.strokeStyle = rgba(i % 3 === 0 ? hairL : i % 3 === 1 ? hairD : hairM, i % 3 === 1 ? 0.5 : 0.6);
     c.lineWidth = i % 3 === 1 ? 1.4 : 1;
     c.beginPath();
     c.moveTo(H * (0.8 - t * 1.4), -H * (1.2 - t * 0.1));
@@ -383,13 +408,13 @@ function drawHead(c: Ctx, r: Rng, L: Look, x: number, y: number, tilt: number, p
   if (L.hair === 'shag') {
     // fringe locks over the forehead, tips swept toward the face
     [[-0.5, -0.3, 0.42, 0.5], [-0.2, -0.38, 0.4, 0.62], [0.12, -0.4, 0.36, 0.7], [0.42, -0.36, 0.3, 0.8], [0.7, -0.3, 0.26, 0.9]].forEach(([x, y, l, a], i) =>
-      lock(H * x, H * y, H * l, a, H * 0.13, i % 2 ? HAIR : mix(HAIR, '#c27240', 0.4)));
+      lock(H * x, H * y, H * l, a, H * 0.13, i % 2 ? HAIR : hairM));
     // longer locks at the back of the neck and over the ear
     [[-0.96, 0.2, 0.5, -0.1], [-0.8, 0.5, 0.42, 0.05], [-1.06, -0.2, 0.46, -0.25], [-0.62, 0.36, 0.34, 0.15]].forEach(([x, y, l, a], i) =>
       lock(H * x, H * y, H * l, a, H * 0.15, i % 2 ? shade(HAIR, -0.15) : HAIR));
-  } else if (L.hair === 'tuft') {
+  } else if (L.hair === 'tuft' || L.hair === 'short') {
     [[-0.4, -0.34, 0.3, 0.55], [-0.08, -0.42, 0.3, 0.7], [0.26, -0.44, 0.26, 0.8], [0.56, -0.38, 0.22, 0.9]].forEach(([x, y, l, a], i) =>
-      lock(H * x, H * y, H * l, a, H * 0.12, i % 2 ? HAIR : mix(HAIR, '#c27240', 0.4)));
+      lock(H * x, H * y, H * l, a, H * 0.12, i % 2 ? HAIR : hairM));
     [[-0.92, 0.1, 0.32, -0.1], [-0.76, 0.34, 0.26, 0.1]].forEach(([x, y, l, a]) => lock(H * x, H * y, H * l, a, H * 0.13, HAIR));
   } else {
     [[0.0, -0.4, 0.3, 0.9], [0.4, -0.4, 0.26, 1.0], [-0.7, 0.1, 0.4, -0.05]].forEach(([x, y, l, a]) => lock(H * x, H * y, H * l, a, H * 0.12, HAIR));
@@ -471,9 +496,17 @@ export function drawPerson(c: Ctx, r: Rng, L: Look, p: Pose) {
     // the sleeve starts inside the shoulder so the arm grows out of the body
     const sx = s.x - Math.sin(a) * L.armW * 0.35;
     const sy = s.y - Math.cos(a) * L.armW * 0.35;
-    tube(c, col, [{ x: sx, y: sy }, { x: ex, y: ey }, { x: wx, y: wy }], [L.armW * 1.15, L.armW * 0.98, L.armW * 0.84], dark ? 0.3 : 0.38);
-    // cuff
-    cyl(c, dark ? far(L.trim) : L.trim, wx - Math.sin(fa) * 2.6, wy - Math.cos(fa) * 2.6, wx, wy, L.armW * 0.9, L.armW * 0.9, 0.35);
+    if (L.shortSleeve) {
+      tube(c, skin, [{ x: sx, y: sy }, { x: ex, y: ey }, { x: wx, y: wy }], [L.armW * 0.95, L.armW * 0.86, L.armW * 0.74], dark ? 0.3 : 0.38);
+      const mx = s.x + Math.sin(a) * L.upper * 0.62;
+      const my = s.y + Math.cos(a) * L.upper * 0.62;
+      cyl(c, col, sx, sy, mx, my, L.armW * 1.2, L.armW * 1.12, dark ? 0.3 : 0.38);
+      cyl(c, dark ? far(L.trim) : L.trim, mx - Math.sin(a) * 2.2, my - Math.cos(a) * 2.2, mx, my, L.armW * 1.14, L.armW * 1.14, 0.3);
+    } else {
+      tube(c, col, [{ x: sx, y: sy }, { x: ex, y: ey }, { x: wx, y: wy }], [L.armW * 1.15, L.armW * 0.98, L.armW * 0.84], dark ? 0.3 : 0.38);
+      // cuff
+      cyl(c, dark ? far(L.trim) : L.trim, wx - Math.sin(fa) * 2.6, wy - Math.cos(fa) * 2.6, wx, wy, L.armW * 0.9, L.armW * 0.9, 0.35);
+    }
     HANDS[i] = { x: hx, y: hy };
   };
   const leg = (i: number) => {
@@ -563,9 +596,10 @@ export function drawPerson(c: Ctx, r: Rng, L: Look, p: Pose) {
   c.fill();
   // stripes on the toddler's top
   if (L.stripes) {
-    c.strokeStyle = rgba(L.stripes, 0.75);
-    c.lineWidth = 2.2;
-    for (let y = -T + 6; y < 0; y += 5.5) {
+    c.lineWidth = L.stripes2 ? 2.6 : 2.2;
+    let n = 0;
+    for (let y = -T + 6; y < 0; y += L.stripes2 ? 4.6 : 5.5) {
+      c.strokeStyle = rgba(L.stripes2 && n++ % 2 ? L.stripes2 : L.stripes, L.stripes2 ? 0.95 : 0.75);
       c.beginPath();
       c.moveTo(-d, y);
       c.quadraticCurveTo(0, y + 2, d, y - 1);
@@ -582,8 +616,10 @@ export function drawPerson(c: Ctx, r: Rng, L: Look, p: Pose) {
     c.stroke();
   }
   // hem band and a soft fold under the chest
-  c.fillStyle = rgba(L.trim, 0.9);
-  c.fillRect(-d, -2, d * 2, 8);
+  if (!L.shortSleeve) {
+    c.fillStyle = rgba(L.trim, 0.9);
+    c.fillRect(-d, -2, d * 2, 8);
+  }
   c.strokeStyle = rgba(darkOf(L.shirt), 0.5);
   c.lineWidth = 1.2;
   c.beginPath();
@@ -623,7 +659,7 @@ export function drawPerson(c: Ctx, r: Rng, L: Look, p: Pose) {
   }
   // collar: a t-shirt neckline peeking out
   if (!L.apron) {
-    c.fillStyle = L.overalls ? L.stripes || '#efe6d6' : '#efe6d6';
+    c.fillStyle = L.shortSleeve ? SKIN : L.overalls ? L.stripes || '#efe6d6' : '#efe6d6';
     c.beginPath();
     E(c, d * 0.04, -T + 0.5, d * 0.3, 3.2);
     c.fill();
@@ -770,6 +806,10 @@ export interface DogPose {
   /** tuck the hind legs under (gallop gather) */
   tuck?: number;
   sit?: boolean;
+  /** fold of the far and near front legs (the paw tucks back as the leg swings forward) */
+  bend?: [number, number];
+  /** spine: above 0 the back rounds and the rump tucks under, below 0 the body stretches out */
+  arch?: number;
 }
 
 export function drawDog(c: Ctx, r: Rng, p: DogPose, costume: string) {
@@ -808,15 +848,32 @@ export function drawDog(c: Ctx, r: Rng, p: DogPose, costume: string) {
     E(c, x + w * 0.35, y, w * 0.8, w * 0.48);
     c.fill();
   };
-  const front = (hx: number, hy: number, a: number, l: number, col: string) => {
+  const AR = p.arch || 0;
+  // rump shift: a rounded back pulls the hips forward and down
+  const rx = AR * 9;
+  const ry = Math.max(0, AR) * 5;
+  const front = (hx: number, hy: number, a: number, l: number, col: string, bend: number, near: boolean) => {
     const ex = hx + Math.sin(a) * l * 0.5;
     const ey = hy + Math.cos(a) * l * 0.5;
-    const a2 = a * 0.78 - 0.06;
+    const a2 = a * 0.78 - 0.06 - bend;
     const fx = ex + Math.sin(a2) * l * 0.5;
     const fy = ey + Math.cos(a2) * l * 0.5;
     cyl(c, col, ex, ey, fx, fy, 8.5, 7, 0.12);
     cyl(c, col, hx, hy, ex, ey, 13, 8.5, 0.12);
-    paw(fx, fy + 1, 7.4, col);
+    // white sock with black speckles on each front foot
+    const sock = near ? '#efe9de' : '#b9b4b4';
+    const mx = ex + (fx - ex) * 0.5;
+    const my = ey + (fy - ey) * 0.5;
+    cyl(c, sock, mx, my, fx, fy, 7.6, 7, 0.1);
+    c.save();
+    c.translate(fx, fy + 1);
+    c.rotate(Math.max(-0.9, Math.min(0.9, -a2 * 0.7)));
+    paw(0, 0, 7.6, sock);
+    c.restore();
+    const spot = near ? '#2a2729' : '#1d1b1f';
+    for (const [t, o, sz] of [[0.2, 1.6, 1.2], [0.5, -1.8, 1.0], [0.72, 1.2, 1.3], [0.95, -0.6, 1.0], [1.12, 3.4, 0.9]]) {
+      dot(c, spot, mx + (fx - mx) * t + Math.cos(a2) * o, my + (fy - my) * t - Math.sin(a2) * o, sz);
+    }
   };
   const hind = (hx: number, hy: number, a: number, l: number, col: string) => {
     if (p.sit) {
@@ -851,8 +908,8 @@ export function drawDog(c: Ctx, r: Rng, p: DogPose, costume: string) {
     paw(fx, fy + 1, 7.2, col);
   };
   // tail: thin whip
-  const tx = -47;
-  const ty = -56;
+  const tx = -47 + rx;
+  const ty = -56 + ry;
   c.lineCap = 'round';
   c.strokeStyle = DOG;
   c.lineWidth = 4.6;
@@ -866,17 +923,19 @@ export function drawDog(c: Ctx, r: Rng, p: DogPose, costume: string) {
   c.lineTo(tx - Math.cos(p.tail) * 31, ty - Math.sin(p.tail) * 31 + 1);
   c.stroke();
   // far legs
-  hind(-27, -44, p.legs[0], 44 * LL[0], DOG_FAR);
-  front(27, -42, p.legs[2], 40 * LL[2], DOG_FAR);
+  const BD = p.bend || [0, 0];
+  hind(-27 + rx, -44 + ry, p.legs[0], 44 * LL[0], DOG_FAR);
+  front(27, -42, p.legs[2], 40 * LL[2], DOG_FAR, BD[0], false);
   // body: deep chest, tucked waist, strong rump
   const body = () => {
-    c.moveTo(-48, -52);
-    c.bezierCurveTo(-46, -70, -22, -72, 0, -69);
-    c.bezierCurveTo(14, -68, 28, -74, 40, -70);
+    const up = AR * 6;
+    c.moveTo(-48 + rx, -52 + ry);
+    c.bezierCurveTo(-46 + rx, -70 + ry - up * 0.4, -22 + rx * 0.5, -72 - up, 0, -69 - up);
+    c.bezierCurveTo(14, -68 - up * 0.6, 28, -74, 40, -70);
     c.bezierCurveTo(50, -64, 50, -46, 42, -36);
     c.bezierCurveTo(36, -28, 24, -27, 14, -31);
-    c.bezierCurveTo(2, -36, -10, -40, -20, -38);
-    c.bezierCurveTo(-34, -32, -47, -36, -48, -52);
+    c.bezierCurveTo(2, -36 - up * 0.5, -10 + rx * 0.5, -40 - up * 0.4, -20 + rx, -38 + ry);
+    c.bezierCurveTo(-34 + rx, -32 + ry, -47 + rx, -36 + ry, -48 + rx, -52 + ry);
     c.closePath();
   };
   paint(c, r, DOG, body, [-50, -74, 102, 50], { edge: 0, dabs: 40, light: 0.16, dir: 0.1 });
@@ -889,8 +948,8 @@ export function drawDog(c: Ctx, r: Rng, p: DogPose, costume: string) {
   c.strokeStyle = rgba(SHEEN, 0.5);
   c.lineWidth = 4;
   c.beginPath();
-  c.moveTo(-40, -65);
-  c.bezierCurveTo(-20, -71, 10, -68, 36, -69);
+  c.moveTo(-40 + rx, -65 + ry);
+  c.bezierCurveTo(-20 + rx * 0.5, -71 - AR * 6, 10, -68 - AR * 5, 36, -69);
   c.stroke();
   c.strokeStyle = rgba(SHEEN, 0.3);
   c.lineWidth = 5;
@@ -898,20 +957,26 @@ export function drawDog(c: Ctx, r: Rng, p: DogPose, costume: string) {
   c.arc(26, -46, 15, -2.7, -1.1);
   c.stroke();
   c.beginPath();
-  c.arc(-30, -48, 13, -2.9, -1.4);
+  c.arc(-30 + rx, -48 + ry, 13, -2.9, -1.4);
   c.stroke();
   c.strokeStyle = 'rgba(255,214,150,0.28)';
   c.lineWidth = 2;
   c.beginPath();
-  c.moveTo(-42, -68);
-  c.bezierCurveTo(-20, -73.5, 10, -70.5, 38, -71.5);
+  c.moveTo(-42 + rx, -68 + ry);
+  c.bezierCurveTo(-20 + rx * 0.5, -73.5 - AR * 6, 10, -70.5 - AR * 5, 38, -71.5);
   c.stroke();
   c.restore();
   // chest blaze
-  paint(c, r, '#e9e2d6', () => E(c, 41, -42, 5.5, 12, 0.38), [34, -54, 14, 24], { dabs: 5, edge: 0, light: 0.1 });
+  paint(c, r, '#f0eadf', () => {
+    c.moveTo(46, -60);
+    c.bezierCurveTo(52, -52, 50, -40, 41, -33);
+    c.bezierCurveTo(34, -29, 27, -30, 25, -33);
+    c.bezierCurveTo(33, -38, 38, -48, 39, -58);
+    c.closePath();
+  }, [24, -62, 30, 34], { dabs: 6, edge: 0, light: 0.1 });
   // near legs
-  hind(-31, -44, p.legs[1], 44 * LL[1], DOG);
-  front(21, -42, p.legs[3], 40 * LL[3], DOG);
+  hind(-31 + rx, -44 + ry, p.legs[1], 44 * LL[1], DOG);
+  front(21, -42, p.legs[3], 40 * LL[3], DOG, BD[1], true);
   // neck
   const hd = p.headDy || 0;
   cyl(c, DOG, 30, -56, 45, -70 + hd * 0.6, 27, 21, 0.12);
@@ -1021,16 +1086,60 @@ export function drawDog(c: Ctx, r: Rng, p: DogPose, costume: string) {
 
 /** dog sprite origin: feet on the ground line of the frame */
 export const DOG_ORIGIN_Y = 116 / 132;
-export const DOG_FRAMES = { idle: [0, 1], run: [2, 3, 4, 5, 6, 7], sit: 8, dig: [9, 10], roll: [11, 12], shake: [13, 14], sneeze: 15, bark: 16, sitwag: 17, walk: [18, 19, 20, 21, 22, 23] };
+export const DOG_FRAMES = { idle: [0, 1], run: [2, 3, 4, 5, 6, 7], sit: 8, dig: [9, 10], roll: [11, 12], shake: [13, 14], sneeze: 15, bark: 16, sitwag: 17, walk: [18, 19, 20, 21, 22, 23], zoom: [24, 25, 26, 27, 28, 29] };
+export const DOG_FRAME_COUNT = 30;
 function dogPose(i: number): DogPose {
   if (i === 0) return { legs: [0.06, -0.06, 0.05, -0.08], tail: 0.9 };
   if (i === 1) return { legs: [0.06, -0.06, 0.05, -0.08], tail: 0.45, headDy: 1, tongue: true };
-  if (i >= 2 && i <= 7) {
-    // gallop: hind legs drive together, front legs reach together, the back flexes
-    const ph = ((i - 2) / 6) * Math.PI * 2;
-    const h = Math.sin(ph);
-    const f = Math.sin(ph + 2.2);
-    return { legs: [h * 0.95 - 0.1, h * 0.95 + 0.12, f * 1.0 + 0.1, f * 1.0 + 0.3], tuck: Math.max(0, h) * 0.9, rot: Math.sin(ph + 0.9) * 0.13, dy: -6 - Math.abs(Math.sin(ph + 0.6)) * 9, tail: 0.15 + Math.sin(ph) * 0.2, tongue: true, headDy: Math.sin(ph + 1) * 2, shadow: true };
+  if ((i >= 2 && i <= 7) || i >= 24) {
+    // Gallop from key poses: stretched out in the air, front feet land and pull under,
+    // the back rounds as the hind feet swing in past them, then the hind feet drive off.
+    // Columns: hind angle, hind tuck, front angle, front fold, back arch, height, body tilt.
+    const zoom = i >= 24;
+    const K = [
+      [-0.95, 0, 1.05, 0, -0.5, -12, -0.05],
+      [-0.8, 0.1, 0.5, 0, -0.2, -4, 0.07],
+      [0.0, 0.6, -0.3, 0.15, 0.5, -3, 0.09],
+      [0.6, 0.85, -0.8, 0.9, 1.0, -10, 0.0],
+      [0.45, 0.35, 0.1, 1.25, 0.5, -4, -0.09],
+      [-0.35, 0, 0.8, 0.5, -0.1, -6, -0.11],
+    ];
+    const at = (u: number, col: number) => {
+      const t = (((u % 1) + 1) % 1) * 6;
+      const a = Math.floor(t) % 6;
+      const f = t - Math.floor(t);
+      const e = f * f * (3 - 2 * f);
+      return K[a][col] + (K[(a + 1) % 6][col] - K[a][col]) * e;
+    };
+    const u = (i - (zoom ? 24 : 2)) / 6;
+    // the far legs lead by a beat, so the four feet do not move as two stuck-together pairs
+    const lead = 0.07;
+    const pose: DogPose = {
+      legs: [at(u + lead, 0), at(u, 0), at(u + lead, 2), at(u, 2)],
+      bend: [at(u + lead, 3), at(u, 3)],
+      tuck: at(u, 1),
+      arch: at(u, 4),
+      dy: at(u, 5),
+      rot: at(u, 6),
+      tail: 0.1 + at(u, 4) * 0.25,
+      tongue: true,
+      headDy: -at(u, 6) * 14,
+      shadow: true,
+    };
+    if (zoom) {
+      // zoomies: butt tucked right under, back rounded, hind feet scrambling up past the front ones, tail clamped down
+      pose.arch = 0.95 + at(u, 4) * 0.45;
+      pose.legs[0] += 0.3;
+      pose.legs[1] += 0.3;
+      pose.tuck = Math.min(1.1, at(u, 1) + 0.35);
+      pose.dy = at(u, 5) * 0.6 + 3;
+      pose.rot = at(u, 6) * 0.8 - 0.1;
+      pose.tail = -1.0 + at(u, 4) * 0.15;
+      pose.headDy = 5 - at(u, 6) * 10;
+      pose.headRot = 0.12;
+      pose.mouth = 2;
+    }
+    return pose;
   }
   if (i >= 18 && i <= 23) {
     const ph = ((i - 18) / 6) * Math.PI * 2;
@@ -1181,7 +1290,7 @@ export function makeCharacters(scene: Phaser.Scene) {
   person('toddler', TODDLER_FRAME, KID_FRAME_COUNT, LITTLE, (i) => kidPose(i, true));
   person('mom', { w: 140, h: 260, ox: 66, oy: 250 }, 2, MOM, momPose);
   for (const costume of ['', 'space']) {
-    sheet(scene, costume ? `dog_${costume}` : 'dog', 176, 132, 24, (c, i, r) => {
+    sheet(scene, costume ? `dog_${costume}` : 'dog', 176, 132, DOG_FRAME_COUNT, (c, i, r) => {
       drawDog(c, r, { ...dogPose(i), shadowOnly: true }, costume);
       lit(c, 176, 132, (s) => outlined(s, 176, 132, (o) => drawDog(o, r, { ...dogPose(i), shadow: false }, costume), 1.4), true, 0.6);
     });
@@ -1216,7 +1325,8 @@ export function makeCharacters(scene: Phaser.Scene) {
   for (const k of ['dog', 'dog_space']) {
     mk(`${k}_idle`, k, DOG_FRAMES.idle, 3);
     mk(`${k}_walk`, k, DOG_FRAMES.walk, 13);
-    mk(`${k}_run`, k, DOG_FRAMES.run, 17);
+    mk(`${k}_run`, k, DOG_FRAMES.run, 15);
+    mk(`${k}_zoom`, k, DOG_FRAMES.zoom, 19);
     mk(`${k}_sit`, k, [DOG_FRAMES.sit, DOG_FRAMES.sitwag], 3);
     mk(`${k}_dig`, k, DOG_FRAMES.dig, 9);
     mk(`${k}_roll`, k, DOG_FRAMES.roll, 4);

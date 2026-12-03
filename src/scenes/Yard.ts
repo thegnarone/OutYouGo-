@@ -65,10 +65,12 @@ export class Yard extends PlayScene {
     this.backdrop(this.dusk ? 'sky_dusk' : 'sky_day');
     const painted = !!this.game.registry.get('painted');
     if (painted) {
+      // the fence painting is drawn smaller so the pickets stand about as tall as the older boy
+      const FS = 0.7;
       // real paintings: the far view drifts slowly, the fence and lawn move with the ground
-      const far = mirrorStrip(this, 'ai_far', -900, W * 0.12 + 2600, G - 60 - 672, -90, 0.12);
-      const fence = mirrorStrip(this, 'ai_fence', -900, W + 900, G - 29 - 314, -70);
-      const lawn = mirrorStrip(this, 'ai_lawn', -900, W + 900, G - 29 - 314 + 428, -71);
+      const far = mirrorStrip(this, 'ai_far', -900, W * 0.12 + 2600, G - 60 - 672, -90, 0.12, 1, false);
+      const fence = mirrorStrip(this, 'ai_fence', -900, W + 900, G - 29 - 314 * FS, -70, 1, FS);
+      const lawn = mirrorStrip(this, 'ai_lawn', -900, W + 900, G - 29 - 314 * FS + 430 * FS - 72, -69);
       if (this.dusk) [...far, ...fence, ...lawn].forEach((t) => t.setTint(0xb6a4d8));
     } else {
       if (!this.dusk) {
@@ -195,7 +197,7 @@ export class Yard extends PlayScene {
 
     // ---- hidden imagination props and the gate out to the worlds
     this.bush = this.add.image(3900, G + 12, 'bush').setOrigin(0.5, 1).setDepth(12);
-    this.add.image(W - 90, G + 8, 'gate').setOrigin(0.5, 1).setDepth(-15);
+    this.add.image(W - 90, G + 8, 'gate').setOrigin(0.5, 1).setDepth(-15).setScale(painted ? 0.72 : 1);
     const space = WORLDS[0];
     if (Save.prop(space.id)) this.placeBox(false);
     else if (!this.dusk) {
@@ -313,6 +315,7 @@ export class Yard extends PlayScene {
   }
   private updateSwing(delta: number) {
     const s = this.swing;
+    const painted = !!this.game.registry.get('painted');
     if (!s) {
       this.tire.angle *= 0.96;
       return;
@@ -321,7 +324,7 @@ export class Yard extends PlayScene {
     const amp = 34 * Math.min(1, s.t / 1.2) * (s.t > 5 ? Math.max(0, 1 - (s.t - 5) / 1.5) : 1);
     this.tire.angle = Math.sin(s.t * 2.4) * amp;
     const a = Phaser.Math.DegToRad(this.tire.angle);
-    const L = 200;
+    const L = painted ? 281 : 200;
     s.kid.setPosition(this.tire.x - Math.sin(a) * L, this.tire.y + Math.cos(a) * L + 34);
     s.kid.setAngle(this.tire.angle * 0.6);
     if (s.t > 6.5) {
@@ -437,14 +440,14 @@ export class Yard extends PlayScene {
   private updateWagon() {
     const o = this.wagonOwner;
     if (o) {
-      const tx = o.x - o.facing * 130;
+      const tx = o.x - o.facing * (this.game.registry.get('painted') ? 104 : 130);
       this.wagon.x += (tx - this.wagon.x) * 0.12;
       this.wagon.setFlipX(o.facing < 0);
       this.wagon.x = Phaser.Math.Clamp(this.wagon.x, 120, W - 120);
     }
     const r = this.wagonRider;
     if (r) {
-      r.setPosition(this.wagon.x - (this.wagon.flipX ? -10 : 10), G - 58);
+      r.setPosition(this.wagon.x - (this.wagon.flipX ? -10 : 10), G - (this.game.registry.get('painted') ? 34 : 58));
       r.setFlipX(this.wagon.flipX);
       if (controls.p2Active && r === this.kid2 && controls.p2.jumpPressed) {
         const owner = this.wagonOwner;
