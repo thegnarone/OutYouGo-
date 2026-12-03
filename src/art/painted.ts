@@ -17,6 +17,23 @@ const SWAPS: { file: string; key: string; padLeft?: number }[] = [
   { file: 'tire', key: 'tire' },
   { file: 'dogbed', key: 'dogbed' },
   { file: 'sky', key: 'sky_day' },
+  // cowboy world
+  { file: 'desert_sky', key: 'desert_sky' },
+  { file: 'buttes', key: 'buttes' },
+  { file: 'sand', key: 'sand' },
+  { file: 'cactus', key: 'cactus' },
+  { file: 'cactus_small', key: 'cactus_small' },
+  { file: 'tumbleweed', key: 'tumbleweed' },
+  { file: 'hay', key: 'hay' },
+  { file: 'cabin', key: 'cabin' },
+  { file: 'pony', key: 'pony' },
+  { file: 'campfire', key: 'campfire' },
+  { file: 'mill_tower', key: 'mill_tower' },
+  { file: 'mill_wheel', key: 'mill_wheel' },
+  { file: 'wagon_west', key: 'wagon_west' },
+  { file: 'trough', key: 'trough' },
+  { file: 'boulder', key: 'boulder' },
+  { file: 'rocking_horse', key: 'rocking_horse' },
   // second batch: painted at exactly the size of the texture each replaces
   { file: 'sprinkler', key: 'sprinkler' },
   { file: 'bush', key: 'bush' },
@@ -90,6 +107,13 @@ export function applyPainted(scene: Phaser.Scene): string[] {
     t.refresh();
     done.push(k);
     if (k === 'dog') scene.game.registry.set('paintedDog', true);
+  }
+  if (T.exists('ai_desert_sky') && T.exists('mesas')) {
+    // the painted sunset has its own far mesas
+    const m = T.get('mesas') as Phaser.Textures.CanvasTexture;
+    m.getContext().clearRect(0, 0, m.width, m.height);
+    m.refresh();
+    done.push('mesas');
   }
   if (T.exists('ai_house') && T.exists('door')) {
     // the painted house has its own door
