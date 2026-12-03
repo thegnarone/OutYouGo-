@@ -17,6 +17,25 @@ const SWAPS: { file: string; key: string; padLeft?: number }[] = [
   { file: 'tire', key: 'tire' },
   { file: 'dogbed', key: 'dogbed' },
   { file: 'sky', key: 'sky_day' },
+  // second batch: painted at exactly the size of the texture each replaces
+  { file: 'sprinkler', key: 'sprinkler' },
+  { file: 'bush', key: 'bush' },
+  { file: 'gate', key: 'gate' },
+  { file: 'flatrock', key: 'flatrock' },
+  { file: 'mound', key: 'mound' },
+  { file: 'pinwheel', key: 'pinwheel' },
+  { file: 'teddy', key: 'teddy' },
+  { file: 'fridge', key: 'fridge' },
+  { file: 'stove', key: 'stove' },
+  { file: 'table', key: 'table' },
+  { file: 'chest', key: 'chest' },
+  { file: 'bookstand', key: 'bookstand' },
+  { file: 'basket', key: 'basket' },
+  { file: 'sofa', key: 'sofa' },
+  { file: 'lamp', key: 'lamp' },
+  { file: 'plant', key: 'plant' },
+  { file: 'vase_flowers', key: 'vase_flowers' },
+  { file: 'frame', key: 'frame' },
 ];
 /** paintings used under their own names by the scenes */
 const EXTRA = ['far', 'fence'];
