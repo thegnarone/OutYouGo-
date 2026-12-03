@@ -43,7 +43,7 @@ npm run dev      # play at http://localhost:5173
 npm run build    # static site in dist/
 ```
 
-Every push to `main` rebuilds and publishes the site through GitHub Actions (`.github/workflows/pages.yml`).
+Every push to `main` rebuilds the game and publishes it to the `gh-pages` branch through GitHub Actions (`.github/workflows/pages.yml`).
 
 ## What is in Milestone 1
 
