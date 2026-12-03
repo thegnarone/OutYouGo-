@@ -1365,7 +1365,7 @@ interface Rig {
   near: Record<Part, Img>;
   far: Record<Part, Img>;
   /** how the head painting sits on the skull centre, in units of the head radius */
-  head: { w: number; h: number; cx: number; cy: number };
+  head: { w: number; h: number; cx: number; cy: number; lift: number };
 }
 /** the walk and run cycles of a puppet are baked with this many drawings (the painted sheets had 12) */
 export const PUPPET_CYCLE = 24;
@@ -1458,14 +1458,14 @@ function drawPuppet(c: Ctx, L: Look, p: Pose, G: Rig) {
   const ny = top.y - Math.cos(ht) * (L.neck + L.head * 0.82);
   const H = G.head;
   c.save();
-  c.translate(nx, ny);
+  c.translate(nx + Math.sin(ht) * H.lift, ny - Math.cos(ht) * H.lift);
   c.rotate(ht);
   c.drawImage(G.near.head, -H.cx * H.w * L.head, -H.cy * H.h * L.head, H.w * L.head, H.h * L.head);
   c.restore();
   arm(0);
 }
 
-const HEAD_FIT: Record<string, Rig['head']> = { kid: { w: 2.5, h: 3.0, cx: 0.5, cy: 0.4 }, toddler: { w: 2.6, h: 2.9, cx: 0.5, cy: 0.42 } };
+const HEAD_FIT: Record<string, Rig['head']> = { kid: { w: 2.5, h: 3.0, cx: 0.5, cy: 0.4, lift: 7 }, toddler: { w: 2.6, h: 2.9, cx: 0.5, cy: 0.42, lift: 5.5 } };
 
 /** re-bake a boy's sheet from his painted parts (textures ai_<key>_<part>); false when any part is missing */
 export function bakePuppet(scene: Phaser.Scene, key: 'kid' | 'toddler'): boolean {
@@ -1553,8 +1553,8 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
     const a2 = a * 0.78 - 0.06 - bend;
     const fx = ex + Math.sin(a2) * l * 0.5;
     const fy = ey + Math.cos(a2) * l * 0.5;
-    bone(P.flower, ex, ey, fx, fy, 13.5, 4, 5, -1.2);
-    bone(P.fupper, hx, hy, ex, ey, 16, 8, 5);
+    bone(P.flower, ex, ey, fx, fy, 17, 5, 5.5, 1.5);
+    bone(P.fupper, hx, hy, ex, ey, 19, 9, 6);
   };
   const hind = (P: Record<DPart, Img>, hx: number, hy: number, a: number, l: number) => {
     if (p.sit) {
@@ -1563,7 +1563,7 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
       const ky = hy + Math.cos(1.15 + q) * 23;
       const fx = kx + Math.sin(0.25 + q) * 15;
       const fy = ky + Math.cos(0.25 + q) * 15;
-      bone(P.hfoot, kx, ky, fx, fy, 11, 4, 4, -1);
+      bone(P.hfoot, kx, ky, fx, fy, 14, 5, 5, 1);
       bone(P.hthigh, hx, hy, kx, ky, 28, 11, 6);
       return;
     }
@@ -1577,9 +1577,9 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
     const a3 = a + 0.15 + t * 0.6;
     const fx = hox + Math.sin(a3) * l * 0.36;
     const fy = hoy + Math.cos(a3) * l * 0.36;
-    bone(P.hfoot, hox, hoy, fx, fy, 10.5, 3.5, 4.5, -1);
-    bone(P.hshank, kx, ky, hox, hoy, 12, 5, 4);
-    bone(P.hthigh, hx, hy, kx, ky, 25, 11, 5);
+    bone(P.hfoot, hox, hoy, fx, fy, 14, 4.5, 5, 1);
+    bone(P.hshank, kx, ky, hox, hoy, 15.5, 6, 5);
+    bone(P.hthigh, hx, hy, kx, ky, 27, 12, 6);
   };
   const tx = -47 + rx;
   const ty = -56 + ry;
@@ -1609,7 +1609,7 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
   c.save();
   c.translate(47, -73 + hd);
   c.rotate((p.headRot || 0) + 0.06);
-  const hw = 62;
+  const hw = 57;
   const hh = hw * (head.height / head.width);
   c.drawImage(head, -hw * (head === N.headopen ? 0.5 : 0.56), -hh * 0.38, hw, hh);
   c.restore();
