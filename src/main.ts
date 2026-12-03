@@ -69,3 +69,21 @@ for (const ev of ['touchend', 'pointerup', 'mouseup', 'click', 'keydown']) {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && Audio.ctx) Audio.unlock();
 });
+
+// Browsers and GitHub Pages keep the old page for a while after an update. Check for a
+// newer build once at start, and reload into it (once per session) if there is one.
+(async () => {
+  try {
+    const mine = Array.from(document.scripts).map((s) => s.src).find((s) => /assets\/index-[^/]+\.js/.test(s));
+    if (!mine) return;
+    const res = await fetch(`./index.html?check=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const latest = (await res.text()).match(/assets\/index-[^"']+\.js/)?.[0];
+    if (latest && !mine.endsWith(latest) && sessionStorage.getItem('oyg-updated') !== latest) {
+      sessionStorage.setItem('oyg-updated', latest);
+      location.reload();
+    }
+  } catch {
+    /* offline or blocked: keep playing this copy */
+  }
+})();
