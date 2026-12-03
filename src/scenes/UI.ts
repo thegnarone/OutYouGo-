@@ -83,14 +83,35 @@ export class UI extends Phaser.Scene {
       }
     };
     drawFs();
-    const fsOk = sc.fullscreen.available;
-    fsG.setVisible(fsOk);
-    const toggleFs = () => {
-      if (!fsOk) return;
-      if (sc.isFullscreen) sc.stopFullscreen();
-      else sc.startFullscreen();
+    // Home-screen apps already fill the screen, so the button is not needed there
+    const standalone = (navigator as any).standalone === true || window.matchMedia?.('(display-mode: standalone)').matches;
+    const framed = (() => {
+      try {
+        return window.self !== window.top;
+      } catch {
+        return true;
+      }
+    })();
+    const fallback = () => {
+      if (framed) {
+        // inside another page (like the Claude link) the browser blocks full screen: open the game on its own
+        window.open('https://thegnarone.github.io/OutYouGo-/', '_blank');
+        this.toast({ icon: 'stk_unknown', text: 'Full screen', sub: 'Opened the game in its own tab. Tap this button there.' });
+      } else {
+        // iPhone browsers have no full screen; a home-screen icon opens the game without any browser bars
+        this.toast({ icon: 'stk_unknown', text: 'Full screen on iPhone', sub: 'Tap Share, then "Add to Home Screen"' });
+      }
     };
-    if (fsOk) this.add.zone(948, 48, 60, 60).setInteractive({ useHandCursor: true }).on('pointerup', toggleFs);
+    fsG.setVisible(!standalone);
+    const toggleFs = () => {
+      if (standalone) return;
+      if (sc.isFullscreen) return sc.stopFullscreen();
+      if (!sc.fullscreen.available || framed) return fallback();
+      sc.startFullscreen();
+    };
+    sc.on('fullscreenfailed', fallback);
+    sc.on('fullscreenunsupported', fallback);
+    if (!standalone) this.add.zone(948, 48, 60, 60).setInteractive({ useHandCursor: true }).on('pointerup', toggleFs);
     sc.on('enterfullscreen', drawFs);
     sc.on('leavefullscreen', drawFs);
     window.addEventListener('keydown', (e) => {
