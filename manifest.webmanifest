@@ -1,0 +1,10 @@
+{
+  "name": "Out You Go!",
+  "short_name": "Out You Go!",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#2e2a33",
+  "theme_color": "#2e2a33"
+}
