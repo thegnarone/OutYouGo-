@@ -46,8 +46,15 @@ export class Title extends Phaser.Scene {
     const hg = this.add.graphics();
     hg.fillStyle(0xfffaf0, 0.72);
     hg.fillRoundedRect(250, 640, 780, 64, 18);
-    label(this, 640, 660, 'A D move    Space jump    Shift sprint    E touch things    Q hold hands', 21, '#5a4636');
-    label(this, 640, 686, 'Player 2 joins with Enter.  Esc or P shows all the controls.  Gamepads and touch work too.', 17, '#7a5f4a');
+    // a phone or tablet gets touch tips, not keyboard keys
+    const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    if (coarse) {
+      label(this, 640, 660, 'Hold and drag on the left to walk.  Push far to run.', 24, '#5a4636');
+      label(this, 640, 688, 'The big button on the right does whatever is close by.', 20, '#7a5f4a');
+    } else {
+      label(this, 640, 660, 'A D move    Space jump    Shift sprint    E touch things    Q hold hands', 21, '#5a4636');
+      label(this, 640, 686, 'Player 2 joins with Enter.  Esc or P shows all the controls.  Gamepads and touch work too.', 17, '#7a5f4a');
+    }
   }
   private begin() {
     if (this.started) return;
