@@ -1587,8 +1587,8 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
     const a2 = a * 0.78 - 0.06 - bend;
     const fx = ex + Math.sin(a2) * l * 0.5;
     const fy = ey + Math.cos(a2) * l * 0.5;
-    bone(P.flower, ex, ey, fx, fy, 17, 5, 5.5, 1.5);
-    bone(P.fupper, hx, hy, ex, ey, 19, 9, 6);
+    bone(P.flower, ex, ey, fx, fy, 17, 7, 5.5, 0.9);
+    bone(P.fupper, hx, hy, ex, ey, 19, 9, 4);
   };
   const hind = (P: Record<DPart, Img>, hx: number, hy: number, a: number, l: number) => {
     if (p.sit) {
@@ -1602,7 +1602,7 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
       c.rotate(-r0);
       c.translate(30, 38 - DY);
       bone(P.hfoot, wx + 20, -15, wx + 25, -3.5, 15, 5, 5, 1.5);
-      bone(P.hthigh, wx + 2, wy - 2, wx + 21, Math.min(-12, wy + 12), 32, 12, 8);
+      bone(P.hthigh, wx - 5, -25, wx + 21, -15, 35, 14, 8);
       c.restore();
       return;
     }
@@ -1610,13 +1610,13 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
     const a1 = a + 0.22 + t * 0.6;
     const kx = hx + Math.sin(a1) * l * 0.42;
     const ky = hy + Math.cos(a1) * l * 0.42;
-    const a2 = a - 0.45 - t * 0.5;
+    const a2 = a - 0.36 - t * 0.5;
     const hox = kx + Math.sin(a2) * l * 0.38;
     const hoy = ky + Math.cos(a2) * l * 0.38;
-    const a3 = a + 0.05 + t * 0.65;
+    const a3 = a - 0.04 + t * 0.65;
     const fx = hox + Math.sin(a3) * l * 0.36;
     const fy = hoy + Math.cos(a3) * l * 0.36;
-    bone(P.hfoot, hox, hoy, fx, fy, 14, 5, 5, 1.5);
+    bone(P.hfoot, hox, hoy, fx, fy, 13, 3, 5, 3.5);
     bone(P.hshank, kx, ky, hox, hoy, 19, 10, 6);
     bone(P.hthigh, hx, hy, kx, ky, 30, 11, 7, 3);
   };
