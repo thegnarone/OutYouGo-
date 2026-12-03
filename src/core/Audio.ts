@@ -9,7 +9,7 @@
 // Swap in real recordings later by replacing setMood() and sfx().
 import { Save } from './Save';
 
-type Mood = 'none' | 'home' | 'yard' | 'dusk' | 'space' | 'cowboy' | 'pirate';
+type Mood = 'none' | 'home' | 'yard' | 'dusk' | 'space' | 'cowboy' | 'pirate' | 'bedroom' | 'kitchen' | 'race' | 'fort' | 'dogs' | 'battle' | 'port' | 'chase' | 'title';
 
 const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -73,6 +73,69 @@ const SONGS: Record<string, Song> = {
     chords: [[38, 57, 62, 65], [36, 55, 60, 64], [38, 57, 62, 65], [45, 57, 60, 64], [41, 57, 60, 65], [36, 55, 60, 64], [38, 57, 62, 65], [45, 57, 61, 64]],
     figures: [[1, 3, 2, 1, 3, 2, 1, 3], [1, 2, 3, 1, 2, 3, 2, 3], [1, 3, 2, 1, 3, 2, 3, 2], [1, 2, 3, 2, 1, 3, 2, 1]],
     melody: [62, _, 65, 69, _, 65, 62, _, 60, _, 64, 67, _, 64, 60, _, 62, _, 65, 69, _, 72, 74, _, 72, _, 69, _, _, _, o, o, 69, _, 72, 77, _, 72, 69, _, 67, _, 72, 76, _, 72, 67, _, 65, 69, 74, _, 72, 69, 65, _, 64, _, 61, _, 62, _, _, o],
+  },
+  // playful C major: toy-box bells over soft electric piano
+  bedroom: {
+    bpm: 92, swing: 0.12, drums: 'brush', comp: 'epiano', lead: 'bell', pad: 0.02,
+    chords: [[36, 55, 60, 64], [45, 57, 60, 64], [41, 57, 60, 65], [43, 55, 59, 62], [36, 55, 60, 64], [40, 55, 59, 64], [41, 57, 60, 65], [43, 55, 59, 65]],
+    figures: [[1, o, 2, 3, o, 2, o, o], [2, o, 3, o, 2, 1, o, o], [1, 2, o, 3, o, o, 2, o], [3, o, 2, o, 1, o, o, o]],
+    melody: [67, _, 64, _, 67, _, 72, _, 69, _, _, 67, 64, _, o, o, 65, _, 69, _, 72, _, 69, _, 67, _, _, _, o, o, 62, 64, 67, _, 64, _, 67, _, 72, _, 71, _, _, 67, 64, _, o, o, 65, 67, 69, _, 72, _, 69, _, 67, _, 62, _, 60, _, _, o],
+  },
+  // pancake time: a quick G major rag on the electric piano
+  kitchen: {
+    bpm: 126, swing: 0.22, drums: 'brush', comp: 'epiano', lead: 'epiano', pad: 0.012,
+    chords: [[43, 55, 59, 62], [40, 56, 59, 62], [45, 57, 60, 64], [38, 54, 57, 60], [43, 55, 59, 62], [36, 55, 60, 64], [38, 54, 57, 60], [43, 55, 59, 62]],
+    figures: [[1, o, 3, 2, o, 3, o, 2], [1, o, 2, 3, o, 2, 3, o], [1, 3, o, 2, o, 3, 2, o], [1, o, 3, o, 2, 3, o, o]],
+    melody: [62, 64, 67, _, 71, _, 67, _, 68, _, 71, _, 74, _, o, o, 72, _, 69, _, 64, _, 69, _, 66, _, _, 62, o, o, o, 62, 62, 64, 67, _, 71, _, 74, _, 76, _, 72, _, 67, _, 64, _, 66, _, 69, _, 72, _, 69, _, 67, _, _, _, o, o, o, o],
+  },
+  // toy car races: driving E minor guitar with a train beat
+  race: {
+    bpm: 132, swing: 0.06, drums: 'train', comp: 'guitar', lead: 'guitar', pad: 0.012,
+    chords: [[40, 55, 59, 64], [40, 55, 59, 64], [43, 55, 59, 62], [38, 54, 57, 62], [40, 55, 59, 64], [36, 55, 60, 64], [38, 54, 57, 62], [47, 54, 57, 63]],
+    figures: [[9, o, o, 9, o, 9, o, o], [9, o, 9, o, o, 9, o, 9], [9, o, o, 9, o, 9, 9, o], [9, o, 9, o, 9, o, o, 9]],
+    melody: [64, _, 67, _, 71, _, 67, _, 69, 67, 64, _, _, _, o, o, 67, _, 71, _, 74, _, 71, _, 69, _, 66, _, 62, _, o, o, 64, _, 67, _, 71, _, 76, _, 72, _, _, 71, 67, _, o, o, 69, _, 66, 69, 74, _, 69, _, 71, _, _, _, 63, _, _, o],
+  },
+  // blanket fort: hushed D dorian, bells in the dark
+  fort: {
+    bpm: 72, swing: 0, drums: 'none', comp: 'bell', lead: 'epiano', pad: 0.035,
+    chords: [[38, 57, 60, 65], [43, 55, 59, 62], [38, 57, 60, 65], [45, 57, 60, 64], [41, 57, 60, 65], [43, 55, 59, 62], [40, 55, 59, 64], [38, 57, 62, 65]],
+    figures: [[1, o, 3, o, 2, o, o, o], [o, 2, o, o, 3, o, 1, o], [1, o, o, 2, o, o, 3, o], [2, o, 3, o, o, o, 1, o]],
+    melody: [62, _, _, 65, _, _, 69, _, 67, _, _, _, 62, _, _, o, 65, _, _, 69, _, _, 72, _, 69, _, _, _, _, _, o, o, 69, _, _, 72, _, _, 69, _, 67, _, _, 71, _, _, 67, _, 64, _, _, 67, _, _, 64, _, 62, _, _, _, _, _, _, o],
+  },
+  // dog course: a bouncy A major reel
+  dogs: {
+    bpm: 124, swing: 0.14, drums: 'folk', comp: 'guitar', lead: 'harmonica', pad: 0.01,
+    chords: [[45, 52, 57, 61], [38, 54, 57, 62], [45, 52, 57, 61], [40, 52, 56, 59], [45, 52, 57, 61], [38, 54, 57, 62], [40, 52, 56, 59], [45, 52, 57, 61]],
+    figures: [[1, 3, 2, 3, 1, 3, 2, 3], [1, 2, 3, 2, 1, 2, 3, 2], [1, 3, 2, 3, 2, 3, 1, 3], [1, 2, 3, 1, 2, 3, 2, 1]],
+    melody: [69, _, 73, _, 76, _, 73, _, 74, _, 71, _, 69, _, 66, _, 69, _, 73, _, 76, 73, 69, _, 68, _, _, _, o, o, 64, _, 69, _, 73, _, 76, _, 73, _, 74, 76, 74, _, 71, _, 69, _, 68, _, 71, _, 76, _, 71, _, 69, _, _, _, o, o, o, o],
+  },
+  // sea battle: a hard-driving D minor war dance
+  battle: {
+    bpm: 138, swing: 0.1, drums: 'train', comp: 'guitar', lead: 'harmonica', pad: 0.02,
+    chords: [[38, 57, 62, 65], [38, 57, 62, 65], [46, 58, 62, 65], [36, 55, 60, 64], [38, 57, 62, 65], [43, 55, 58, 62], [45, 57, 61, 64], [45, 55, 61, 64]],
+    figures: [[9, o, 9, 9, o, 9, o, 9], [9, o, o, 9, 9, o, 9, o], [9, 9, o, 9, o, 9, o, o], [9, o, 9, o, 9, 9, o, 9]],
+    melody: [62, _, 62, 65, 69, _, 65, _, 64, _, 62, _, 57, _, o, o, 62, _, 65, 70, _, 69, 65, _, 67, _, 64, _, 60, _, o, o, 62, _, 62, 65, 69, _, 74, _, 70, _, 69, _, 67, _, 62, _, 64, _, 69, _, 73, _, 69, _, 69, _, _, _, o, o, 57, _],
+  },
+  // the harbour market: sunny C major with a skipping beat
+  port: {
+    bpm: 104, swing: 0, drums: 'folk', comp: 'guitar', lead: 'bell', pad: 0.014,
+    chords: [[36, 55, 60, 64], [41, 57, 60, 65], [43, 55, 59, 62], [36, 55, 60, 64], [36, 55, 60, 64], [41, 57, 60, 65], [43, 55, 59, 62], [36, 55, 60, 64]],
+    figures: [[1, o, 3, 2, o, 3, 1, o], [1, o, 2, 3, o, 2, o, 3], [1, 3, o, 2, o, 3, 2, o], [1, o, 3, o, 2, 3, o, 1]],
+    melody: [64, _, 67, _, o, 64, 67, _, 69, _, 65, _, _, o, o, o, 67, _, 71, _, o, 67, 62, _, 64, _, _, _, o, o, 60, 62, 64, _, 67, _, o, 72, 67, _, 69, _, 72, _, 69, _, 65, _, 67, _, 62, _, 65, _, 59, _, 60, _, _, _, o, o, o, o],
+  },
+  // space challenges: racing A minor arpeggios
+  chase: {
+    bpm: 116, swing: 0, drums: 'brush', comp: 'bell', lead: 'epiano', pad: 0.03,
+    chords: [[45, 57, 60, 64], [41, 57, 60, 65], [36, 55, 60, 64], [43, 55, 59, 62], [45, 57, 60, 64], [41, 57, 60, 65], [38, 57, 62, 65], [40, 56, 59, 64]],
+    figures: [[1, 2, 3, 2, 1, 2, 3, 2], [1, 3, 2, 3, 1, 3, 2, 3], [3, 2, 1, 2, 3, 2, 1, 2], [1, 2, 3, 1, 2, 3, 1, 2]],
+    melody: [69, _, _, 72, _, _, 76, _, 77, _, 76, _, 72, _, o, o, 67, _, _, 72, _, _, 76, _, 74, _, _, _, 71, _, o, o, 69, _, _, 72, _, _, 76, _, 77, _, 76, 72, 69, _, o, o, 74, _, 72, _, 69, _, 65, _, 68, _, _, _, o, o, o, o],
+  },
+  // title: a setting-out tune in G major, strummed and whistled on the guitar
+  title: {
+    bpm: 96, swing: 0.1, drums: 'folk', comp: 'guitar', lead: 'guitar', pad: 0.018,
+    chords: [[43, 55, 59, 62], [36, 55, 60, 64], [43, 55, 59, 62], [38, 54, 57, 62], [40, 55, 59, 64], [36, 55, 60, 64], [38, 54, 57, 62], [43, 55, 59, 62]],
+    figures: [[9, o, o, 9, o, o, 9, o], [9, o, 9, o, o, 9, o, o], [9, o, o, 9, o, 9, o, o], [9, o, o, 9, o, o, 9, 9]],
+    melody: [62, _, 67, _, _, 71, 74, _, 72, _, _, 67, 64, _, o, o, 62, _, 67, _, _, 71, 74, _, 69, _, _, _, o, o, 62, _, 64, _, 67, _, _, 71, 76, _, 72, _, _, 76, 79, _, o, o, 78, _, 74, _, 69, _, 66, _, 67, _, _, _, o, o, o, o],
   },
 };
 
@@ -256,13 +319,21 @@ class AudioImpl {
       lfo(g.gain, 0.07, vol * 0.7);
       lfo(f.frequency, 0.05, freq * 0.4);
     };
-    if (m === 'yard') {
+    if (m === 'yard' || m === 'dogs' || m === 'title') {
       wind(520, 0.05);
       out.gain.linearRampToValueAtTime(1, now + 2);
     } else if (m === 'dusk') {
       wind(360, 0.045);
       out.gain.linearRampToValueAtTime(1, now + 2);
-    } else if (m === 'space') {
+    } else if (m === 'pirate' || m === 'battle' || m === 'port') {
+      // surf: slow washes of low noise
+      wind(300, 0.06);
+      wind(700, 0.02);
+      out.gain.linearRampToValueAtTime(1, now + 2);
+    } else if (m === 'cowboy') {
+      wind(280, 0.04);
+      out.gain.linearRampToValueAtTime(1, now + 2);
+    } else if (m === 'space' || m === 'chase') {
       // a slow, deep hum that breathes
       [55, 82.4, 110.3].forEach((f, i) => {
         const o = ctx.createOscillator();
@@ -279,7 +350,7 @@ class AudioImpl {
         lfo(g.gain, 0.05 + i * 0.03, [0.03, 0.02, 0.01][i]);
       });
       out.gain.linearRampToValueAtTime(1, now + 3);
-    } else if (m === 'home') {
+    } else if (m === 'home' || m === 'bedroom' || m === 'kitchen' || m === 'fort') {
       wind(240, 0.012);
       out.gain.linearRampToValueAtTime(1, now + 2);
     }
@@ -288,7 +359,7 @@ class AudioImpl {
   /** occasional living sounds on top of the bed */
   private critters(now: number) {
     if (now < this.nextCritter) return;
-    if (this.mood === 'yard') {
+    if (this.mood === 'yard' || this.mood === 'dogs' || this.mood === 'title') {
       this.bird();
       this.nextCritter = now + 4 + Math.random() * 7;
     } else if (this.mood === 'dusk') {

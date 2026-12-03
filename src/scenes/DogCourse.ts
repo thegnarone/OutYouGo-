@@ -81,7 +81,7 @@ export class DogCourse extends Phaser.Scene {
     this.ui = [];
     this.phase = 'build';
     this.game.registry.set('modal', true);
-    Audio.setMood('yard');
+    Audio.setMood('dogs');
     ensureCrayon(this);
     this.cameras.main.fadeIn(400, 246, 236, 217);
     const T = this.textures;

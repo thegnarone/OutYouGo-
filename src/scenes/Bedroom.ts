@@ -40,7 +40,7 @@ export class Bedroom extends PlayScene {
     this.dusk = !!this.game.registry.get('dinner');
     this.napping = false;
     this.setupWorld(W, 720, FLOOR, 2400, true);
-    Audio.setMood(this.dusk ? 'dusk' : 'home');
+    Audio.setMood(this.dusk ? 'dusk' : 'bedroom');
     this.game.registry.set('modal', false);
     const T = this.textures;
 

@@ -76,7 +76,7 @@ export class CarRace extends Phaser.Scene {
     this.smashed = 0;
     this.camX = 0;
     this.game.registry.set('modal', true);
-    Audio.setMood('home');
+    Audio.setMood('race');
     this.cameras.main.fadeIn(400, 246, 236, 217);
     this.cameras.main.setBounds(0, 0, WW, 720);
     const T = this.textures;

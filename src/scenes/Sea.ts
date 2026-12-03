@@ -503,6 +503,7 @@ export class Sea extends Phaser.Scene {
     this.steer = undefined;
     this.clearUi();
     Audio.sfx('select');
+    Audio.setMood('port');
     if (this.textures.exists('port_bg')) this.keep(this.add.image(640, 360, 'port_bg').setDisplaySize(1280, 720), 90);
     else this.keep(this.add.rectangle(640, 360, 1280, 720, 0x7fc6d8), 90);
     this.keep(paper(this, 600, 560).setPosition(330, 372));
@@ -555,6 +556,7 @@ export class Sea extends Phaser.Scene {
   private closePort() {
     this.clearUi();
     this.docked = false;
+    Audio.setMood('pirate');
     Audio.sfx('flip');
   }
 

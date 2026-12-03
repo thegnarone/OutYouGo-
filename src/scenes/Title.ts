@@ -17,6 +17,7 @@ export class Title extends Phaser.Scene {
     if (!ART.pixel) paintCamera(this);
     this.started = false;
     this.game.registry.set('modal', true);
+    Audio.setMood('title');
     this.add.image(640, 360, 'sky_day');
     this.add.tileSprite(640, 470, 1280, 380, 'hills').setAlpha(0.9);
     this.add.tileSprite(640, 500, 1280, 440, 'trees_far').setAlpha(0.85);

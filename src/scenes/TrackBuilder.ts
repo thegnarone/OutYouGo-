@@ -107,7 +107,7 @@ export class TrackBuilder extends Phaser.Scene {
     this.blocks = [];
     this.phase = 'build';
     this.game.registry.set('modal', true);
-    Audio.setMood('home');
+    Audio.setMood('race');
     ensureCrayon(this);
     this.cameras.main.fadeIn(400, 246, 236, 217);
     const T = this.textures;

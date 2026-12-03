@@ -66,7 +66,7 @@ export class MeteorDodge extends Phaser.Scene {
     const cfg = SET[this.diff];
     this.left = cfg.time * 1000;
     this.game.registry.set('modal', false);
-    Audio.setMood('space');
+    Audio.setMood('chase');
     this.cameras.main.fadeIn(400, 58, 54, 96);
     this.physics.world.gravity.y = 800;
     this.physics.world.setBounds(40, -500, 1200, 1300);

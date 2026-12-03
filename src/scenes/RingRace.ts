@@ -67,7 +67,7 @@ export class RingRace extends Phaser.Scene {
     this.vy = 0;
     this.worldW = 900 + cfg.rings * GAP + 700;
     this.game.registry.set('modal', true); // hides the walking buttons; the rocket follows a finger
-    Audio.setMood('space');
+    Audio.setMood('chase');
     this.cameras.main.fadeIn(400, 58, 54, 96);
 
     this.add.image(640, 360, 'space_sky').setScrollFactor(0);

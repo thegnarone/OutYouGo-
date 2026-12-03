@@ -77,7 +77,7 @@ export class BlanketFort extends Phaser.Scene {
     this.night = undefined;
     this.phase = 'build';
     this.game.registry.set('modal', true);
-    Audio.setMood('home');
+    Audio.setMood('fort');
     ensureCrayon(this);
     this.cameras.main.fadeIn(400, 246, 236, 217);
     const T = this.textures;

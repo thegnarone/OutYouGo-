@@ -58,7 +58,7 @@ export class Pancakes extends Phaser.Scene {
     this.stack = [];
     this.nav = undefined;
     this.game.registry.set('modal', true);
-    Audio.setMood('home');
+    Audio.setMood('kitchen');
     this.cameras.main.fadeIn(400, 246, 236, 217);
 
     if (this.textures.exists('pk_bg')) this.add.image(575, 330, 'pk_bg').setDisplaySize(1460, 821);

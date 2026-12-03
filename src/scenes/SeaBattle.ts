@@ -74,7 +74,7 @@ export class SeaBattle extends Phaser.Scene {
     this.maxHp = 6 + this.level;
     this.hp = this.maxHp - (data?.first ? 1 : 0);
     this.game.registry.set('modal', true);
-    Audio.setMood('pirate');
+    Audio.setMood('battle');
     ensureCrayon(this);
     ensureOutfit(this, 'pirate');
     this.makeTextures();

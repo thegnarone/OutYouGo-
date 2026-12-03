@@ -42,7 +42,7 @@ export class Socks extends Phaser.Scene {
     this.busy = false;
     this.finished = false;
     this.game.registry.set('modal', true);
-    Audio.setMood('home');
+    Audio.setMood('bedroom');
     this.cameras.main.fadeIn(400, 246, 236, 217);
 
     if (this.textures.exists('sock_bg')) this.add.image(684, 393, 'sock_bg').setDisplaySize(1408, 792);
