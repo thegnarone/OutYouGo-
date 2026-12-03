@@ -7,7 +7,7 @@
 import Phaser from 'phaser';
 import { brushPaint } from './brush';
 
-const SKIP = new Set(['p_spark', 'p_dust', 'p_flame', 'p_drop', 'p_dirt', 'p_leaf', 'p_heart', 'p_note', 'p_star', 'sunrays', 'tree_shade', 'paper', 'vignette', 'room_light', 'window_beam', 'tap_ring', 'bubble', 'glow_soft', 'haze', 'mote', 'shaft', 'twinkle', 'panel', 'card', 'pill', 'slot', 'prompt', 'arrow', 'stardust_bit']);
+const SKIP = new Set(['ball', 'frisbee', 'p_spark', 'p_dust', 'p_flame', 'p_drop', 'p_dirt', 'p_leaf', 'p_heart', 'p_note', 'p_star', 'sunrays', 'tree_shade', 'paper', 'vignette', 'room_light', 'window_beam', 'tap_ring', 'bubble', 'glow_soft', 'haze', 'mote', 'shaft', 'twinkle', 'panel', 'card', 'pill', 'slot', 'prompt', 'arrow', 'stardust_bit']);
 const FIGURES = new Set(['kid', 'toddler', 'mom', 'dog', 'dog_space']);
 const SCENERY = new Set(['sky_day', 'sky_dusk', 'space_sky', 'space_far', 'hills', 'trees_far', 'house_wall', 'house_wall_low', 'house_floor', 'grass', 'fg_grass', 'moon_ground', 'cloud', 'tree', 'bush', 'house_back', 'fence', 'rainbow', 'stove_close', 'moon_a', 'moon_b', 'moon_c', 'moon_s', 'desert_sky', 'mesas', 'buttes', 'sand', 'cabin']);
 

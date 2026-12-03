@@ -10,7 +10,7 @@ import { Save } from '../core/Save';
 import { COLLECTIBLES } from '../config/collectibles';
 import { WORLDS } from '../config/worlds';
 import { Kid } from '../entities/Kid';
-import { PlayScene } from './PlayScene';
+import { PlayScene, Interactable } from './PlayScene';
 import { mirrorStrip } from '../art/painted';
 import { tileStrip } from '../ui/widgets';
 
@@ -31,6 +31,7 @@ export class Yard extends PlayScene {
   private water!: Phaser.GameObjects.Particles.ParticleEmitter;
   private cat?: Phaser.GameObjects.Sprite;
   private ball!: Phaser.GameObjects.Image;
+  private frisbee!: Phaser.GameObjects.Image;
   private wagon!: Phaser.GameObjects.Image;
   private wagonOwner?: Kid;
   private wagonRider?: Kid;
@@ -107,9 +108,12 @@ export class Yard extends PlayScene {
     this.wagon = this.add.image(1180, G + 4, 'wagon').setOrigin(0.5, 1).setDepth(19);
     this.addInteract({ label: 'Wagon', x: 0, y: 0, target: this.wagon, r: 90, enabled: () => !this.swing, action: (k) => this.toggleWagon(k) });
 
-    // ball for fetch
-    this.ball = this.add.image(600, G - 18, 'ball').setDepth(23).setData('free', true);
-    this.addInteract({ label: 'Pick up', x: 0, y: 0, target: this.ball, r: 70, enabled: () => !!this.ball.getData('free') && !this.kid1.carrying && !this.kid2.carrying, action: (k) => this.pickBall(k) });
+    // toys for fetch: a ball, and a Frisbee that floats a long way
+    this.ball = this.add.image(600, G - 11, 'ball').setDepth(23).setData('free', true).setData('kind', 'ball');
+    this.frisbee = this.add.image(700, G - 6, 'frisbee').setDepth(23).setData('free', true).setData('kind', 'frisbee');
+    for (const toy of [this.ball, this.frisbee]) {
+      this.addInteract({ label: 'Pick up', x: 0, y: 0, target: toy, r: 60, enabled: () => !!toy.getData('free') && !this.kid1.carrying && !this.kid2.carrying, action: (k) => this.pickToy(k, toy) });
+    }
     this.events.off('fetched');
     this.events.on('fetched', (n: number) => n >= 3 && this.awardSticker('fetch'));
 
@@ -234,6 +238,12 @@ export class Yard extends PlayScene {
     }
     const dogWith = !!this.game.registry.get('dogWith');
     this.spawnDog(dogWith ? this.kid1.x - 140 : 380, G - 4, '', !dogWith);
+    // take a toy back out of the dog's mouth
+    this.takeToy = this.addInteract({ label: 'Take ball', x: 0, y: 0, target: this.dog!, r: 95, enabled: () => !!this.dog?.holding, action: (k) => {
+      if (k.carrying) return;
+      const toy = this.dog!.takeToy();
+      if (toy) this.pickToy(k, toy);
+    } });
 
     if (this.dusk) {
       this.kidLights(lm, 230, 0xb8b0e8, 0.55);
@@ -363,38 +373,43 @@ export class Yard extends PlayScene {
   }
 
   // ---- fetch
-  private pickBall(kid: Kid) {
-    this.ball.setData('free', false).setVisible(false);
-    kid.setCarry('ball', 'ball');
+  private takeToy!: Interactable;
+  private pickToy(kid: Kid, toy: Phaser.GameObjects.Image) {
+    toy.setData('free', false).setVisible(false);
+    kid.setCarry(toy.getData('kind'), toy.texture.key);
+  }
+  private toyOf(kind: string | null) {
+    return kind === 'ball' ? this.ball : kind === 'frisbee' ? this.frisbee : undefined;
   }
   protected useCarried(kid: Kid) {
-    if (kid.carrying !== 'ball') return;
+    const toy = this.toyOf(kid.carrying);
+    if (!toy) return;
+    const disc = toy === this.frisbee;
     kid.setCarry(null);
     kid.pose('cheer', 400);
-    const ball = this.ball;
-    ball.setVisible(true).setPosition(kid.x + kid.facing * 24, kid.y - 70).setData('landed', false);
-    const tx = Phaser.Math.Clamp(kid.x + kid.facing * 520, 80, W - 80);
+    toy.setVisible(true).setPosition(kid.x + kid.facing * 24, kid.y - 70).setData('landed', false).setAngle(0);
+    const tx = Phaser.Math.Clamp(kid.x + kid.facing * (disc ? 980 : 520), 80, W - 80);
+    const rest = G - toy.displayHeight / 2 - 2;
     Audio.sfx('flip');
-    this.tweens.add({ targets: ball, x: tx, duration: 900, ease: 'Sine.out' });
-    this.tweens.add({
-      targets: ball,
-      y: kid.y - 240,
-      duration: 420,
-      ease: 'Quad.out',
-      yoyo: false,
-      onComplete: () =>
-        this.tweens.add({
-          targets: ball,
-          y: G - 18,
-          duration: 480,
-          ease: 'Bounce.out',
-          onComplete: () => {
-            ball.setData('landed', true);
-            if (!this.dog?.withKids || !this.dog.fetch(ball)) ball.setData('free', true);
-          },
-        }),
-    });
-    this.tweens.add({ targets: ball, angle: 720 * kid.facing, duration: 900 });
+    const landed = () => {
+      toy.setData('landed', true);
+      if (!(this.dog?.withKids && (this.dog.chasing(toy) || this.dog.fetch(toy, kid)))) toy.setData('free', true);
+    };
+    // the dog is off as soon as it leaves the hand
+    if (this.dog?.withKids) this.dog.fetch(toy, kid);
+    if (disc) {
+      // a Frisbee climbs a little, then floats flat for a long way before it settles
+      this.tweens.add({ targets: toy, x: tx, duration: 2300, ease: 'Sine.out' });
+      this.tweens.add({ targets: toy, y: kid.y - 150, duration: 500, ease: 'Sine.out', onComplete: () =>
+        this.tweens.add({ targets: toy, y: kid.y - 128, duration: 1100, ease: 'Sine.inOut', onComplete: () =>
+          this.tweens.add({ targets: toy, y: rest, duration: 700, ease: 'Sine.in', onComplete: landed }) }) });
+      this.tweens.add({ targets: toy, angle: { from: -10 * kid.facing, to: 6 * kid.facing }, duration: 380, yoyo: true, repeat: 2, onComplete: () => toy.setAngle(0) });
+    } else {
+      this.tweens.add({ targets: toy, x: tx, duration: 900, ease: 'Sine.out' });
+      this.tweens.add({ targets: toy, y: kid.y - 240, duration: 420, ease: 'Quad.out', onComplete: () =>
+        this.tweens.add({ targets: toy, y: rest, duration: 480, ease: 'Bounce.out', onComplete: landed }) });
+      this.tweens.add({ targets: toy, angle: 720 * kid.facing, duration: 900 });
+    }
   }
 
   // ---- wagon
@@ -462,6 +477,11 @@ export class Yard extends PlayScene {
     super.update(time, delta);
     this.updateSwing(delta);
     this.updateWagon();
+    // the dog cannot keep still while somebody is holding one of his toys
+    const holder = [this.kid1, this.kid2].find((k) => this.toyOf(k.carrying));
+    if (holder && this.dog?.withKids && !this.dog.excited) this.dog.excite(holder);
+    const held = this.dog?.holding;
+    if (held) this.takeToy.label = held === this.frisbee ? 'Take Frisbee' : 'Take ball';
     const kids = [this.kid1, this.kid2];
 
     // puddles: a splash and a giggle, never a problem

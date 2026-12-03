@@ -10,7 +10,7 @@ def blur(a,s):
     return sum(k[i]*p[i:i+a.shape[0],:] for i in range(2*r+1))
 def grow(m,n): return np.asarray(Image.fromarray((m*255).astype(np.uint8)).filter(ImageFilter.MaxFilter(n)))>127
 def shrink(m,n): return np.asarray(Image.fromarray((m*255).astype(np.uint8)).filter(ImageFilter.MinFilter(n)))>127
-def soften(im,glasses=True,amount=0.9,sig=7,headfrac=0.2):
+def soften(im,glasses=True,amount=0.9,sig=7,headfrac=0.2,newface=False):
     full=np.asarray(im.convert('RGB')).copy()
     a=full.astype(np.float32); R,G,B=a[...,0],a[...,1],a[...,2]
     H,W=R.shape
@@ -56,12 +56,33 @@ def soften(im,glasses=True,amount=0.9,sig=7,headfrac=0.2):
         sm=blur(out[...,c]*face,sig)/fs
         out[...,c]=out[...,c]*(1-w)+sm*w
     full[cy0:cy1,cx0:cx1]=out.clip(0,255).astype(np.uint8)
-    return Image.fromarray(full)
+    res=Image.fromarray(full)
+    if newface:
+        # a quiet, simple face in place of the blurred one: an eye, a brow and a small mouth
+        from PIL import ImageDraw
+        figF=(np.minimum(full[...,0].astype(int),full[...,2].astype(int))-full[...,1].astype(int))<60
+        def front(yy):
+            row=np.where(figF[int(yy),bx0:bx1])[0]
+            return bx0+row.max() if len(row)>hw*0.3 else None
+        hs=min(hw,hh*1.1)
+        ey=y0+hh*0.66; my=y0+hh*0.93
+        fe,fm=front(ey) or int(x1+hs*0.08),front(my) or int(x1+hs*0.05)
+        if True:
+            ov=Image.new('RGBA',res.size,(0,0,0,0)); d=ImageDraw.Draw(ov)
+            ex=fe-hs*0.17; r=hs*0.036
+            d.ellipse((ex-r,ey-r*1.25,ex+r,ey+r*1.25),fill=(62,40,34,215))
+            d.line((ex-r*2.6,ey-r*3.0,ex+r*1.6,ey-r*3.3),fill=(150,96,52,150),width=max(2,int(hs*0.022)))
+            mx=fm-hs*0.13
+            d.line((mx-hs*0.07,my+hs*0.004,mx+hs*0.02,my-hs*0.012),fill=(150,78,70,170),width=max(2,int(hs*0.02)))
+            ov=ov.filter(ImageFilter.GaussianBlur(1.6))
+            a2=np.asarray(ov).copy(); a2[...,3]=np.where(figF,a2[...,3],0)
+            res=Image.alpha_composite(res.convert('RGBA'),Image.fromarray(a2,'RGBA')).convert('RGB')
+    return res
 if __name__=='__main__':
     import sys
     rows=[]
     for p,gl in [('ch/out/kid_00.png',True),('ch/out/kid_18.png',True),('ch/out/kid_28.png',True),('ch/out/kid_21.png',True),('ch/out/toddler_00.png',False),('ch/out/toddler_20.png',False)]:
-        im=Image.open(p).convert('RGB'); o=soften(im,gl)
+        im=Image.open(p).convert('RGB'); o=soften(im,gl,newface=gl)
         rows.append((im.crop((250,0,750,420)),o.crop((250,0,750,420))))
     bg=Image.new('RGB',(500*len(rows),840))
     for i,(x,y) in enumerate(rows): bg.paste(x,(i*500,0)); bg.paste(y,(i*500,420))

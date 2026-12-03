@@ -29,7 +29,7 @@ def fit(k,f,src,p):
     if k=='dog': raw=Image.open(p).convert('RGB')
     elif os.path.exists(sp): raw=Image.open(sp)
     else:
-        os.makedirs('ch/soft',exist_ok=True); raw=face.soften(Image.open(p).convert('RGB'),k=='kid',headfrac=0.2 if k=='kid' else 0.3); raw.save(sp)
+        os.makedirs('ch/soft',exist_ok=True); raw=face.soften(Image.open(p).convert('RGB'),k=='kid',headfrac=0.2 if k=='kid' else 0.3,newface=(k=='kid')); raw.save(sp)
     im=key(raw); pw,ph=PAD[k]
     sc=ph*SC/im.height/NORM[k]
     im=im.resize((round(im.width*sc),round(im.height*sc)),Image.LANCZOS)

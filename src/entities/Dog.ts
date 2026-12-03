@@ -8,7 +8,7 @@ import type { Kid } from './Kid';
 import { bubble } from '../ui/widgets';
 import { DOG_ORIGIN_Y } from '../art/characters';
 
-type State = 'wait' | 'follow' | 'gag' | 'zoom' | 'dig' | 'fetch' | 'return' | 'boost';
+type State = 'wait' | 'follow' | 'gag' | 'zoom' | 'dig' | 'fetch' | 'return' | 'boost' | 'excite';
 
 export class Dog extends Phaser.Physics.Arcade.Sprite {
   mode: State = 'follow';
@@ -72,7 +72,7 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
   }
 
   get pettable() {
-    return this.mode === 'wait' || this.mode === 'follow' || (this.mode === 'gag' && this.belly);
+    return !this.hasBall && (this.mode === 'wait' || this.mode === 'follow' || (this.mode === 'gag' && this.belly));
   }
   get withKids() {
     return this.mode !== 'wait';
@@ -212,13 +212,54 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
     this.boostKid = kid;
     this.until = this.ps.time.now + 3000;
   }
-  fetch(ball: Phaser.GameObjects.Image) {
-    if (this.mode !== 'follow' && this.mode !== 'gag') return false;
-    this.endGag();
+  fetch(ball: Phaser.GameObjects.Image, thrower?: Kid) {
+    if (this.mode !== 'follow' && this.mode !== 'gag' && this.mode !== 'excite') return false;
+    if (this.mode === 'gag') this.endGag();
+    if (this.hasBall && this.ball !== ball) this.dropToy();
     this.ball = ball;
     this.hasBall = false;
+    this.thrower = thrower;
     this.mode = 'fetch';
     return true;
+  }
+  chasing(toy: Phaser.GameObjects.Image) {
+    return this.ball === toy && (this.mode === 'fetch' || this.mode === 'return');
+  }
+  private thrower?: Kid;
+  private exciteKid?: Kid;
+  private exciteSide = 1;
+  /** the toy in his mouth, if he is carrying one about */
+  get holding(): Phaser.GameObjects.Image | undefined {
+    return this.hasBall && this.mode !== 'return' && this.mode !== 'fetch' ? this.ball : undefined;
+  }
+  /** a kid takes the toy out of his mouth */
+  takeToy() {
+    const t = this.holding;
+    if (!t) return undefined;
+    this.hasBall = false;
+    this.ball = undefined;
+    this.ps.fx.heart.emitParticleAt(this.x, this.y - 70, 2);
+    return t;
+  }
+  /** put down whatever he is carrying */
+  dropToy() {
+    if (!this.hasBall || !this.ball) return;
+    const t = this.ball;
+    this.hasBall = false;
+    this.ball = undefined;
+    t.setPosition(this.x + this.facing * 44, this.ps.groundY - t.displayHeight / 2 - 2).setAngle(0);
+    t.setData('landed', false).setData('free', true);
+  }
+  /** somebody is holding a toy: he cannot keep still */
+  excite(kid: Kid) {
+    if (this.mode !== 'follow' || this.hasBall) return;
+    this.mode = 'excite';
+    this.exciteKid = kid;
+    this.exciteSide = kid.facing;
+    Audio.sfx('bark');
+  }
+  get excited() {
+    return this.mode === 'excite';
   }
   /** called by the scene while he is standing in a puddle or sprinkler */
   splash() {
@@ -231,7 +272,7 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
     const s = this.ps;
     const b = this.body as Phaser.Physics.Arcade.Body;
     if (this.snack) this.snack.setPosition(this.x + this.facing * 58, this.y - 52);
-    if (this.hasBall && this.ball) this.ball.setPosition(this.x + this.facing * 60, this.y - 50);
+    if (this.hasBall && this.ball) this.ball.setPosition(this.x + this.facing * 58, this.y - 52 + Math.sin(this.angle * 0.05) * 2).setAngle(0);
 
     if (this.mode === 'wait') {
       b.velocity.x = 0;
@@ -269,21 +310,29 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
         } else if (this.ball) this.moveTo(this.ball.x, 640, 60);
         break;
       case 'return':
-        if (this.moveTo(s.kid1.x, 560, 80)) {
-          this.hasBall = false;
+        if (this.moveTo((this.thrower || s.kid1).x, 560, 80)) {
+          // he brings it back and keeps hold of it until somebody takes it
           this.fetchCount++;
           this.mode = 'follow';
-          const ball = this.ball!;
-          this.ball = undefined;
-          ball.setPosition(this.x + this.facing * 50, s.groundY - 18);
-          ball.setData('landed', false);
-          ball.setData('free', true);
+          this.face((this.thrower || s.kid1).x - this.x);
           s.fx.heart.emitParticleAt(this.x, this.y - 80, 2);
-          this.anim('bark');
-          Audio.sfx('bark');
           s.events.emit('fetched', this.fetchCount);
         }
         break;
+      case 'excite': {
+        const k = this.exciteKid!;
+        if (!k || !k.carrying) {
+          this.mode = 'follow';
+          break;
+        }
+        // dash past the kid, wheel round, dash back, with a bounce and a bark now and then
+        if (this.moveTo(k.x + this.exciteSide * 170, 600, 34)) {
+          this.exciteSide *= -1;
+          if (this.onFloor && Math.random() < 0.6) b.velocity.y = -430;
+          if (Math.random() < 0.35) Audio.sfx('bark');
+        }
+        break;
+      }
       case 'boost': {
         const kid = this.boostKid!;
         if (time > this.until) {

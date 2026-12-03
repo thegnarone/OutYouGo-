@@ -546,16 +546,49 @@ function makeYard(scene: Phaser.Scene) {
       dot(c, '#e9e4d8', x, 96, 9);
     }
   });
-  tex(scene, 'ball', 44, 44, (c, r) => {
-    paint(c, r, '#c9785a', () => E(c, 22, 22, 18, 18), [4, 4, 36, 36], { dabs: 3, edge: 0.4 });
-    c.strokeStyle = CREAM;
-    c.lineWidth = 2.5;
+  // a tennis-size ball and a Frisbee, both sized against the dog's mouth
+  tex(scene, 'ball', 20, 20, (c) => {
+    const g = c.createRadialGradient(12, 7, 1, 10, 10, 9);
+    g.addColorStop(0, '#f4ff8a');
+    g.addColorStop(0.6, '#c9dc3c');
+    g.addColorStop(1, '#7f9422');
+    c.fillStyle = g;
     c.beginPath();
-    c.arc(2, 22, 18, -0.9, 0.9);
+    c.arc(10, 10, 8.5, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = 'rgba(60,70,20,0.7)';
+    c.lineWidth = 1;
+    c.stroke();
+    c.strokeStyle = '#f6f6ea';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.arc(1, 10, 8, -0.8, 0.8);
     c.stroke();
     c.beginPath();
-    c.arc(42, 22, 18, Math.PI - 0.9, Math.PI + 0.9);
+    c.arc(19, 10, 8, Math.PI - 0.8, Math.PI + 0.8);
     c.stroke();
+  });
+  tex(scene, 'frisbee', 34, 12, (c) => {
+    const g = c.createLinearGradient(0, 1, 0, 11);
+    g.addColorStop(0, '#ff8a4a');
+    g.addColorStop(0.5, '#e8502a');
+    g.addColorStop(1, '#a8301c');
+    c.fillStyle = g;
+    c.beginPath();
+    c.ellipse(17, 6, 16, 5, 0, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = 'rgba(90,24,14,0.8)';
+    c.lineWidth = 1;
+    c.stroke();
+    c.strokeStyle = 'rgba(255,226,190,0.9)';
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.ellipse(17, 5, 10, 2.4, 0, Math.PI * 1.05, Math.PI * 1.95);
+    c.stroke();
+    c.fillStyle = 'rgba(255,240,220,0.5)';
+    c.beginPath();
+    c.ellipse(17, 5.5, 4, 1.3, 0, 0, Math.PI * 2);
+    c.fill();
   });
   tex(scene, 'flatrock', 120, 64, (c, r) => {
     paint(c, r, '#a8a39a', () => blobPath(c, 60, 36, 54, 24, new Rng(4), 0.12, 9), [6, 10, 108, 52], { edge: 0.4, dabs: 6 });
