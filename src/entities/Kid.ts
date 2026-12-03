@@ -218,6 +218,20 @@ export class Kid extends Phaser.Physics.Arcade.Sprite {
     img.setDepth(this.depth + 0.5);
   }
 
+  /** change clothes on the spot ('' = their own clothes) */
+  dress(outfit: string) {
+    const base = this.toddler ? 'toddler' : 'kid';
+    if (outfit) ensureOutfit(this.scene, outfit);
+    const tex = outfit && this.scene.textures.exists(`${base}_${outfit}`) ? `${base}_${outfit}` : base;
+    if (tex === this.tex) return false;
+    const anim = this.anims.currentAnim?.key.slice(this.tex.length + 1) || 'idle';
+    this.tex = tex;
+    this.wetImg?.destroy();
+    this.wetImg = undefined;
+    this.play(`${tex}_${anim}`, true);
+    return true;
+  }
+
   /** take the body out of physics (riding something) or put it back */
   setRiding(on: boolean) {
     this.riding = on;

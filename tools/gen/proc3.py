@@ -3,7 +3,7 @@
 import numpy as np, sys, importlib
 from PIL import Image, ImageFilter
 OUT='/home/user/out-you-go/public/art/'
-STRETCH={'hay','boulder','moon_a','moon_b','moon_c','moon_s'}
+STRETCH={'shelf','rug','playmat','hay','boulder','moon_a','moon_b','moon_c','moon_s'}
 TIGHT={'moon_a','moon_c','moon_s','alien_rock'}
 def key(path,green=False,tight=False):
     im=np.asarray(Image.open(path).convert('RGB')).astype(np.float32); R,G,B=im[...,0],im[...,1],im[...,2]
@@ -24,6 +24,9 @@ def run(jobs,folder,names):
         if mode=='full':
             im=Image.open(src).convert('RGB'); s=max(w/im.width,h/im.height); im=im.resize((round(im.width*s),round(im.height*s)),Image.LANCZOS)
             x=(im.width-w)//2; out=im.crop((x,im.height-h,x+w,im.height))
+        elif mode=='mfull':
+            im=Image.open(src).convert('RGB'); s=max(w/im.width,h/im.height); im=im.resize((round(im.width*s),round(im.height*s)),Image.LANCZOS)
+            x=(im.width-w)//2; y=(im.height-h)//2; out=mirror(im.crop((x,y,x+w,y+h)))
         elif mode=='tile':
             im=Image.open(src).convert('RGBA'); s=h/im.height; im=im.resize((round(im.width*s),h),Image.LANCZOS); out=mirror(im)
             a=np.asarray(out).astype(np.float32).copy(); a[:12,:,3]*=np.linspace(0,1,12)[:,None]; out=Image.fromarray(a.astype(np.uint8),'RGBA')

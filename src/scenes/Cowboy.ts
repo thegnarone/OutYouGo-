@@ -64,6 +64,8 @@ export class Cowboy extends PlayScene {
     this.addPlatform(1960, G - 200, 'hay', 6).setOrigin(0.5, 0);
     this.add.image(1890, G + 6, 'hay').setOrigin(0.5, 1).setDepth(2);
     this.addPickup('sheriffstar', 1960, G - 250);
+    this.addPickup('car_orange', 1180, G - 20);
+    this.addPickup('car_green', 2950, G - 20);
     this.addPlatform(3540, G - 120, 'boulder', 30).setVisible(false);
     this.addPickup('desertrose', 3560, G - 170);
 

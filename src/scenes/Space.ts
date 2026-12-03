@@ -132,6 +132,8 @@ export class Space extends PlayScene {
 
     // ---- collectibles
     this.addPickup('moonrock', 1300, G - 24);
+    this.addPickup('car_silver', 820, G - 20);
+    this.addPickup('car_monster', 4300, G - 20);
     this.addPickup('starshard', 3460, 965 - 34);
     this.addPickup('spacecrystal', 5360, 520 - 36);
     if (!Save.has('cometice')) {

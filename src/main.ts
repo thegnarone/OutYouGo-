@@ -8,6 +8,8 @@ import { Boot } from './scenes/Boot';
 import { Title } from './scenes/Title';
 import { UI } from './scenes/UI';
 import { House } from './scenes/House';
+import { Bedroom } from './scenes/Bedroom';
+import { CarRace } from './scenes/CarRace';
 import { Yard } from './scenes/Yard';
 import { Space } from './scenes/Space';
 import { Pockets } from './scenes/Pockets';
@@ -49,7 +51,7 @@ async function start() {
     pipeline: ART.pixel ? undefined : ({ PaintFX } as any),
     render: ART.pixel ? { pixelArt: true, antialias: false, roundPixels: true } : { antialias: true, roundPixels: false },
     // Each world and mini game is its own scene. Add new worlds to this list.
-    scene: [Boot, Title, House, Yard, Space, Cowboy, MeteorDodge, RingRace, Pancakes, Socks, Collection, Pockets, Picker, Pause, Result, EndCard, UI],
+    scene: [Boot, Title, House, Bedroom, CarRace, Yard, Space, Cowboy, MeteorDodge, RingRace, Pancakes, Socks, Collection, Pockets, Picker, Pause, Result, EndCard, UI],
   });
   if (new URLSearchParams(location.search).has('lowfx')) game.registry.set('lowfx', true);
   if (new URLSearchParams(location.search).has('glow')) game.registry.set('glow', true);

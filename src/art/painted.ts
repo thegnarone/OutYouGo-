@@ -64,6 +64,15 @@ const SWAPS: { file: string; key: string; padLeft?: number }[] = [
   { file: 'plant', key: 'plant' },
   { file: 'vase_flowers', key: 'vase_flowers' },
   { file: 'frame', key: 'frame' },
+  // third batch: the house shell, the boys' bedroom and the toy cars
+  { file: 'house_floor', key: 'house_floor' },
+  { file: 'house_wall', key: 'house_wall' },
+  { file: 'house_wall_low', key: 'house_wall_low' },
+  { file: 'window', key: 'window' },
+  { file: 'window_dusk', key: 'window_dusk' },
+  { file: 'rug', key: 'rug' },
+  ...['box_closed', 'door_in', 'bunk', 'car_shelf', 'dresser', 'toybin', 'poster', 'playmat', 'race_bg', 'blocks', 'shelf', 'doorway'].map((f) => ({ file: f, key: f })),
+  ...['red', 'blue', 'yellow', 'green', 'orange', 'purple', 'white', 'silver', 'fire', 'monster'].map((c) => ({ file: `car_${c}`, key: `col_car_${c}` })),
 ];
 /** paintings used under their own names by the scenes */
 const EXTRA = ['far', 'fence'];

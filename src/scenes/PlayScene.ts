@@ -164,6 +164,22 @@ export class PlayScene extends Phaser.Scene {
     this.updateCamera(true);
   }
 
+  /** the boys (and the dog, when he is along) pop into a world's costume right where they stand */
+  protected dressUp(outfit: string) {
+    const who: (Kid | Dog)[] = [this.kid1, this.kid2];
+    if (this.dog?.withKids) who.push(this.dog);
+    let changed = false;
+    who.forEach((w, i) => this.time.delayedCall(i * 140, () => {
+      if (!w.active) return;
+      this.fx.star.emitParticleAt(w.x, w.y - 50, 9);
+      this.fx.spark.emitParticleAt(w.x, w.y - 50, 12);
+      w.dress(outfit);
+      this.tweens.add({ targets: w, scaleY: { from: w.scaleY * 0.86, to: w.scaleY }, duration: 260, ease: 'Back.out' });
+    }));
+    changed = who.length > 0;
+    if (changed) Audio.sfx('flip');
+  }
+
   protected spawnDog(x: number, y: number, costume: string, waiting: boolean) {
     this.dog = new Dog(this, x, y, costume, waiting);
     this.physics.add.collider(this.dog, this.solids);

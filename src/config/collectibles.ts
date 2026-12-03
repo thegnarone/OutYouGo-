@@ -1,8 +1,8 @@
 // Data-driven collectibles. Add an entry here (plus an icon shape in art/icons.ts or a
 // PNG with the key `col_<id>`) and place it in a scene with addPickup('<id>', x, y).
 
-export type Category = 'bug' | 'rock' | 'trinket' | 'space' | 'cowboy';
-export type Display = 'jars' | 'shelf' | 'box';
+export type Category = 'bug' | 'rock' | 'trinket' | 'space' | 'cowboy' | 'car';
+export type Display = 'jars' | 'shelf' | 'box' | 'garage';
 
 export interface CollectibleDef {
   id: string;
@@ -52,15 +52,34 @@ export const COLLECTIBLES: CollectibleDef[] = [
   { id: 'goldnugget', name: 'Gold Nugget', category: 'cowboy', rare: true, fact: 'Gold never rusts. Miners searched in rivers and dirt for little shiny nuggets like this.', icon: { shape: 'speckle', colors: ['#e8b83a', '#a87a1a'] } },
   { id: 'desertrose', name: 'Desert Rose', category: 'cowboy', rare: true, fact: 'A desert rose is a rock made of crystals that grew in the sand into the shape of a flower.', icon: { shape: 'layers', colors: ['#d9a07a', '#f2d0b0'] } },
   { id: 'feather', name: 'Hawk Feather', category: 'cowboy', fact: 'Hawks ride warm air high above the desert and can spot a mouse from far away.', icon: { shape: 'feather', colors: ['#8a5a3a', '#e2c9a0'] } },
+  // ---- toy cars (hidden in every zone, raced down the ramp in the bedroom)
+  { id: 'car_red', name: 'Red Zinger', category: 'car', fact: 'Race cars sit very low to the ground so the air slides over them and they can go faster.', icon: { shape: 'car', colors: ['#d23a2a'] } },
+  { id: 'car_blue', name: 'Blue Hauler', category: 'car', fact: 'A pickup truck has an open bed in the back for carrying big things, like hay or a bicycle.', icon: { shape: 'car', colors: ['#2f55b8'] } },
+  { id: 'car_yellow', name: 'Big Dumper', category: 'car', fact: 'A dump truck tips its bucket up so the load slides out the back all by itself.', icon: { shape: 'car', colors: ['#e8a81e'] } },
+  { id: 'car_fire', name: 'Ladder Engine', category: 'car', fact: 'A fire engine carries its own water, hoses and a ladder that can reach high windows.', icon: { shape: 'car', colors: ['#c8372a'] } },
+  { id: 'car_purple', name: 'Scoops Truck', category: 'car', fact: 'An ice cream truck has a freezer inside to keep everything cold, even on the hottest day.', icon: { shape: 'car', colors: ['#7a4aa8'] } },
+  { id: 'car_white', name: 'Rescue Wagon', category: 'car', fact: 'When a rescue van turns on its light, the other cars move over to let it hurry past.', icon: { shape: 'car', colors: ['#f0ebe2'] } },
+  { id: 'car_silver', name: 'Moon Dart', category: 'car', rare: true, fact: 'Heavy cars are slow to get going, but once they are rolling they are hard to stop.', icon: { shape: 'car', colors: ['#b9bec6'] } },
+  { id: 'car_monster', name: 'Stomper', category: 'car', rare: true, fact: 'Monster trucks have giant bouncy tires, taller than a grown-up, to roll right over bumps.', icon: { shape: 'car', colors: ['#2a9a94'] } },
+  { id: 'car_orange', name: 'Flame Rod', category: 'car', rare: true, fact: 'A hot rod is an old car with a big, loud engine that somebody rebuilt to go fast.', icon: { shape: 'car', colors: ['#e8782a'] } },
+  { id: 'car_green', name: 'Pickle Truck', category: 'car', rare: true, fact: 'Delivery trucks bring food to the shops early in the morning, while you are still asleep.', icon: { shape: 'car', colors: ['#4f9a3a'] } },
 ];
+
+/** how each toy car behaves on the track: zip = how quickly it gets going, weight = how hard it hits the blocks */
+export const CAR_STATS: Record<string, { zip: number; weight: number }> = {
+  car_red: { zip: 1.15, weight: 0.8 }, car_blue: { zip: 1.0, weight: 1.05 }, car_yellow: { zip: 0.88, weight: 1.35 }, car_fire: { zip: 0.92, weight: 1.3 },
+  car_purple: { zip: 0.95, weight: 1.15 }, car_white: { zip: 1.02, weight: 1.0 }, car_silver: { zip: 1.2, weight: 0.85 }, car_monster: { zip: 0.9, weight: 1.45 },
+  car_orange: { zip: 1.12, weight: 0.95 }, car_green: { zip: 0.97, weight: 1.1 },
+};
+export const CARS = COLLECTIBLES.filter((c) => c.category === 'car');
 
 export const COLLECTIBLE_BY_ID: Record<string, CollectibleDef> = Object.fromEntries(COLLECTIBLES.map((c) => [c.id, c]));
 
 export function displayOf(c: CollectibleDef): Display {
-  return c.category === 'bug' ? 'jars' : c.category === 'rock' ? 'shelf' : 'box';
+  return c.category === 'car' ? 'garage' : c.category === 'bug' ? 'jars' : c.category === 'rock' ? 'shelf' : 'box';
 }
 
-export const DISPLAY_TITLES: Record<Display, string> = { jars: 'Bug Jars', shelf: 'Rock Shelf', box: 'Treasure Box' };
+export const DISPLAY_TITLES: Record<Display, string> = { jars: 'Bug Jars', shelf: 'Rock Shelf', box: 'Treasure Box', garage: 'Toy Cars' };
 
 export interface StickerDef {
   id: string;
@@ -77,4 +96,5 @@ export const STICKERS: StickerDef[] = [
   { id: 'fetch', name: 'Fetch Champ', how: 'Play fetch three times.', color: '#7fa3b8', shape: 'ball' },
   { id: 'rainbow', name: 'Rainbow Maker', how: 'Make a rainbow in the yard.', color: '#f2b78f', shape: 'rainbow' },
   { id: 'cowboy', name: 'Trail Boss', how: 'Light the campfire at the end of the trail.', color: '#d9905a', shape: 'hat' },
+  { id: 'cars', name: 'Smash Champ', how: 'Send six toy cars into the pile-up.', color: '#e8782a', shape: 'ball' },
 ];

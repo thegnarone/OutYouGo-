@@ -8,6 +8,7 @@ import { Save } from '../core/Save';
 import { COLLECTIBLES, displayOf, Display, STICKERS } from '../config/collectibles';
 import { PlayScene } from './PlayScene';
 import { label, tileStrip } from '../ui/widgets';
+import { doorway } from './Bedroom';
 
 const W = 2760;
 const FLOOR = 600;
@@ -34,7 +35,7 @@ export class House extends PlayScene {
     tileStrip(this, 'house_wall', -500, W + 500, FLOOR - 150 - 1022, -50);
     tileStrip(this, 'house_wall_low', -500, W + 500, FLOOR - 150, -49);
     tileStrip(this, 'house_floor', -500, W + 500, FLOOR, -48);
-    tileStrip(this, 'house_floor', -500, W + 500, FLOOR + 160, -48).forEach((t) => t.setCrop(0, 40, 512, 160));
+    tileStrip(this, 'house_floor', -500, W + 500, FLOOR + 160, -48).forEach((t) => t.setCrop(0, 40, t.width, 160));
     this.add.image(640, 360, 'room_light').setScrollFactor(0).setDepth(-45).setDisplaySize(1280 / this.minZoom + 40, 720 / this.minZoom + 40);
     const win = this.dusk ? 'window_dusk' : 'window';
     [420, 1180, 2230].forEach((x) => {
@@ -47,7 +48,13 @@ export class House extends PlayScene {
     this.add.image(1470, 215, 'frame').setDepth(-40).setScale(0.8).setAngle(-2);
 
     // ---- living room (left)
-    this.add.image(130, FLOOR, 'lamp').setOrigin(0.5, 1).setDepth(2);
+    this.add.image(398, FLOOR, 'lamp').setOrigin(0.5, 1).setDepth(1);
+    // the boys' bedroom is through the doorway on the left
+    doorway(this, 100, FLOOR, 'Bedroom');
+    this.addInteract({ label: 'Bedroom', x: 100, y: FLOOR - 110, r: 85, action: () => this.go('Bedroom', { from: 'house' }) });
+    // toy cars turn up in odd places
+    this.addPickup('car_purple', 1290, FLOOR - 20);
+    this.addPickup('car_white', 2560, FLOOR - 20);
     this.add.image(1180, FLOOR + 4, 'sofa').setOrigin(0.5, 1).setDepth(2);
     this.add.image(1180, FLOOR + 40, 'rug').setDepth(-46).setScale(1.5, 1.3);
     this.add.image(1352, FLOOR, 'plant').setOrigin(0.5, 1).setDepth(1);
@@ -80,7 +87,7 @@ export class House extends PlayScene {
     this.addInteract({ label: 'Talk', x: 2330, y: FLOOR - 120, r: 80, action: () => this.momTalk() });
 
     // back door
-    this.add.image(2640, FLOOR + 2, 'door').setOrigin(0.5, 1).setDepth(1);
+    this.add.image(2640, FLOOR + 2, this.textures.exists('door_in') ? 'door_in' : 'door').setOrigin(0.5, 1).setDepth(1);
     const arrow = this.add.image(2640, FLOOR - 350, 'arrow').setAngle(90).setDepth(5).setVisible(!this.dusk);
     this.tweens.add({ targets: arrow, y: FLOOR - 335, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     this.addInteract({ label: 'Go outside',
@@ -91,7 +98,7 @@ export class House extends PlayScene {
       action: () => this.go('Yard', { from: 'house' }),
     });
 
-    const startX = data?.x ?? (data?.from === 'yard' ? 2540 : 2060);
+    const startX = data?.x ?? (data?.from === 'yard' ? 2540 : data?.from === 'bedroom' ? 230 : 2060);
     this.spawnKids(startX, FLOOR - 4);
     if (data?.from === 'yard') {
       this.kid1.facing = -1;
@@ -124,7 +131,7 @@ export class House extends PlayScene {
         defs.forEach((d, i) => {
           if (!Save.has(d.id)) return;
           const sx = x - 100 + (i % 4) * 66;
-          const sy = FLOOR - (i < 4 ? 126 : 20);
+          const sy = FLOOR - (i < 4 ? (this.textures.exists('doorway') ? 110 : 126) : 22);
           if (kind === 'jars') {
             this.add.image(sx, sy - 34, `col_${d.id}`).setScale(0.3).setDepth(3);
             this.add.image(sx, sy, 'jar').setOrigin(0.5, 1).setDepth(4).setScale(1.15);
@@ -144,13 +151,15 @@ export class House extends PlayScene {
     this.riding = true;
     this.busy = true;
     const h = this.horse;
+    // hats and bandanas on first
+    this.dressUp('cowboy');
     [this.kid1, this.kid2].forEach((k, i) => {
       k.setRiding(true);
       k.setDepth(7);
-      this.tweens.add({ targets: k, x: h.x - 20 + i * 34, y: h.y - 70 - i * 4, duration: 380, delay: i * 240, ease: 'Sine.out' });
+      this.tweens.add({ targets: k, x: h.x - 20 + i * 34, y: h.y - 70 - i * 4, duration: 380, delay: 600 + i * 240, ease: 'Sine.out' });
     });
     if (this.dog?.withKids) (this.dog.body as Phaser.Physics.Arcade.Body).velocity.x = 0;
-    this.time.delayedCall(800, () => {
+    this.time.delayedCall(1400, () => {
       Audio.sfx('neigh');
       const riders = [h, this.kid1, this.kid2];
       this.tweens.add({ targets: riders, angle: { from: -5, to: 5 }, duration: 420, yoyo: true, repeat: 2, ease: 'Sine.inOut' });

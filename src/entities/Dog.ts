@@ -86,6 +86,15 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
   private turn = 0;
   private stride = 0;
 
+  /** change his costume on the spot ('' = just his collar) */
+  dress(costume: string) {
+    const tex = costume && this.scene.textures.exists(`dog_${costume}`) ? `dog_${costume}` : 'dog';
+    if (tex === this.tex) return;
+    const anim = this.anims.currentAnim?.key.slice(this.tex.length + 1) || 'idle';
+    this.tex = tex;
+    this.play(`${tex}_${anim}`, true);
+  }
+
   preUpdate(time: number, delta: number) {
     super.preUpdate(time, delta);
     this.feel(time, delta);

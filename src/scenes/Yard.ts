@@ -10,6 +10,7 @@ import { Save } from '../core/Save';
 import { COLLECTIBLES } from '../config/collectibles';
 import { WORLDS } from '../config/worlds';
 import { Kid } from '../entities/Kid';
+import { HAND_AT } from '../art/characters';
 import { PlayScene, Interactable } from './PlayScene';
 import { mirrorStrip } from '../art/painted';
 import { tileStrip } from '../ui/widgets';
@@ -49,6 +50,9 @@ export class Yard extends PlayScene {
     Audio.sfx('splash');
   }
   private wagon!: Phaser.GameObjects.Image;
+  /** the near wall and wheels again, drawn in front of whoever sits inside */
+  private wagonFront?: Phaser.GameObjects.Image;
+  private wagonHandle?: Phaser.GameObjects.Graphics;
   private wagonOwner?: Kid;
   private wagonRider?: Kid;
   private box?: Phaser.GameObjects.Image;
@@ -121,7 +125,12 @@ export class Yard extends PlayScene {
     this.shakeables.push({ x: 840, done: false, shake: () => this.shakeTree(840, 'acorn') });
 
     // wagon
+    if (painted) this.cutWagonHandle();
     this.wagon = this.add.image(1180, G + 4, 'wagon').setOrigin(0.5, 1).setDepth(19);
+    if (painted) {
+      this.wagonFront = this.add.image(1180, G + 4, 'wagon').setOrigin(0.5, 1).setDepth(20).setCrop(0, 51, 150, 61);
+      this.wagonHandle = this.add.graphics().setDepth(21.6);
+    }
     this.addInteract({ label: 'Wagon', x: 0, y: 0, target: this.wagon, r: 90, enabled: () => !this.swing, action: (k) => this.toggleWagon(k) });
 
     // toys for fetch: a ball, and a Frisbee that floats a long way
@@ -199,6 +208,8 @@ export class Yard extends PlayScene {
     // ---- collectibles lying around
     if (!this.dusk) {
       this.addPickup('ladybug', 2780, G - 76);
+      this.addPickup('car_yellow', 1700, G - 20);
+      this.addPickup('car_fire', 4420, G - 20);
       this.addPickup('monarch', 2900, G - 150, 'flutter');
       this.addPickup('grasshopper', 1900, G - 22, 'hop');
       this.addPickup('snail', 2330, G - 22);
@@ -312,18 +323,35 @@ export class Yard extends PlayScene {
     const box = this.box;
     const riders: Phaser.GameObjects.Sprite[] = [this.kid1, this.kid2];
     if (this.dog?.withKids) riders.push(this.dog);
+    // space suits on first, then in they go
+    this.dressUp(world.id);
+    const T0 = 650;
     // hop in, one after another, and sink down inside the box
     riders.forEach((r, i) => {
       (r.body as Phaser.Physics.Arcade.Body).enable = false;
       r.setDepth(17);
-      this.tweens.add({ targets: r, x: box.x + (i - 1) * 26, y: box.y - 150, duration: 320, delay: i * 260, ease: 'Sine.out',
+      this.tweens.add({ targets: r, x: box.x + (i - 1) * 26, y: box.y - 150, duration: 320, delay: T0 + i * 260, ease: 'Sine.out',
         onComplete: () => this.tweens.add({ targets: r, y: box.y - 70, duration: 260, ease: 'Sine.in', onComplete: () => Audio.sfx('flip') }) });
     });
-    this.time.delayedCall(riders.length * 260 + 700, () => {
-      this.say({ x: box.x, y: box.y - 120 }, '3... 2... 1...', 1600, -60);
-      this.tweens.add({ targets: box, angle: { from: -2, to: 2 }, duration: 90, yoyo: true, repeat: 10 });
-      this.time.delayedCall(1300, () => {
-        imagine(this, box.x, box.y - 80, [0xf6d77a, 0xa99cc5, 0x7fb6d0, 0xf2b78f], () => this.scene.start(world.scene, { from: 'yard' }));
+    this.time.delayedCall(T0 + riders.length * 260 + 700, () => {
+      // the flaps fold up over their heads into a pointed nose: now it is a rocket
+      if (this.textures.exists('box_closed')) {
+        this.tweens.add({ targets: box, scaleY: 0.74, duration: 120, yoyo: true, ease: 'Sine.inOut', onYoyo: () => {
+          box.setTexture('box_closed');
+          riders.forEach((r) => r.setVisible(false));
+          this.fx.dust.emitParticleAt(box.x, box.y - 150, 10);
+          Audio.sfx('flip');
+        } });
+      }
+      this.time.delayedCall(350, () => this.say({ x: box.x, y: box.y - 190 }, '3... 2... 1...', 1600, -60));
+      this.time.delayedCall(450, () => this.tweens.add({ targets: box, angle: { from: -2, to: 2 }, duration: 90, yoyo: true, repeat: 10 }));
+      this.time.delayedCall(1750, () => {
+        // a little hop off the grass on a puff of sparks, and imagination does the rest
+        box.setAngle(0);
+        this.tweens.add({ targets: box, y: box.y - 46, duration: 900, ease: 'Sine.in' });
+        const puff = this.time.addEvent({ delay: 60, repeat: 14, callback: () => this.fx.spark.emitParticleAt(box.x + Phaser.Math.Between(-30, 30), box.y, 3) });
+        this.events.once('shutdown', () => puff.remove());
+        imagine(this, box.x, box.y - 110, [0xf6d77a, 0xa99cc5, 0x7fb6d0, 0xf2b78f], () => this.scene.start(world.scene, { from: 'yard' }));
       });
     });
   }
@@ -472,6 +500,7 @@ export class Yard extends PlayScene {
     if (this.handsLinked) this.handsLinked = false;
     this.wagonRider = kid;
     kid.setRiding(true);
+    if (this.wagonFront) kid.setDepth(19.5);
     Audio.sfx('giggle');
   }
   private detachWagon() {
@@ -480,6 +509,7 @@ export class Yard extends PlayScene {
     if (r) {
       this.wagonRider = undefined;
       r.setRiding(false);
+      r.setDepth(r.toddler ? 21 : 22);
       r.setPosition(this.wagon.x, G - 4);
       (r.body as Phaser.Physics.Arcade.Body).reset(r.x, r.y);
     }
@@ -496,14 +526,16 @@ export class Yard extends PlayScene {
   private updateWagon() {
     const o = this.wagonOwner;
     if (o) {
-      const tx = o.x - o.facing * (this.game.registry.get('painted') ? 104 : 130);
+      const tx = o.x - o.facing * (this.wagonFront ? 142 : 130);
       this.wagon.x += (tx - this.wagon.x) * 0.12;
       this.wagon.setFlipX(o.facing < 0);
       this.wagon.x = Phaser.Math.Clamp(this.wagon.x, 120, W - 120);
     }
+    this.wagonFront?.setPosition(this.wagon.x, this.wagon.y).setFlipX(this.wagon.flipX);
+    this.drawWagonHandle();
     const r = this.wagonRider;
     if (r) {
-      r.setPosition(this.wagon.x - (this.wagon.flipX ? -10 : 10), G - (this.game.registry.get('painted') ? 34 : 58));
+      r.setPosition(this.wagon.x - (this.wagon.flipX ? -6 : 6), G - (this.wagonFront ? (r.toddler ? 40 : 34) : 58));
       r.setFlipX(this.wagon.flipX);
       if (controls.p2Active && r === this.kid2 && controls.p2.jumpPressed) {
         const owner = this.wagonOwner;
@@ -511,6 +543,45 @@ export class Yard extends PlayScene {
         this.wagonOwner = owner;
       }
     }
+  }
+
+  /** the painted wagon comes with its handle sticking up: take that off, so a handle can be drawn into a hand */
+  private cutWagonHandle() {
+    if (this.game.registry.get('wagonCut')) return;
+    const t = this.textures.get('wagon') as Phaser.Textures.CanvasTexture;
+    if (!t.getContext || t.width !== 150) return;
+    const c = t.getContext();
+    c.clearRect(0, 0, 150, 43);
+    for (let y = 43; y < 73; y++) {
+      const x = 129 + (y - 43) * 0.53 - 2.5;
+      c.clearRect(x, y, 150 - x, 1);
+    }
+    t.refresh();
+    this.game.registry.set('wagonCut', true);
+  }
+  /** the handle: from the tow bar to the hand of whoever pulls, or resting up against the wagon */
+  private drawWagonHandle() {
+    const g = this.wagonHandle;
+    if (!g) return;
+    const w = this.wagon;
+    const dir = w.flipX ? -1 : 1;
+    const px = w.x + dir * 70;
+    const py = w.y - 35;
+    let hx = px - dir * 30;
+    let hy = py - 84;
+    const o = this.wagonOwner;
+    if (o) {
+      const h = HAND_AT[o.tex]?.[Number(o.frame.name)]?.[0];
+      hx = o.x + (h ? h.x : -6) * o.facing;
+      hy = o.y + (h ? h.y : -62);
+    }
+    g.clear();
+    g.lineStyle(5, 0x1c1714, 1).lineBetween(px, py, hx, hy);
+    g.lineStyle(2, 0x5a524c, 1).lineBetween(px, py - 1.5, hx, hy - 1.5);
+    // the grip
+    const a = Math.atan2(hy - py, hx - px);
+    g.lineStyle(8, 0x3a2a20, 1).lineBetween(hx - Math.cos(a) * 9, hy - Math.sin(a) * 9, hx + Math.cos(a) * 3, hy + Math.sin(a) * 3);
+    g.setDepth(o ? o.depth - 0.4 : 19.2);
   }
 
   // ------------------------------------------------------------ per-frame

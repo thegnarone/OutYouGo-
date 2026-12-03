@@ -9,6 +9,21 @@ function shape(c: Ctx, r: Rng, kind: string, col: string[]) {
   const a = col[0];
   const b = col[1] || shade(a, 0.3);
   switch (kind) {
+    case 'car':
+      c.fillStyle = a;
+      c.beginPath();
+      c.roundRect(-40, -10, 80, 24, 8);
+      c.roundRect(-22, -28, 40, 24, 8);
+      c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.75)';
+      c.fillRect(-14, -22, 24, 11);
+      c.fillStyle = '#2a2a30';
+      for (const x of [-22, 22]) {
+        c.beginPath();
+        c.arc(x, 16, 11, 0, 7);
+        c.fill();
+      }
+      break;
     case 'ladybug':
       limb(c, '#3d3028', -18, 10, -30, 18, 2.5, 0);
       limb(c, '#3d3028', 18, 10, 30, 18, 2.5, 0);
