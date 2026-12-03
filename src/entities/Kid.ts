@@ -162,9 +162,36 @@ export class Kid extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
+  /** how soaked the clothes are, 0 to 1; it creeps up from the shoes and dries out over time */
+  wet = 0;
+  private wetImg?: Phaser.GameObjects.Sprite;
+  addWet(n: number) {
+    this.wet = Math.min(1, this.wet + n);
+  }
+
   preUpdate(time: number, delta: number) {
     super.preUpdate(time, delta);
     this.placeCarry();
+    this.showWet(delta);
+  }
+
+  /** a darker copy of the figure, shown only up to the water line */
+  private showWet(delta: number) {
+    if (this.wet <= 0) {
+      this.wetImg?.setVisible(false);
+      return;
+    }
+    this.wet = Math.max(0, this.wet - delta / 60000);
+    if (!this.wetImg) this.wetImg = this.scene.add.sprite(this.x, this.y, this.tex, 0).setOrigin(this.originX, this.originY).setTint(0x3a4466);
+    const w = this.wetImg;
+    const fh = this.frame.height;
+    const feet = this.originY * fh;
+    // shoes first, then up the legs, and at the most to the chest
+    const line = 6 + Math.min(1, this.wet) * (this.toddler ? 64 : 98);
+    w.setFrame(this.frame.name).setFlipX(this.flipX).setPosition(this.x, this.y).setRotation(this.rotation).setScale(this.scaleX, this.scaleY);
+    w.setCrop(0, feet + 6 - line, this.frame.width, line + 6);
+    w.setDepth(this.depth + 0.2).setAlpha(0.3 + 0.3 * Math.min(1, this.wet * 2.5)).setVisible(this.visible && this.alpha > 0.5);
+    if (this.wet > 0.3 && Math.random() < 0.025) (this.scene as any).fx?.drop?.emitParticleAt(this.x + (Math.random() - 0.5) * 14, this.y - 12, 1);
   }
 
   /** keep a held thing between the two hands of whatever frame is showing */
@@ -201,6 +228,7 @@ export class Kid extends Phaser.Physics.Arcade.Sprite {
 
   destroy(fromScene?: boolean) {
     this.carryImg?.destroy();
+    this.wetImg?.destroy();
     super.destroy(fromScene);
   }
 }

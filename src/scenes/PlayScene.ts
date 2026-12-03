@@ -302,7 +302,7 @@ export class PlayScene extends Phaser.Scene {
   // ------------------------------------------------------------ tap to move
   /** screen areas that belong to the overlay buttons */
   private onOverlayButton(p: Phaser.Input.Pointer) {
-    if (p.y < 90 && p.x > 900) return true;
+    if (p.y < 90 && (p.x > 900 || p.x < 400)) return true;
     if (controls.touchSeen && p.x > 940 && p.y > 400) return true;
     return false;
   }
@@ -541,6 +541,10 @@ export class PlayScene extends Phaser.Scene {
     if (this.busy || this.leaving || kid.riding || !this.scene.isActive() || now < this.itemReadyAt) return;
     this.itemReadyAt = now + 900;
     const id = Save.data.item || 'bubbles';
+    if (id === 'ball' || id === 'frisbee') {
+      this.useToy(kid, id);
+      return;
+    }
     const hx = kid.x + kid.facing * 30;
     const hy = kid.y - (kid.toddler ? 52 : 82);
     kid.pose('reach', 500);
@@ -592,6 +596,11 @@ export class PlayScene extends Phaser.Scene {
       });
       this.dog?.chase(hx + dir * dist);
     }
+  }
+
+  /** scenes override: the ball and the Frisbee only make sense where there is room to throw */
+  protected useToy(kid: Kid, _id: string) {
+    this.say(kid, 'That is for the yard!', 1500, -150, true);
   }
 
   /** scenes override: return true to let a riding kid interact */

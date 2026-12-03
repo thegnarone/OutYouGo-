@@ -507,6 +507,91 @@ function makeYard(scene: Phaser.Scene) {
     c.lineTo(214, 25);
     c.stroke();
   });
+  // a bigger puddle that mirrors the evening sky, and the garden hose that fills it
+  tex(scene, 'pond', 520, 56, (c) => {
+    const shape = (grow: number) => {
+      c.beginPath();
+      c.ellipse(262, 29, 250 + grow, 21 + grow * 0.5, 0, 0, Math.PI * 2);
+      c.ellipse(120, 26, 110 + grow, 17 + grow * 0.5, 0.05, 0, Math.PI * 2);
+      c.ellipse(410, 31, 96 + grow, 18 + grow * 0.5, -0.04, 0, Math.PI * 2);
+    };
+    // wet earth round the edge
+    c.fillStyle = 'rgba(52,62,40,0.75)';
+    shape(6);
+    c.fill();
+    const g = c.createLinearGradient(0, 6, 0, 52);
+    g.addColorStop(0, '#f1c9a0');
+    g.addColorStop(0.3, '#9fc4d8');
+    g.addColorStop(0.75, '#4f86a6');
+    g.addColorStop(1, '#2f5d78');
+    c.fillStyle = g;
+    shape(0);
+    c.fill();
+    c.save();
+    shape(0);
+    c.clip();
+    // tree reflections and glints
+    c.fillStyle = 'rgba(40,84,60,0.28)';
+    for (const [x, w] of [[80, 70], [230, 110], [400, 80]]) {
+      c.beginPath();
+      c.ellipse(x, 40, w, 12, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.strokeStyle = 'rgba(255,255,255,0.75)';
+    c.lineCap = 'round';
+    c.lineWidth = 2.4;
+    for (const [x, y, w] of [[90, 18, 70], [210, 26, 46], [300, 16, 90], [420, 30, 50], [160, 38, 40], [356, 40, 60]]) {
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + w, y - 1);
+      c.stroke();
+    }
+    c.restore();
+  });
+  tex(scene, 'hose', 300, 150, (c) => {
+    const path = () => {
+      c.beginPath();
+      c.moveTo(6, 8);
+      c.bezierCurveTo(70, 0, 40, 86, 110, 92);
+      c.bezierCurveTo(170, 98, 150, 40, 200, 58);
+      c.bezierCurveTo(240, 72, 224, 122, 268, 128);
+    };
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.strokeStyle = 'rgba(20,30,20,0.35)';
+    c.lineWidth = 13;
+    c.save();
+    c.translate(2, 4);
+    path();
+    c.stroke();
+    c.restore();
+    c.strokeStyle = '#2f6b3a';
+    c.lineWidth = 10;
+    path();
+    c.stroke();
+    c.strokeStyle = '#4f9a55';
+    c.lineWidth = 6;
+    path();
+    c.stroke();
+    c.strokeStyle = 'rgba(210,240,190,0.7)';
+    c.lineWidth = 1.8;
+    c.save();
+    c.translate(-1, -2);
+    path();
+    c.stroke();
+    c.restore();
+    // brass end
+    c.save();
+    c.translate(268, 128);
+    c.rotate(0.14);
+    c.fillStyle = '#b8872e';
+    c.fillRect(-4, -7, 22, 14);
+    c.fillStyle = '#e9c66a';
+    c.fillRect(-4, -7, 22, 5);
+    c.fillStyle = '#7a5a1e';
+    c.fillRect(14, -8, 6, 16);
+    c.restore();
+  });
   const flowerCols = ['#d98f8f', '#f2c66d', '#b9a4d8', '#f4ead6', '#e8973f'];
   flowerCols.forEach((col, i) => {
     tex(scene, `flower_${i}`, 60, 100, (c, r) => {

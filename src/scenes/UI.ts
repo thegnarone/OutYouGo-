@@ -7,6 +7,7 @@ import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
 import { label, INK } from '../ui/widgets';
 import { COLLECTIBLES } from '../config/collectibles';
+import { ITEMS, TOYS } from '../config/items';
 
 interface Toast {
   icon: string;
@@ -180,13 +181,19 @@ export class UI extends Phaser.Scene {
       }
       if (e.code === 'KeyR') this.game.events.emit('useItem');
     });
+    // hotbar: the things a kid can use, one tap each, in the same style as the buttons on the right
+    this.hotbar = this.add.container(0, 0);
+    window.addEventListener('keydown', (e) => {
+      const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(e.code);
+      if (n >= 0 && !e.repeat && this.hotbar.visible && this.hotIds[n]) this.pickHot(this.hotIds[n]);
+    });
     this.input.on('pointerdown', () => Audio.unlock());
     window.addEventListener('keydown', () => Audio.unlock(), { once: true });
 
     // player 2 badge
     const face = this.add.sprite(0, 14, 'toddler', 0).setScale(0.55);
     const txt = label(this, 44, 0, 'Player 2', 22, INK).setOrigin(0, 0.5);
-    this.p2Badge = this.add.container(40, 44, [face, txt]).setVisible(false);
+    this.p2Badge = this.add.container(40, 112, [face, txt]).setVisible(false);
     this.game.events.on('p2', (on: boolean) => {
       this.p2Badge.setVisible(on);
       this.toast({ icon: 'stk_unknown', text: on ? 'Player 2 joined!' : 'Player 2 is resting', sub: on ? 'You are the little one' : 'Press Enter to join again' });
@@ -208,6 +215,43 @@ export class UI extends Phaser.Scene {
     if (e.code === 'Escape' || e.code === 'KeyP') this.pause();
   };
   private disc!: (g: Phaser.GameObjects.Graphics, x: number, y: number, r?: number) => void;
+  private hotbar!: Phaser.GameObjects.Container;
+  private hotIds: string[] = [];
+  private hotKey = '';
+  private pickHot(id: string) {
+    Save.setItem(id);
+    Audio.sfx('select');
+    this.game.events.emit('useItem');
+  }
+  /** redraw the hotbar when the items or the chosen one change */
+  private drawHotbar() {
+    const ids = [...ITEMS, ...TOYS.filter((t) => Save.flag(`toy_${t.id}`))].map((i) => i.id);
+    const sel = Save.data.item || 'bubbles';
+    const key = ids.join() + sel;
+    if (key === this.hotKey) return;
+    this.hotKey = key;
+    this.hotIds = ids;
+    this.hotbar.removeAll(true);
+    ids.forEach((id, i) => {
+      const x = 50 + i * 64;
+      const g = this.add.graphics();
+      if (id === sel) {
+        // the one in hand wears a brighter ring
+        g.fillStyle(0xfff0b0, 0.9);
+        g.fillCircle(x, 48, 32);
+        g.fillStyle(0xd9902a, 1);
+        g.fillCircle(x, 48, 30);
+      }
+      this.disc(g, x, 48, 27);
+      const ic = this.add.image(x, 48, `itm_${id}`).setScale(0.36);
+      const zone = this.add.zone(x, 48, 60, 60).setInteractive({ useHandCursor: true });
+      zone.on('pointerdown', () => {
+        this.tweens.add({ targets: ic, scale: 0.28, duration: 70, yoyo: true });
+        this.pickHot(id);
+      });
+      this.hotbar.add([g, ic, zone]);
+    });
+  }
   private itemBtn?: { g: Phaser.GameObjects.Graphics; ic: Phaser.GameObjects.Image; zone: Phaser.GameObjects.Zone };
   private lastItem = '';
   /** top-bar buttons that step aside while a menu is open */
@@ -278,7 +322,7 @@ export class UI extends Phaser.Scene {
     this.touchLayer.add([this.stickBase, this.stickKnob]);
     this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (!this.touchLayer.visible || this.stickId >= 0 || over.length) return;
-      if (p.y < 96 && p.x > 900) return;
+      if (p.y < 96 && (p.x > 900 || p.x < 400)) return;
       this.stickId = p.id;
       this.stickX = p.x;
       this.stickY = p.y;
@@ -432,6 +476,8 @@ export class UI extends Phaser.Scene {
     const bar = !modal && (playing || this.game.scene.isActive('Title'));
     this.topBar.forEach((o, i) => o.setVisible(bar && !(i === 1 && this.standaloneApp)));
     this.finds.setVisible(playing);
+    this.hotbar.setVisible(playing);
+    if (playing) this.drawHotbar();
     if (playing) this.findsText.setText(`${Save.count()}/${COLLECTIBLES.length}`);
     const pad = navigator.getGamepads ? navigator.getGamepads()[0] : null;
     const start = !!pad?.buttons[9]?.pressed;

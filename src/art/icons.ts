@@ -482,6 +482,50 @@ export function makeIcons(scene: Phaser.Scene) {
     c.lineTo(-12, 6);
     c.stroke();
   });
+  item('itm_ball', (c) => {
+    const g = c.createRadialGradient(10, -14, 4, 0, 0, 40);
+    g.addColorStop(0, '#f4ff8a');
+    g.addColorStop(0.6, '#c9dc3c');
+    g.addColorStop(1, '#7f9422');
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(0, 0, 38, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = 'rgba(60,70,20,0.75)';
+    c.lineWidth = 3;
+    c.stroke();
+    c.strokeStyle = '#f6f6ea';
+    c.lineWidth = 6;
+    c.beginPath();
+    c.arc(-40, 0, 34, -0.85, 0.85);
+    c.stroke();
+    c.beginPath();
+    c.arc(40, 0, 34, Math.PI - 0.85, Math.PI + 0.85);
+    c.stroke();
+  });
+  item('itm_frisbee', (c) => {
+    c.rotate(-0.18);
+    const g = c.createLinearGradient(0, -22, 0, 22);
+    g.addColorStop(0, '#ff8a4a');
+    g.addColorStop(0.5, '#e8502a');
+    g.addColorStop(1, '#a8301c');
+    c.fillStyle = g;
+    c.beginPath();
+    c.ellipse(0, 0, 50, 20, 0, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = 'rgba(90,24,14,0.8)';
+    c.lineWidth = 3;
+    c.stroke();
+    c.strokeStyle = 'rgba(255,226,190,0.9)';
+    c.lineWidth = 4;
+    c.beginPath();
+    c.ellipse(0, -3, 34, 10, 0, Math.PI * 1.05, Math.PI * 1.95);
+    c.stroke();
+    c.fillStyle = 'rgba(255,240,220,0.5)';
+    c.beginPath();
+    c.ellipse(0, -2, 14, 5, 0, 0, Math.PI * 2);
+    c.fill();
+  });
   // a denim pocket with something poking out, for the pockets button
   tex(scene, 'ui_pocket', 136, 136, (c, r) => {
     c.translate(68, 68);

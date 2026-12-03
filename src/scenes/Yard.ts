@@ -32,6 +32,22 @@ export class Yard extends PlayScene {
   private cat?: Phaser.GameObjects.Sprite;
   private ball!: Phaser.GameObjects.Image;
   private frisbee!: Phaser.GameObjects.Image;
+  private splashFx!: Phaser.GameObjects.Particles.ParticleEmitter;
+  private dogRipple = 0;
+  private airborne = new Map<Kid, boolean>();
+  private justLanded = new Map<Kid, boolean>();
+  /** a ring spreading over the water */
+  private ripple(x: number, big = false, strength = 1) {
+    const e = this.add.ellipse(x, G + 5, 22, 6).setStrokeStyle(1.6, 0xffffff, 0.85 * strength).setDepth(-4);
+    this.tweens.add({ targets: e, scaleX: big ? 6.5 : 3.6, scaleY: big ? 3.4 : 2.4, alpha: 0, duration: big ? 1100 : 800, ease: 'Sine.out', onComplete: () => e.destroy() });
+  }
+  /** water thrown up by feet: how much depends on how hard they came down */
+  private splash(x: number, power: number) {
+    this.splashFx.emitParticleAt(x, G - 2, Math.round(6 + power * 18));
+    this.ripple(x, power > 0.4);
+    if (power > 0.4) this.time.delayedCall(160, () => this.ripple(x, true, 0.6));
+    Audio.sfx('splash');
+  }
   private wagon!: Phaser.GameObjects.Image;
   private wagonOwner?: Kid;
   private wagonRider?: Kid;
@@ -128,11 +144,19 @@ export class Yard extends PlayScene {
     this.water = this.add.particles(2050, G - 44, 'p_drop', { speed: { min: 380, max: 600 }, angle: { min: 215, max: 325 }, gravityY: 800, lifespan: 1200, scale: { start: 1.5, end: 0.8 }, alpha: { start: 0.95, end: 0.4 }, frequency: 9, emitting: false }).setDepth(17);
     this.addInteract({ label: 'Water', x: 2050, y: G - 30, r: 80, action: () => this.toggleSprinkler() });
 
-    // ---- puddles
-    [[2480, 280], [3080, 240]].forEach(([x, w]) => {
-      this.add.image(x, G + 4, 'puddle').setDepth(-5).setDisplaySize(w, 36);
-      this.puddles.push({ x, w });
-    });
+    // ---- water: a garden hose trails out of the flower bed and keeps one big puddle topped up
+    const PX = 2480;
+    const PW = 520;
+    this.add.image(PX, G + 6, painted ? 'pond' : 'puddle').setDepth(-5).setDisplaySize(PW, painted ? 56 : 40);
+    this.puddles.push({ x: PX, w: PW });
+    this.add.image(3080, G + 4, 'puddle').setDepth(-5).setDisplaySize(240, 36);
+    this.puddles.push({ x: 3080, w: 240 });
+    const hoseX = PX - PW / 2 + 34;
+    this.add.image(hoseX, G + 2, 'hose').setOrigin(1, 1).setDepth(-4);
+    this.add.particles(hoseX + 6, G - 20, 'p_drop', { speedX: { min: 110, max: 190 }, speedY: { min: -40, max: 10 }, gravityY: 620, lifespan: 300, scale: { start: 1.1, end: 0.6 }, alpha: { start: 0.95, end: 0.5 }, frequency: 26 }).setDepth(-3);
+    this.time.addEvent({ delay: 420, loop: true, callback: () => this.ripple(hoseX + 52 + Math.random() * 14, false, 0.7) });
+    this.time.addEvent({ delay: 1500, loop: true, callback: () => this.ripple(PX + (Math.random() - 0.5) * (PW - 140), false, 0.35) });
+    this.splashFx = this.add.particles(0, 0, 'p_drop', { speed: { min: 150, max: 400 }, angle: { min: 205, max: 335 }, gravityY: 1100, lifespan: { min: 300, max: 560 }, scale: { start: 1.3, end: 0.4 }, alpha: { start: 1, end: 0.3 }, emitting: false }).setDepth(26);
     this.pois.push({ x: 2480, onPoke: () => this.fx.drop.emitParticleAt(2460, G - 6, 6) });
 
     // ---- flower bed with bugs and butterflies
@@ -376,7 +400,24 @@ export class Yard extends PlayScene {
   private takeToy!: Interactable;
   private pickToy(kid: Kid, toy: Phaser.GameObjects.Image) {
     toy.setData('free', false).setVisible(false);
+    this.tweens.killTweensOf(toy);
     kid.setCarry(toy.getData('kind'), toy.texture.key);
+    // found toys join the hotbar
+    Save.setFlag(`toy_${toy.getData('kind')}`);
+  }
+  /** hotbar: get the toy out, or throw it if it is already in hand */
+  protected useToy(kid: Kid, id: string) {
+    const toy = this.toyOf(id)!;
+    if (kid.carrying === id) return this.useCarried(kid);
+    if (kid.carrying || kid.riding) return;
+    if (this.dog?.holding === toy) {
+      if (Math.abs(this.dog.x - kid.x) < 170) {
+        this.dog.takeToy();
+        this.pickToy(kid, toy);
+      } else this.say(kid, 'He has it! Call him over.', 1500, -150, true);
+      return;
+    }
+    if (toy.getData('free')) this.pickToy(kid, toy);
   }
   private toyOf(kind: string | null) {
     return kind === 'ball' ? this.ball : kind === 'frisbee' ? this.frisbee : undefined;
@@ -387,7 +428,7 @@ export class Yard extends PlayScene {
     const disc = toy === this.frisbee;
     kid.setCarry(null);
     kid.pose('cheer', 400);
-    toy.setVisible(true).setPosition(kid.x + kid.facing * 24, kid.y - 70).setData('landed', false).setAngle(0);
+    toy.setVisible(true).setPosition(kid.x + kid.facing * 24, kid.y - 70).setData('landed', false).setData('thrownAt', this.time.now).setAngle(0).setFlipX(false).setDepth(23);
     const tx = Phaser.Math.Clamp(kid.x + kid.facing * (disc ? 980 : 520), 80, W - 80);
     const rest = G - toy.displayHeight / 2 - 2;
     Audio.sfx('flip');
@@ -485,17 +526,38 @@ export class Yard extends PlayScene {
     const kids = [this.kid1, this.kid2];
 
     // puddles: a splash and a giggle, never a problem
+    // who has just come down from a jump (checked once, before the puddles)
+    for (const k of kids) {
+      const was = this.airborne.get(k) || false;
+      this.justLanded.set(k, was && k.onFloor);
+      this.airborne.set(k, !k.onFloor && !k.riding);
+    }
     for (const p of this.puddles) {
       for (const k of kids) {
         const b = k.body as Phaser.Physics.Arcade.Body;
-        if (Math.abs(k.x - p.x) < p.w / 2 - 10 && k.onFloor && !k.riding && (Math.abs(b.velocity.x) > 60 || !k.wasOnFloor) && time - this.lastSplash > 260) {
+        if (Math.abs(k.x - p.x) > p.w / 2 - 10 || !k.onFloor || k.riding) continue;
+        if (this.justLanded.get(k)) {
+          // jumped in with both feet: a proper splash, and the water climbs their clothes
+          this.splash(k.x, 1);
+          k.addWet(0.3);
+          if (Math.random() < 0.6) Audio.sfx('giggle');
+          const other = k === this.kid1 ? this.kid2 : this.kid1;
+          if (Math.abs(other.x - k.x) < 110) other.addWet(0.08);
+        } else if (Math.abs(b.velocity.x) > 60 && time - this.lastSplash > 260) {
           this.lastSplash = time;
-          this.fx.drop.emitParticleAt(k.x, G - 4, 7);
-          Audio.sfx('splash');
-          if (Math.random() < 0.25) Audio.sfx('giggle');
+          this.splash(k.x, 0.1);
+          k.addWet(0.035);
+          if (Math.random() < 0.15) Audio.sfx('giggle');
         }
       }
-      if (this.dog && Math.abs(this.dog.x - p.x) < p.w / 2) this.dog.splash();
+      if (this.dog && Math.abs(this.dog.x - p.x) < p.w / 2) {
+        this.dog.splash();
+        if (time > this.dogRipple && Math.abs((this.dog.body as Phaser.Physics.Arcade.Body).velocity.x) > 60) {
+          this.dogRipple = time + 240;
+          this.splashFx.emitParticleAt(this.dog.x, G - 2, 4);
+          this.ripple(this.dog.x);
+        }
+      }
     }
     // sprinkler shower
     if (this.sprinklerOn) {
@@ -503,6 +565,7 @@ export class Yard extends PlayScene {
         if (Math.abs(k.x - 2050) < 150 && time - this.lastSplash > 500) {
           this.lastSplash = time;
           this.fx.drop.emitParticleAt(k.x, k.y - 80, 4);
+          k.addWet(0.06);
           if (Math.random() < 0.3) Audio.sfx('giggle');
         }
       }

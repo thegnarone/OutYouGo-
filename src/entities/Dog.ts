@@ -272,7 +272,14 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
     const s = this.ps;
     const b = this.body as Phaser.Physics.Arcade.Body;
     if (this.snack) this.snack.setPosition(this.x + this.facing * 58, this.y - 52);
-    if (this.hasBall && this.ball) this.ball.setPosition(this.x + this.facing * 58, this.y - 52 + Math.sin(this.angle * 0.05) * 2).setAngle(0);
+    if (this.hasBall && this.ball) {
+      // held in the front of his mouth; a Frisbee is gripped by its rim so it sticks out ahead of his nose
+      const reach = this.ball.getData('kind') === 'frisbee' ? 66 : 59;
+      const a = this.rotation;
+      const lx = this.facing * reach;
+      const ly = -57;
+      this.ball.setPosition(this.x + lx * Math.cos(a) - ly * Math.sin(a), this.y + lx * Math.sin(a) + ly * Math.cos(a)).setRotation(a).setFlipX(this.facing < 0).setDepth(this.depth + 0.5);
+    }
 
     if (this.mode === 'wait') {
       b.velocity.x = 0;
@@ -301,14 +308,40 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
       case 'dig':
         this.dig(time);
         break;
-      case 'fetch':
-        if (this.ball && this.ball.getData('landed')) {
-          if (this.moveTo(this.ball.x, 640, 26)) {
+      case 'fetch': {
+        const toy = this.ball;
+        if (!toy) {
+          this.mode = 'follow';
+          break;
+        }
+        if (toy.getData('landed')) {
+          if (this.moveTo(toy.x, 640, 26)) {
             this.hasBall = true;
             this.mode = 'return';
           }
-        } else if (this.ball) this.moveTo(this.ball.x, 640, 60);
+          break;
+        }
+        // still in the air: run along under it at its own pace, then leap and snatch it
+        const want = Phaser.Math.Clamp((toy.x - this.facing * 57 - this.x) * 5, -780, 780);
+        b.velocity.x += (want - b.velocity.x) * 0.16;
+        if (Math.abs(b.velocity.x) > 40) this.face(b.velocity.x);
+        this.anim(Math.abs(b.velocity.x) > 170 ? 'run' : 'walk');
+        const mx = this.x + this.facing * 57;
+        const my = this.y - 58;
+        const up = my - toy.y;
+        const flying = time - (toy.getData('thrownAt') || 0);
+        if (this.onFloor && flying > 380 && Math.abs(toy.x - mx) < 75 && up > 18 && up < 230) {
+          b.velocity.y = -Math.sqrt(2 * s.physics.world.gravity.y * (up + 16));
+        }
+        if (flying > 380 && Phaser.Math.Distance.Between(mx, my, toy.x, toy.y) < 42) {
+          s.tweens.killTweensOf(toy);
+          this.hasBall = true;
+          this.mode = 'return';
+          s.fx.spark.emitParticleAt(toy.x, toy.y, 6);
+          Audio.sfx('pickup');
+        }
         break;
+      }
       case 'return':
         if (this.moveTo((this.thrower || s.kid1).x, 560, 80)) {
           // he brings it back and keeps hold of it until somebody takes it
