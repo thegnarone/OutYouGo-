@@ -1367,7 +1367,7 @@ interface Rig {
   near: Record<Part, Img>;
   far: Record<Part, Img>;
   /** how the head painting sits on the skull centre, in units of the head radius */
-  head: { w: number; h: number; cx: number; cy: number; lift: number; skin: string };
+  head: { w: number; h: number; cx: number; cy: number; lift: number; skin: string; back: number; belly: number };
 }
 /** the walk and run cycles of a puppet are baked with this many drawings (the painted sheets had 12) */
 export const PUPPET_CYCLE = 24;
@@ -1453,15 +1453,15 @@ function drawPuppet(c: Ctx, L: Look, p: Pose, G: Rig) {
   c.translate(0, hipY);
   c.rotate(lean);
   // the body painting ends just below the waistband (at 80% of its height); the thighs make the hips
-  c.drawImage(G.near.torso, -d * 0.7, -T - 4, d * 1.4, (T + 3) / 0.8);
+  c.drawImage(G.near.torso, -d * 0.7 * G.head.belly - (1 - G.head.belly) * d * 0.25, -T - 4, d * 1.4 * G.head.belly, (T + 3) / 0.8);
   c.restore();
   const top = toWorld(d * 0.04, -T);
   const ht = lean * 0.5 + (p.head || 0);
-  const nx = top.x + Math.sin(ht) * (L.neck + L.head * 0.82) + L.head * 0.12;
-  const ny = top.y - Math.cos(ht) * (L.neck + L.head * 0.82);
   const H = G.head;
+  const nx = top.x + Math.sin(ht) * (L.neck + L.head * 0.82) + L.head * 0.12 - H.back;
+  const ny = top.y - Math.cos(ht) * (L.neck + L.head * 0.82);
   // a short neck under the head painting, so head and collar always join
-  cyl(c, H.skin, top.x + 2, top.y + 0.5, nx - L.head * 0.1 + Math.sin(ht) * H.lift, ny - Math.cos(ht) * H.lift + L.head * 0.5, L.head * 0.56, L.head * 0.56, 0.3);
+  cyl(c, H.skin, top.x + 2 - H.back * 0.6, top.y + 0.5, nx - L.head * 0.1 + Math.sin(ht) * H.lift, ny - Math.cos(ht) * H.lift + L.head * 0.5, L.head * 0.56, L.head * 0.56, 0.3);
   c.save();
   c.translate(nx + Math.sin(ht) * H.lift, ny - Math.cos(ht) * H.lift);
   c.rotate(ht);
@@ -1470,7 +1470,7 @@ function drawPuppet(c: Ctx, L: Look, p: Pose, G: Rig) {
   arm(0);
 }
 
-const HEAD_FIT: Record<string, Rig['head']> = { kid: { w: 2.5, h: 3.0, cx: 0.5, cy: 0.4, lift: 6, skin: '#d9a184' }, toddler: { w: 2.6, h: 2.9, cx: 0.5, cy: 0.42, lift: 4.5, skin: '#e0a98c' } };
+const HEAD_FIT: Record<string, Rig['head']> = { kid: { w: 2.5, h: 3.0, cx: 0.5, cy: 0.4, lift: 6, skin: '#d9a184', back: 2.5, belly: 1 }, toddler: { w: 2.6, h: 2.9, cx: 0.5, cy: 0.42, lift: 4.5, skin: '#e0a98c', back: 4, belly: 0.88 } };
 
 type Fit = { sx: number; sy: number; ox: number; oy: number };
 const fitOf = (k: string): Fit | undefined => (FITS as Record<string, Fit>)[k];
@@ -1547,8 +1547,8 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
   c.imageSmoothingQuality = 'high';
   c.save();
   // longer legs than the code-drawn dog: the body rides higher by the same amount
-  const LEG = p.sit || p.upside ? 1 : 1.13;
-  const DY = (p.dy || 0) - (LEG - 1) * 42 - (p.sit ? 9 : 0);
+  const LEG = p.sit || p.upside ? 1 : 1.24;
+  const DY = (p.dy || 0) - (LEG - 1) * 42 - (p.sit ? 9 : 0) + (p.rot && !p.sit ? 6 : 0);
   c.translate(80, 116 + DY);
   if (p.upside) {
     c.translate(0, -46);
@@ -1561,6 +1561,8 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
     c.translate(30, 38);
   }
   const LL = p.len || [1, 1, 1, 1];
+  // the straighter hind leg reaches further down for its length
+  const HL = p.sit || p.upside ? 1 : LEG * 0.9;
   const AR = p.arch || 0;
   const rx = AR * 9;
   const ry = Math.max(0, AR) * 5;
@@ -1598,24 +1600,26 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
       return;
     }
     const t = p.tuck || 0;
-    const a1 = a + 0.38 + t * 0.5;
+    // at full stretch behind him the leg is drawn a little shorter, so it stays inside the frame
+    l *= 1 - Math.min(0.14, Math.max(0, -a - 0.55) * 0.3);
+    const a1 = a + 0.22 + t * 0.6;
     const kx = hx + Math.sin(a1) * l * 0.42;
     const ky = hy + Math.cos(a1) * l * 0.42;
-    const a2 = a - 0.75 - t * 0.3;
+    const a2 = a - 0.45 - t * 0.5;
     const hox = kx + Math.sin(a2) * l * 0.38;
     const hoy = ky + Math.cos(a2) * l * 0.38;
-    const a3 = a + 0.15 + t * 0.6;
+    const a3 = a + 0.05 + t * 0.65;
     const fx = hox + Math.sin(a3) * l * 0.36;
     const fy = hoy + Math.cos(a3) * l * 0.36;
-    bone(P.hfoot, hox, hoy, fx, fy, 15.5, 5, 5, 1.5);
-    bone(P.hshank, kx, ky, hox, hoy, 18, 7, 6);
+    bone(P.hfoot, hox, hoy, fx, fy, 14, 5, 5, 1.5);
+    bone(P.hshank, kx, ky, hox, hoy, 19, 10, 6);
     bone(P.hthigh, hx, hy, kx, ky, 29, 9, 7, 3);
   };
   const tx = -47 + rx;
   const ty = -56 + ry;
   bone(N.tail, tx + 4, ty + 1, tx - Math.cos(p.tail) * 31, ty - Math.sin(p.tail) * 31 + 1, 7.5, 2, 0);
   const BD = p.bend || [0, 0];
-  hind(FAR, -32 + rx, -44 + ry, p.legs[0], 44 * LEG * LL[0]);
+  hind(FAR, -32 + rx, -44 + ry, p.legs[0], 44 * HL * LL[0]);
   front(FAR, 27, -42, p.legs[2], 40 * LEG * LL[2], BD[0]);
   // trunk: drawn in upright slices so the back can round and the rump tuck under
   const B = N.body;
@@ -1632,7 +1636,7 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
     const dy = -up * Math.sin(Math.PI * Math.min(1, t * 1.15)) + ry * back;
     c.drawImage(B, (i * B.width) / S, 0, B.width / S + 0.6, B.height, X0 + (i * W) / S + dx, Y0 + dy, W / S + 0.7, H);
   }
-  hind(N, -36 + rx, -44 + ry, p.legs[1], 44 * LEG * LL[1]);
+  hind(N, -36 + rx, -44 + ry, p.legs[1], 44 * HL * LL[1]);
   front(N, 21, -42, p.legs[3], 40 * LEG * LL[3], BD[1]);
   const hd = p.headDy || 0;
   const open = !!(p.mouth || p.tongue);
