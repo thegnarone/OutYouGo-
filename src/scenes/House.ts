@@ -78,6 +78,18 @@ export class House extends PlayScene {
     this.add.image(1960, FLOOR, 'fridge').setOrigin(0.5, 1).setDepth(2);
     this.fridgeArt();
     this.add.image(2160, FLOOR, 'stove').setOrigin(0.5, 1).setDepth(2);
+    this.beat(1820, () => {
+      // the kettle comes to the boil as they walk into the kitchen
+      const steam = this.add.particles(2186, FLOOR - 168, 'p_dust', { speedY: { min: -90, max: -50 }, speedX: { min: -14, max: 14 }, lifespan: 1500, scale: { start: 0.25, end: 1.3 }, alpha: { start: 0.7, end: 0 }, frequency: 90, tint: 0xffffff }).setDepth(3);
+      Audio.sfx('whistle');
+      this.time.delayedCall(700, () => Audio.sfx('whistle'));
+      this.time.delayedCall(5200, () => steam.stop());
+    });
+    this.beat(700, () => {
+      // the clock on the wall cuckoos as they pass through the living room
+      Audio.sfx('star');
+      this.time.delayedCall(350, () => Audio.sfx('star'));
+    });
     this.addInteract({ label: 'Cook', x: 2160, y: FLOOR - 110, r: 95, action: () => this.go('Pancakes', { x: 2160 }) });
     this.add.image(2440, FLOOR + 4, 'table').setDepth(1).setOrigin(0.5, 1).setDepth(2);
     this.add.image(2496, FLOOR - 128, 'vase_flowers').setOrigin(0.5, 1).setDepth(3);

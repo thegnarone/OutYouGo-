@@ -8,7 +8,7 @@ import { controls, PInput } from '../core/Controls';
 import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
 import { COLLECTIBLE_BY_ID, STICKERS } from '../config/collectibles';
-import { Kid } from '../entities/Kid';
+import { Kid, type SceneLight } from '../entities/Kid';
 import { ToddlerBrain } from '../entities/ToddlerBrain';
 import { Dog } from '../entities/Dog';
 import { bubble, FONT } from '../ui/widgets';
@@ -103,6 +103,8 @@ export class PlayScene extends Phaser.Scene {
     this.pois = [];
     this.digSpots = [];
     this.shakeables = [];
+    this.beats = [];
+    this.beatX = NaN;
     this.handsLinked = false;
     this.busy = false;
     this.leaving = false;
@@ -151,6 +153,8 @@ export class PlayScene extends Phaser.Scene {
   /** what the boys wear in this world ('' = their own clothes) */
   protected outfit = '';
 
+  /** the light this scene throws on the boys; scenes can set it before spawnKids */
+  protected light?: SceneLight;
   protected spawnKids(x: number, y: number) {
     this.kid1 = new Kid(this, x, y, false, this.outfit);
     this.kid2 = new Kid(this, x - 70, y, true, this.outfit);
@@ -159,6 +163,8 @@ export class PlayScene extends Phaser.Scene {
       this.physics.add.collider(k, this.solids);
       this.physics.add.collider(k, this.platforms);
     }
+    const l = this.light ?? LIGHTS[this.scene.key];
+    if (l) for (const k of [this.kid1, this.kid2]) k.setLight(l);
     this.camX = x;
     this.camY = this.flatCam ? this.groundY - 240 : y - 120;
     this.updateCamera(true);
@@ -182,6 +188,8 @@ export class PlayScene extends Phaser.Scene {
 
   protected spawnDog(x: number, y: number, costume: string, waiting: boolean) {
     this.dog = new Dog(this, x, y, costume, waiting);
+    const dl = this.light ?? LIGHTS[this.scene.key];
+    if (dl) this.dog.setTint(dl.top ?? dl.tint, dl.top ?? dl.tint, dl.tint, dl.tint);
     this.physics.add.collider(this.dog, this.solids);
     this.physics.add.collider(this.dog, this.platforms);
     // petting
@@ -458,9 +466,38 @@ export class PlayScene extends Phaser.Scene {
   private tapJumpHold = 0;
 
   // ------------------------------------------------------------ per-frame
+  // ---- things that happen as the kids walk through: each fires once, when the older boy passes its spot
+  private beats: { x: number; fn: () => void }[] = [];
+  private beatX = NaN;
+  protected beat(x: number, fn: () => void) {
+    this.beats.push({ x, fn });
+  }
+  /** something crossing the scene: a bird over the sky, a train on the horizon, a critter on the ground */
+  protected passBy(key: string, x0: number, x1: number, y: number, ms: number, o: { depth?: number; sf?: number; scale?: number; bob?: number; bobMs?: number; flap?: string; alpha?: number; y1?: number; ease?: string; keep?: boolean } = {}) {
+    const img = this.add.image(x0, y, key).setDepth(o.depth ?? -30).setScrollFactor(o.sf ?? 1, 1).setScale(o.scale ?? 1).setFlipX(x1 < x0).setAlpha(o.alpha ?? 1);
+    this.tweens.add({ targets: img, x: x1, duration: ms, ease: o.ease ?? 'Linear', onComplete: () => !o.keep && img.destroy() });
+    if (o.y1 !== undefined) this.tweens.add({ targets: img, y: o.y1, duration: ms, ease: 'Sine.inOut' });
+    else if (o.bob) this.tweens.add({ targets: img, y: y - o.bob, duration: o.bobMs ?? 300, yoyo: true, repeat: Math.ceil(ms / ((o.bobMs ?? 300) * 2)), ease: 'Sine.out' });
+    if (o.flap) {
+      const ev = this.time.addEvent({ delay: 130, loop: true, callback: () => (img.active ? img.setTexture(img.texture.key === key ? o.flap! : key) : ev.remove()) });
+    }
+    return img;
+  }
+
   update(time: number, delta: number) {
     const k1 = this.kid1;
     const k2 = this.kid2;
+    if (this.beats.length && k1) {
+      const px = this.beatX;
+      this.beatX = k1.x;
+      if (!Number.isNaN(px) && Math.abs(k1.x - px) < 200) {
+        const due = this.beats.filter((b) => (px - b.x) * (k1.x - b.x) <= 0 && px !== k1.x);
+        if (due.length) {
+          this.beats = this.beats.filter((b) => !due.includes(b));
+          due.forEach((b) => b.fn());
+        }
+      }
+    }
     const none: PInput = { x: 0, y: 0, run: false, jump: false, jumpPressed: false, interactPressed: false, handsPressed: false, left: false, right: false, up: false, down: false, back: false };
     const p1 = this.busy ? none : this.tapInput(controls.p1);
     const p2 = this.busy || !controls.p2Active ? none : controls.p2;
@@ -767,3 +804,13 @@ export class PlayScene extends Phaser.Scene {
     }
   }
 }
+
+/** how each place lights the boys, so they sit in the painting instead of on top of it */
+export const LIGHTS: Record<string, SceneLight> = {
+  Yard: { tint: 0xf4e8d4, top: 0xfffaf0, shade: 0xb8bcc8, rim: 0xfff2c4, dir: 1, glow: 0.1, cast: 0.6 },
+  Cowboy: { tint: 0xf0bc98, top: 0xffe0b8, shade: 0x9c7088, rim: 0xffb060, dir: 1, glow: 0.2, cast: 0.7 },
+  Space: { tint: 0xc4c8f4, top: 0xf0f2ff, shade: 0x8080c0, rim: 0xa8d8ff, dir: -1, glow: 0.22, cast: 0.5 },
+  House: { tint: 0xf2dcc0, top: 0xfff2e0, shade: 0xc0a898, rim: 0xffdca8, dir: -1, glow: 0.08, cast: 0.55 },
+  Bedroom: { tint: 0xf2dcc0, top: 0xfff2e0, shade: 0xc0a898, rim: 0xffdca8, dir: 1, glow: 0.08, cast: 0.55 },
+};
+export const YARD_DUSK: SceneLight = { tint: 0xc0acd4, top: 0xe6d0e0, shade: 0x7c70a8, rim: 0xffb478, dir: -1, glow: 0.2, cast: 0.45 };

@@ -177,6 +177,47 @@ export class Kid extends Phaser.Physics.Arcade.Sprite {
     super.preUpdate(time, delta);
     this.placeCarry();
     this.showWet(delta);
+    this.showLight();
+  }
+
+  /** how the scene's light falls on him: a colour wash, a thin lit edge on the side the light
+   *  comes from, and a soft shadow that stays on the ground. This is what seats him in the painting. */
+  private lit?: SceneLight;
+  private rimImg?: Phaser.GameObjects.Sprite;
+  private castImg?: Phaser.GameObjects.Image;
+  private floorY = NaN;
+  setLight(l: SceneLight) {
+    this.lit = l;
+    // light side bright, far side in the scene's shadow colour, and a touch darker toward the ground
+    const lo = l.shade ?? l.tint;
+    const hi = l.top ?? l.tint;
+    const mix = (c1: number, c2: number, t: number) => {
+      const A = Phaser.Display.Color.IntegerToColor(c1);
+      const B = Phaser.Display.Color.IntegerToColor(c2);
+      const o = Phaser.Display.Color.Interpolate.ColorWithColor(A, B, 100, t * 100);
+      return Phaser.Display.Color.GetColor(o.r, o.g, o.b);
+    };
+    const near = [hi, mix(hi, l.tint, 0.7)];
+    const far = [mix(hi, lo, 0.75), lo];
+    if (l.dir > 0) this.setTint(far[0], near[0], far[1], near[1]);
+    else this.setTint(near[0], far[0], near[1], far[1]);
+  }
+  private showLight() {
+    const l = this.lit;
+    if (!l) return;
+    const sc = this.scene;
+    if (!this.castImg) {
+      this.castImg = sc.add.image(this.x, this.y, softShadow(sc));
+      this.rimImg = sc.add.sprite(this.x, this.y, 'glow_soft').setBlendMode(Phaser.BlendModes.ADD).setTint(l.rim);
+    }
+    const show = this.visible && this.alpha > 0.5;
+    const tall = this.toddler ? 78 : 118;
+    this.rimImg!.setPosition(this.x, this.y - tall * 0.55).setDisplaySize(tall * 1.5, tall * 1.9).setAlpha(l.glow ?? 0.15).setDepth(this.depth - 0.04).setVisible(show);
+    if (this.onFloor || Number.isNaN(this.floorY) || this.y > this.floorY) this.floorY = this.y;
+    const h = Math.max(0, this.floorY - this.y);
+    const k = 1 - Math.min(0.6, h / 380);
+    const w = (this.toddler ? 0.82 : 1) * k;
+    this.castImg!.setPosition(this.x - l.dir * 5, this.floorY + 1).setScale(w * 1.25, w * 0.24).setAlpha((l.cast ?? 0.5) * k).setDepth(this.depth - 0.05).setVisible(show && !this.riding);
   }
 
   /** a darker copy of the figure, shown only up to the water line */
@@ -227,6 +268,10 @@ export class Kid extends Phaser.Physics.Arcade.Sprite {
     const anim = this.anims.currentAnim?.key.slice(this.tex.length + 1) || 'idle';
     this.tex = tex;
     this.wetImg?.destroy();
+    this.rimImg?.destroy();
+    this.castImg?.destroy();
+    this.rimImg = undefined;
+    this.castImg = undefined;
     this.wetImg = undefined;
     this.play(`${tex}_${anim}`, true);
     return true;
@@ -247,6 +292,41 @@ export class Kid extends Phaser.Physics.Arcade.Sprite {
   destroy(fromScene?: boolean) {
     this.carryImg?.destroy();
     this.wetImg?.destroy();
+    this.rimImg?.destroy();
+    this.castImg?.destroy();
+    this.rimImg = undefined;
+    this.castImg = undefined;
     super.destroy(fromScene);
   }
+}
+
+export interface SceneLight {
+  /** colour wash over the figure (multiply) */
+  tint: number;
+  /** wash for the top of the figure, where the sky lights it */
+  top?: number;
+  /** colour of the lit edge, and which side the light comes from (1 = right) */
+  rim: number;
+  dir: number;
+  /** tint for the side away from the light */
+  shade?: number;
+  /** soft glow behind the figure so he never sinks into a dark background */
+  glow?: number;
+  /** strength of the shadow on the ground */
+  cast?: number;
+}
+
+export function softShadow(scene: Phaser.Scene) {
+  if (!scene.textures.exists('soft_shadow')) {
+    const t = scene.textures.createCanvas('soft_shadow', 64, 64)!;
+    const c = t.getContext();
+    const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(30,22,48,0.95)');
+    g.addColorStop(0.5, 'rgba(30,22,48,0.5)');
+    g.addColorStop(1, 'rgba(30,22,48,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, 64, 64);
+    t.refresh();
+  }
+  return 'soft_shadow';
 }

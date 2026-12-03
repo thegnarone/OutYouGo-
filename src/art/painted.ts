@@ -71,7 +71,9 @@ const SWAPS: { file: string; key: string; padLeft?: number }[] = [
   { file: 'window', key: 'window' },
   { file: 'window_dusk', key: 'window_dusk' },
   { file: 'rug', key: 'rug' },
-  ...['box_closed', 'door_in', 'bunk', 'car_shelf', 'dresser', 'toybin', 'poster', 'playmat', 'race_bg', 'blocks', 'shelf', 'doorway'].map((f) => ({ file: f, key: f })),
+  ...['box_closed', 'door_in', 'bunk', 'car_shelf', 'dresser', 'toybin', 'poster', 'playmat', 'race_bg', 'blocks', 'shelf', 'doorway',
+    'hawk', 'jackrabbit', 'prairie_dog', 'train', 'longhorn', 'saloon', 'water_tower', 'coyote', 'ufo', 'rover', 'space_whale', 'crystals', 'satellite', 'moon_flower', 'alien_house',
+    'bird', 'bird_fly', 'squirrel', 'bunny', 'kite', 'butterfly'].map((f) => ({ file: f, key: f })),
   ...['red', 'blue', 'yellow', 'green', 'orange', 'purple', 'white', 'silver', 'fire', 'monster'].map((c) => ({ file: `car_${c}`, key: `col_car_${c}` })),
 ];
 /** paintings used under their own names by the scenes */

@@ -11,7 +11,7 @@ import { COLLECTIBLES } from '../config/collectibles';
 import { WORLDS } from '../config/worlds';
 import { Kid } from '../entities/Kid';
 import { HAND_AT } from '../art/characters';
-import { PlayScene, Interactable } from './PlayScene';
+import { PlayScene, Interactable, YARD_DUSK } from './PlayScene';
 import { mirrorStrip } from '../art/painted';
 import { tileStrip } from '../ui/widgets';
 
@@ -67,6 +67,7 @@ export class Yard extends PlayScene {
 
   create(data: { from?: string }) {
     this.dusk = !!this.game.registry.get('dinner');
+    this.light = this.dusk ? YARD_DUSK : undefined;
     this.setupWorld(W, 720, G, 2400, true);
     this.puddles = [];
     this.flies = [];
@@ -204,6 +205,8 @@ export class Yard extends PlayScene {
     if (!this.dusk) {
       this.cat = this.add.sprite(3440, G - 150, 'cat', 0).setDepth(-65).setOrigin(0.5, 1);
     }
+
+    this.comeToLife();
 
     // ---- collectibles lying around
     if (!this.dusk) {
@@ -546,6 +549,74 @@ export class Yard extends PlayScene {
   }
 
   /** the painted wagon comes with its handle sticking up: take that off, so a handle can be drawn into a hand */
+  /** the yard wakes up as the boys cross it: birds off the fence, a squirrel up the tree, a bunny in the grass */
+  private comeToLife() {
+    const has = (k: string) => this.textures.exists(k);
+    if (this.dusk) return;
+    if (has('bird') && has('bird_fly')) {
+      const flock = [1240, 1296, 1372, 1420].map((x, i) => this.add.image(x, G - 150, 'bird').setOrigin(0.5, 1).setDepth(-64).setFlipX(i % 2 === 0));
+      flock.forEach((b, i) => this.tweens.add({ targets: b, y: b.y - 5, duration: 120, yoyo: true, repeat: -1, repeatDelay: 1400 + i * 610 }));
+      this.beat(1120, () => {
+        Audio.sfx('whistle');
+        flock.forEach((b, i) => this.time.delayedCall(i * 130, () => {
+          this.passBy('bird', b.x, b.x + 900 + i * 120, b.y - 20, 3200 + i * 300, { depth: -64, y1: G - 620 - i * 30, flap: 'bird_fly' });
+          b.destroy();
+        }));
+      });
+    }
+    if (has('squirrel')) {
+      const sq = this.add.image(560, G - 4, 'squirrel').setOrigin(0.5, 1).setDepth(-9);
+      this.tweens.add({ targets: sq, scaleY: 1.06, duration: 300, yoyo: true, repeat: -1 });
+      this.beat(430, () => {
+        // he bolts for the big tree and scampers up the trunk
+        this.tweens.killTweensOf(sq);
+        sq.setScale(1);
+        this.tweens.add({ targets: sq, x: 800, duration: 700, ease: 'Sine.in' });
+        this.tweens.add({ targets: sq, y: G - 26, duration: 120, yoyo: true, repeat: 2 });
+        this.time.delayedCall(720, () => {
+          sq.setAngle(-80).setOrigin(0.5, 0.8);
+          this.tweens.add({ targets: sq, y: G - 420, x: 812, duration: 1100, ease: 'Sine.out', onComplete: () => {
+            this.fx.leaf?.emitParticleAt(820, G - 430, 5);
+            sq.destroy();
+          } });
+        });
+      });
+    }
+    if (has('butterfly')) {
+      this.beat(1950, () => {
+        for (let i = 0; i < 5; i++) {
+          const x = 2040 + i * 46;
+          const b = this.passBy('butterfly', x, x + Phaser.Math.Between(260, 620), G - 30, 6000 + i * 500, { depth: 16, y1: G - 280 - i * 34, scale: 0.8 });
+          this.tweens.add({ targets: b, scaleX: 0.25, duration: 110, yoyo: true, repeat: -1 });
+          this.tweens.add({ targets: b, alpha: 0, delay: 5000, duration: 900 });
+        }
+      });
+    }
+    if (has('kite')) {
+      this.beat(2300, () => {
+        // a neighbour's kite climbs up over the back fence
+        const kt = this.passBy('kite', 2760, 2900, G - 200, 4200, { depth: -72, y1: G - 560, ease: 'Sine.out', keep: true, scale: 0.8 });
+        this.tweens.add({ targets: kt, angle: { from: -9, to: 9 }, duration: 1900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+        this.time.delayedCall(4300, () => this.tweens.add({ targets: kt, x: kt.x + 60, y: kt.y - 24, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.inOut' }));
+      });
+    }
+    if (has('bunny')) {
+      const bun = this.add.image(3180, G - 4, 'bunny').setOrigin(0.5, 1).setDepth(3).setVisible(false);
+      this.beat(2620, () => {
+        bun.setVisible(true).setX(3420);
+        this.tweens.add({ targets: bun, x: 3180, duration: 1500 });
+        this.tweens.add({ targets: bun, y: G - 40, duration: 250, yoyo: true, repeat: 2, ease: 'Sine.out' });
+        bun.setFlipX(true);
+      });
+      this.beat(3040, () => {
+        // close enough: off he goes in big hops
+        bun.setFlipX(false);
+        this.tweens.add({ targets: bun, x: W + 300, duration: 3000, onComplete: () => bun.destroy() });
+        this.tweens.add({ targets: bun, y: G - 70, duration: 250, yoyo: true, repeat: 5, ease: 'Sine.out' });
+      });
+    }
+  }
+
   private cutWagonHandle() {
     if (this.game.registry.get('wagonCut')) return;
     const t = this.textures.get('wagon') as Phaser.Textures.CanvasTexture;

@@ -8,7 +8,9 @@ import { atmosphere } from '../fx/Atmosphere';
 import { PlayScene } from './PlayScene';
 import { tileStrip } from '../ui/widgets';
 
-const W = 5200;
+const W = 8700;
+/** the campfire at the very end of the trail */
+const FIRE = 8380;
 const G = 600;
 
 export class Cowboy extends PlayScene {
@@ -41,7 +43,7 @@ export class Cowboy extends PlayScene {
     const near = tileStrip(this, 'dry_grass', -900, W * 1.3 + 1400, G + 40, 60, 1.3);
     near.forEach((t, i) => t.setTint(0x6a4a3a).setFlipX(i % 2 === 1));
 
-    const lm = atmosphere(this, 'cowboy', { ground: G, worldW: W, grass: near, lamps: [{ x: 4900, y: G - 70, r: 520, color: 0xffa040, a: 0.95, flicker: 0.35 }] });
+    const lm = atmosphere(this, 'cowboy', { ground: G, worldW: W, grass: near, lamps: [{ x: FIRE, y: G - 70, r: 520, color: 0xffa040, a: 0.95, flicker: 0.35 }] });
 
     // ---- scenery
     [[620, 1], [1500, 0.8], [2650, 1.1], [3300, 0.7], [4500, 0.9]].forEach(([x, s]) => this.add.image(x, G + 8, 'cactus').setOrigin(0.5, 1).setDepth(-12).setScale(s));
@@ -74,7 +76,8 @@ export class Cowboy extends PlayScene {
     // ---- the windmill by the water trough: the wheel turns in the evening breeze
     this.add.image(2800, G + 10, 'mill_tower').setOrigin(0.5, 1).setDepth(-13);
     const wheel = this.add.image(2800, G - 360, 'mill_wheel').setDepth(-12);
-    this.tweens.add({ targets: wheel, angle: 360, duration: 9000, repeat: -1 });
+    this.wheel = wheel;
+    this.tweens.add({ targets: wheel, angle: '+=360', duration: 9000, repeat: -1 });
     this.add.image(2990, G + 8, 'trough').setOrigin(0.5, 1).setDepth(3);
     this.addInteract({ label: 'Splash', x: 3010, y: G - 50, r: 90, action: (k) => this.splash(k) });
     // ---- a covered wagon to climb, with something left on top of the bonnet
@@ -92,12 +95,14 @@ export class Cowboy extends PlayScene {
     this.pois.push({ x: 1200 }, { x: 2300 }, { x: 3540 });
 
     // ---- the campfire at the end of the trail
-    this.add.image(4900, G + 8, 'campfire').setOrigin(0.5, 1).setDepth(3);
-    this.fire = this.add.image(4900, G - 18, 'flame_big').setOrigin(0.5, 1).setDepth(4).setBlendMode(Phaser.BlendModes.SCREEN).setScale(0.2).setAlpha(0);
+    this.add.image(FIRE, G + 8, 'campfire').setOrigin(0.5, 1).setDepth(3);
+    this.fire = this.add.image(FIRE, G - 18, 'flame_big').setOrigin(0.5, 1).setDepth(4).setBlendMode(Phaser.BlendModes.SCREEN).setScale(0.2).setAlpha(0);
     const lit = Save.hasSticker('cowboy');
     if (lit) this.lightFire(false);
     lm.lights[0].on = lit;
-    this.addInteract({ label: 'Light it', x: 4900, y: G - 80, r: 110, enabled: () => !this.finished, action: () => this.finish(lm.lights[0]) });
+    this.addInteract({ label: 'Light it', x: FIRE, y: G - 80, r: 110, enabled: () => !this.finished, action: () => this.finish(lm.lights[0]) });
+
+    this.farTrail();
 
     // ---- kids and dog
     this.spawnKids(data?.x ?? 360, G - 4);
@@ -108,11 +113,132 @@ export class Cowboy extends PlayScene {
     this.time.addEvent({ delay: 5200, loop: true, callback: () => this.tumble() });
     this.time.delayedCall(1500, () => this.tumble());
 
+    this.comeToLife();
     this.softGlow(0.2);
     if (!Save.flag('cowboyHint')) {
       Save.setFlag('cowboyHint');
       this.time.delayedCall(1200, () => this.game.events.emit('hint', 'Yee-haw! Say hi to the pony, climb the hay, and find the campfire'));
     }
+  }
+
+  private dusk!: Phaser.GameObjects.Rectangle;
+  private duskStars: Phaser.GameObjects.Image[] = [];
+  private wheel?: Phaser.GameObjects.Image;
+  private pdogs: { x: number; img: Phaser.GameObjects.Image; up: boolean }[] = [];
+  private cow?: Phaser.GameObjects.Image;
+
+  /** the second half of the trail: prairie dog town, the ranch, the little frontier street, and coyote rock */
+  private farTrail() {
+    const T = this.textures;
+    const has = (k: string) => T.exists(k);
+    [[5080, 0.9], [5990, 1.1], [6720, 0.8], [7760, 1], [8600, 0.9]].forEach(([x, s]) => this.add.image(x, G + 8, 'cactus').setOrigin(0.5, 1).setDepth(-12).setScale(s));
+    [[4800, 1], [5640, 0.8], [6880, 1], [8120, 0.9]].forEach(([x, s]) => this.add.image(x, G + 6, 'cactus_small').setOrigin(0.5, 1).setDepth(3).setScale(s));
+    // prairie dog town: five burrows, somebody home in each
+    this.pdogs = [];
+    [5220, 5370, 5530, 5700, 5860].forEach((x) => {
+      if (has('prairie_dog')) {
+        const img = this.add.image(x, G - 4, 'prairie_dog').setOrigin(0.5, 1).setDepth(1).setScale(1, 0).setFlipX(true);
+        this.pdogs.push({ x, img, up: false });
+      }
+      this.add.image(x, G + 6, 'mound').setOrigin(0.5, 1).setDepth(2).setTint(0xd9a06a).setScale(0.8);
+    });
+    // the ranch: a longhorn behind the rail fence
+    tileStrip(this, 'ranch_fence', 6040, 6700, G - 128, -70);
+    if (has('longhorn')) {
+      this.cow = this.add.image(6380, G + 2, 'longhorn').setOrigin(0.5, 1).setDepth(-71);
+      this.tweens.add({ targets: this.cow, scaleY: 1.012, duration: 1900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      this.addInteract({ label: 'Say hi', x: 6380, y: G - 90, r: 110, action: () => this.moo() });
+    }
+    this.addPlatform(6820, G - 100, 'hay', 6).setOrigin(0.5, 0);
+    // the frontier street: a water tower and the general store, lamps lit for the evening
+    if (has('water_tower')) this.add.image(6990, G + 10, 'water_tower').setOrigin(0.5, 1).setDepth(-14);
+    if (has('saloon')) {
+      this.add.image(7400, G + 14, 'saloon').setOrigin(0.5, 1).setDepth(-15);
+      this.addInteract({ label: 'Knock', x: 7400, y: G - 90, r: 110, action: (k) => this.storeMusic(k) });
+    }
+    this.add.image(7990, G + 10, 'boulder').setOrigin(0.5, 1).setDepth(-11);
+    if (has('coyote')) this.add.image(7990, G - 122, 'coyote').setOrigin(0.5, 1).setDepth(-12).setName('coyote');
+    this.pois.push({ x: 5530 }, { x: 6380 }, { x: 7400 });
+    // walking on, the sun goes down: the sky deepens and the first stars come out
+    this.dusk = this.add.rectangle(640, 360, 1280 / this.minZoom + 40, 720 / this.minZoom + 40, 0x241a52, 1).setScrollFactor(0).setDepth(38).setAlpha(0).setBlendMode(Phaser.BlendModes.MULTIPLY);
+    this.duskStars = [];
+    for (let i = 0; i < 34; i++) this.duskStars.push(this.add.image(Phaser.Math.Between(-150, 1430), Phaser.Math.Between(-80, 330), 'p_spark').setScrollFactor(0).setDepth(-95).setScale(Phaser.Math.FloatBetween(0.15, 0.4)).setAlpha(0));
+  }
+
+  /** moments that happen as the boys walk the trail */
+  private comeToLife() {
+    const has = (k: string) => this.textures.exists(k);
+    const k = () => this.kid1.x;
+    const hawk = () => {
+      if (!has('hawk')) return;
+      Audio.sfx('whistle');
+      this.passBy('hawk', k() - 1000, k() + 1500, 190, 11000, { sf: 0.7, depth: -84, y1: 110, scale: 0.9 });
+    };
+    this.beat(760, hawk);
+    this.beat(1020, () => {
+      // the pony trots a few steps along the fence to meet them
+      Audio.sfx('neigh');
+      this.tweens.add({ targets: this.pony, x: this.pony.x - 60, duration: 900, ease: 'Sine.inOut' });
+      this.tweens.add({ targets: this.pony, y: this.pony.y - 8, duration: 150, yoyo: true, repeat: 2 });
+    });
+    this.beat(2120, () => {
+      // somebody is home in the cabin: smoke starts up the chimney
+      this.add.particles(2372, G - 318, 'p_dust', { speedY: { min: -60, max: -30 }, speedX: { min: 4, max: 26 }, lifespan: 3200, scale: { start: 0.5, end: 2.2 }, alpha: { start: 0.5, end: 0 }, frequency: 240, tint: 0xd9c8c0 }).setDepth(-14);
+      this.say({ x: 2300, y: G - 150 }, 'Howdy, partners!', 2000, -60, true);
+    });
+    this.beat(2680, () => {
+      // a gust: the windmill races, dust blows and tumbleweeds come bowling through
+      if (this.wheel) this.tweens.add({ targets: this.wheel, angle: '+=1440', duration: 3800, ease: 'Cubic.out' });
+      this.fx.dust.emitParticleAt(k() + 200, G - 20, 14);
+      this.tumble();
+      this.time.delayedCall(700, () => this.tumble());
+    });
+    this.beat(3900, () => {
+      if (!has('jackrabbit')) return;
+      this.fx.dust.emitParticleAt(4120, G - 10, 6);
+      this.passBy('jackrabbit', 4110, 5600, G - 26, 3600, { depth: 16, bob: 74, bobMs: 240 });
+    });
+    this.beat(4700, () => {
+      // far off, the evening train crosses the plain
+      if (!has('train')) return;
+      Audio.sfx('whistle');
+      this.time.delayedCall(500, () => Audio.sfx('whistle'));
+      const tr = this.passBy('train', k() * 0.4 - 1000, k() * 0.4 + 2100, G - 152, 21000, { sf: 0.4, depth: -83, scale: 0.72 });
+      const smoke = this.add.particles(0, 0, 'p_dust', { speedY: { min: -40, max: -20 }, speedX: { min: -50, max: -20 }, lifespan: 2600, scale: { start: 0.35, end: 1.6 }, alpha: { start: 0.6, end: 0 }, frequency: 150, tint: 0xe8d8d0 }).setDepth(-83).setScrollFactor(0.4, 1);
+      smoke.startFollow(tr, 178, -44);
+      this.time.delayedCall(21000, () => smoke.destroy());
+    });
+    this.beat(5900, hawk);
+    this.beat(6100, () => this.moo());
+    this.beat(7080, () => {
+      // music drifts out of the store
+      [0, 500, 1000, 1500].forEach((d) => this.time.delayedCall(d, () => {
+        this.fx.note.emitParticleAt(7400 + Phaser.Math.Between(-40, 40), G - 150, 2);
+        Audio.sfx('star');
+      }));
+    });
+    this.beat(7700, () => {
+      const c = this.children.getByName('coyote') as Phaser.GameObjects.Image | null;
+      if (!c) return;
+      Audio.sfx('whistle');
+      this.tweens.add({ targets: c, angle: { from: 0, to: -6 }, duration: 700, yoyo: true, repeat: 1, ease: 'Sine.inOut' });
+      this.say({ x: 7990, y: G - 270 }, 'Aroooooo!', 2200, -20, true);
+    });
+  }
+
+  private moos = 0;
+  private moo() {
+    if (!this.cow) return;
+    this.moos++;
+    Audio.sfx('bark');
+    this.cow.setFlipX(this.kid1.x > this.cow.x);
+    this.tweens.add({ targets: this.cow, angle: { from: -2, to: 0 }, duration: 400, ease: 'Back.out' });
+    this.say({ x: this.cow.x, y: this.cow.y }, this.moos % 2 ? 'Mooooo!' : 'Moo?', 1600, -190, true);
+  }
+  private storeMusic(kid: { x: number; y: number }) {
+    this.fx.note.emitParticleAt(7400, G - 160, 8);
+    [0, 140, 280, 420].forEach((d) => this.time.delayedCall(d, () => Audio.sfx('star')));
+    this.say(kid, 'Somebody is playing the piano!', 2000, -150, true);
   }
 
   private petPony() {
@@ -151,7 +277,7 @@ export class Cowboy extends PlayScene {
     this.fire.setAlpha(1);
     this.tweens.add({ targets: this.fire, scale: 1, duration: burst ? 700 : 1, ease: 'Back.out' });
     this.tweens.add({ targets: this.fire, scaleX: { from: 0.94, to: 1.06 }, scaleY: { from: 1.05, to: 0.95 }, duration: 260, yoyo: true, repeat: -1, delay: 700, ease: 'Sine.inOut' });
-    this.add.particles(4900, G - 70, 'p_spark', { speedY: { min: -140, max: -60 }, speedX: { min: -30, max: 30 }, lifespan: 1400, scale: { start: 0.35, end: 0 }, tint: [0xffc060, 0xff8a40], blendMode: 'ADD', frequency: 120 }).setDepth(5);
+    this.add.particles(FIRE, G - 70, 'p_spark', { speedY: { min: -140, max: -60 }, speedX: { min: -30, max: 30 }, lifespan: 1400, scale: { start: 0.35, end: 0 }, tint: [0xffc060, 0xff8a40], blendMode: 'ADD', frequency: 120 }).setDepth(5);
   }
 
   private finish(light: { on?: boolean }) {
@@ -177,6 +303,22 @@ export class Cowboy extends PlayScene {
 
   update(time: number, delta: number) {
     super.update(time, delta);
+    // the further along the trail, the later in the evening
+    const late = Phaser.Math.Clamp((this.kid1.x - 4300) / 3600, 0, 1);
+    this.dusk.setAlpha(late * 0.34);
+    this.duskStars.forEach((s, i) => s.setAlpha(Math.max(0, late * 1.4 - 0.25 - (i % 5) * 0.06) * (0.6 + 0.4 * Math.sin(time / 500 + i))));
+    // prairie dogs pop up as the boys come near, and duck when they get too close
+    for (const p of this.pdogs) {
+      const d = Math.abs(this.kid1.x - p.x);
+      const want = d < 330 && d > 85;
+      if (want !== p.up) {
+        p.up = want;
+        this.tweens.killTweensOf(p.img);
+        this.tweens.add({ targets: p.img, scaleY: want ? 1 : 0, duration: want ? 260 : 130, ease: want ? 'Back.out' : 'Sine.in' });
+        if (want) Audio.sfx('select');
+        p.img.setFlipX(this.kid1.x < p.x);
+      }
+    }
     // a tumbleweed bumps a kid who is standing in its way, which makes them hop
     for (const w of this.weeds) {
       for (const k of [this.kid1, this.kid2]) {

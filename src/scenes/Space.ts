@@ -9,7 +9,8 @@ import { Kid } from '../entities/Kid';
 import { PlayScene } from './PlayScene';
 import { label, tileStrip } from '../ui/widgets';
 
-const W = 6500;
+const W = 9300;
+const LANTERN = 9000;
 const H = 1300;
 const G = 1150;
 
@@ -27,8 +28,14 @@ const MOONS: [number, number, string][] = [
   [5010, 670, 'moon_b'],
   [5360, 520, 'moon_s'],
   [5720, 955, 'moon_a'],
+  [6900, 960, 'moon_b'],
+  [7240, 820, 'moon_s'],
+  [8560, 950, 'moon_a'],
 ];
-const CRATERS = [900, 2400, 4480, 5200];
+const CRATERS = [900, 2400, 4480, 5200, 7060];
+const CRYSTALS: [number, number][] = [[6180, 0.8], [6300, 1.1], [6440, 0.7], [6560, 1.2], [6690, 0.9], [6800, 0.75]];
+const FLOWERS = [7380, 7460, 7560, 7650, 7730];
+const HOMES = [7900, 8180, 8440];
 // three constellations of five stars each
 const STARS: [number, number][] = [
   [480, 1070], [720, 925], [1060, 800], [1460, 890], [1760, 1060],
@@ -80,7 +87,7 @@ export class Space extends PlayScene {
     const lm = atmosphere(this, 'space', {
       ground: G,
       worldW: W,
-      lamps: [...CRATERS.map((x) => ({ x, y: G - 30, r: 240, color: 0x9fe0ff, a: 0.7, flicker: 0.2 })), { x: 6220, y: G - 160, r: 460, color: 0xfff0a0, a: 0.8, flicker: 0.1 }],
+      lamps: [...CRATERS.map((x) => ({ x, y: G - 30, r: 240, color: 0x9fe0ff, a: 0.7, flicker: 0.2 })), { x: 8180, y: G - 90, r: 380, color: 0xffd9a0, a: 0.5, flicker: 0.1 }, { x: 6500, y: G - 60, r: 420, color: 0xb8a0ff, a: 0.45, flicker: 0.25 }, { x: LANTERN, y: G - 160, r: 460, color: 0xfff0a0, a: 0.8, flicker: 0.1 }],
     });
 
     // ---- constellations in the sky (fixed to the screen)
@@ -142,8 +149,10 @@ export class Space extends PlayScene {
     }
 
     // ---- the Star Lantern at the far end
-    this.lantern = this.add.image(6220, G + 8, Save.hasSticker('space') ? 'lantern_lit' : 'lantern').setOrigin(0.5, 1).setDepth(3);
-    this.addInteract({ label: 'Light it', x: 6220, y: G - 100, r: 110, enabled: () => !this.finished, action: () => this.finish() });
+    this.lantern = this.add.image(LANTERN, G + 8, Save.hasSticker('space') ? 'lantern_lit' : 'lantern').setOrigin(0.5, 1).setDepth(3);
+    this.addInteract({ label: 'Light it', x: LANTERN, y: G - 100, r: 110, enabled: () => !this.finished, action: () => this.finish() });
+
+    this.farSide();
 
     // ---- kids and dog
     this.spawnKids(data?.x ?? 330, G - 4);
@@ -154,11 +163,105 @@ export class Space extends PlayScene {
     }
     if (this.game.registry.get('dogWith')) this.spawnDog(this.kid1.x - 150, G - 4, 'space', false);
 
+    this.comeToLife();
     this.softGlow(0.22);
     if (!Save.flag('spaceHint')) {
       Save.setFlag('spaceHint');
       this.time.delayedCall(1000, () => this.game.events.emit('hint', 'Collect stars, bounce on the glowing craters, and find the Star Lantern'));
     }
+  }
+
+  private gems: { x: number; img: Phaser.GameObjects.Image; lit: boolean }[] = [];
+  private blooms: { x: number; img: Phaser.GameObjects.Image; open: boolean }[] = [];
+  private folk: { x: number; img: Phaser.GameObjects.Sprite; out: boolean }[] = [];
+  private rover?: Phaser.GameObjects.Image;
+  private roverOn = false;
+
+  /** the far side of the moon: a crystal field, a moon-flower garden and the little aliens' village */
+  private farSide() {
+    const has = (k: string) => this.textures.exists(k);
+    this.gems = [];
+    this.blooms = [];
+    this.folk = [];
+    this.rover = undefined;
+    this.roverOn = false;
+    if (has('crystals'))
+      CRYSTALS.forEach(([x, s], i) => {
+        const img = this.add.image(x, G + 10, 'crystals').setOrigin(0.5, 1).setDepth(i % 2 ? 3 : -12).setScale(s).setFlipX(i % 3 === 1).setTint(0x5a5a88);
+        this.gems.push({ x, img, lit: false });
+      });
+    if (has('moon_flower'))
+      FLOWERS.forEach((x, i) => {
+        const img = this.add.image(x, G + 6, 'moon_flower').setOrigin(0.5, 1).setDepth(i % 2 ? 3 : -12).setScale(0.55, 0.3).setFlipX(i % 2 === 0).setTint(0x8080a8);
+        this.blooms.push({ x, img, open: false });
+      });
+    if (has('alien_house'))
+      HOMES.forEach((x, i) => {
+        const a = this.add.sprite(x + (i % 2 ? -150 : 150), G + 90, 'alien', 0).setOrigin(0.5, 1).setDepth(-13).setScale(0.8).setFlipX(i % 2 === 0);
+        this.add.image(x, G + 10, 'alien_house').setOrigin(0.5, 1).setDepth(-12).setScale(i === 1 ? 1.15 : 0.95).setFlipX(i === 2);
+        this.add.image(a.x, G + 12, 'alien_rock').setOrigin(0.5, 1).setDepth(-11).setScale(0.8);
+        this.folk.push({ x: a.x, img: a, out: false });
+      });
+    if (has('rover')) {
+      this.rover = this.add.image(6020, G + 4, 'rover').setOrigin(0.5, 1).setDepth(4);
+      this.addInteract({ label: 'Beep', x: 6020, y: G - 80, r: 90, quiet: true, enabled: () => !this.roverOn, action: () => this.wakeRover() });
+    }
+    this.pois.push({ x: 6500 }, { x: 7560 }, { x: 8180 });
+  }
+
+  private wakeRover() {
+    if (!this.rover || this.roverOn) return;
+    this.roverOn = true;
+    Audio.sfx('star');
+    this.say({ x: this.rover.x, y: this.rover.y }, 'Beep boop!', 1600, -120, true);
+    this.tweens.add({ targets: this.rover, y: this.rover.y - 14, duration: 140, yoyo: true, repeat: 1 });
+  }
+
+  /** things that happen overhead and around the boys as they cross the moon */
+  private comeToLife() {
+    const has = (k: string) => this.textures.exists(k);
+    const k = () => this.kid1.x;
+    const shoot = () => {
+      const cam = this.cameras.main;
+      const y = cam.worldView.y + 60;
+      const s = this.passBy('p_star', k() + 500, k() - 500, y, 1100, { depth: -60, y1: y + 260, scale: 0.9 });
+      this.tweens.add({ targets: s, alpha: 0, duration: 1100, ease: 'Cubic.in' });
+      const trail = this.add.particles(0, 0, 'p_spark', { lifespan: 500, scale: { start: 0.5, end: 0 }, alpha: { start: 0.9, end: 0 }, frequency: 22 }).setDepth(-61);
+      trail.startFollow(s);
+      this.time.delayedCall(1100, () => trail.destroy());
+      Audio.sfx('star');
+    };
+    [1200, 3700, 6050, 8700].forEach((x) => this.beat(x, shoot));
+    this.beat(1650, () => {
+      // a little saucer wobbles across to see who is visiting
+      if (!has('ufo')) return;
+      const u = this.passBy('ufo', k() + 1100, k() - 1300, G - 520, 9000, { depth: -40, sf: 0.85, scale: 0.8, ease: 'Sine.inOut' });
+      this.tweens.add({ targets: u, angle: { from: -7, to: 7 }, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      this.tweens.add({ targets: u, y: u.y + 60, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    });
+    this.beat(2750, () => {
+      if (!has('satellite')) return;
+      const s = this.passBy('satellite', k() - 900, k() + 1700, G - 780, 26000, { depth: -62, sf: 0.6, scale: 0.7, y1: G - 700 });
+      this.tweens.add({ targets: s, angle: 14, duration: 26000 });
+    });
+    this.beat(5150, () => {
+      // the great space whale swims slowly by, far away
+      if (!has('space_whale')) return;
+      const w = this.passBy('space_whale', k() * 0.45 + 1500, k() * 0.45 - 900, G - 560, 30000, { depth: -64, sf: 0.45, alpha: 0.92 });
+      w.setFlipX(false);
+      this.tweens.add({ targets: w, y: w.y - 46, angle: { from: -3, to: 3 }, duration: 3600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      const bub = this.add.particles(0, 0, 'p_spark', { speedY: { min: -30, max: -10 }, speedX: { min: 10, max: 40 }, lifespan: 2400, scale: { start: 0.5, end: 0 }, alpha: { start: 0.8, end: 0 }, frequency: 180 }).setDepth(-65).setScrollFactor(0.45, 1);
+      bub.startFollow(w, 200, 0);
+      this.time.delayedCall(30000, () => bub.destroy());
+    });
+    this.beat(5980, () => this.wakeRover());
+    this.beat(7800, () => {
+      // the saucer comes home and hovers over the village
+      if (!has('ufo')) return;
+      const u = this.passBy('ufo', 9000, 8180, G - 700, 5200, { depth: -14, y1: G - 330, ease: 'Sine.out', keep: true });
+      this.tweens.add({ targets: u, angle: { from: -4, to: 4 }, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      this.time.delayedCall(5300, () => this.tweens.add({ targets: u, y: u.y + 16, duration: 1700, yoyo: true, repeat: -1, ease: 'Sine.inOut' }));
+    });
   }
 
   private signpost(x: number, key: string, challenge: string) {
@@ -273,6 +376,46 @@ export class Space extends PlayScene {
         this.drawConstellations(true);
       }
     });
+
+    // the far side wakes up as the boys come by
+    const near = (x: number, r: number) => kids.some((k) => Math.abs(k.x - x) < r);
+    for (const g of this.gems) {
+      if (g.lit || !near(g.x, 150)) continue;
+      g.lit = true;
+      g.img.clearTint();
+      Audio.sfx('star');
+      this.fx.spark.emitParticleAt(g.x, G - 90 * g.img.scaleY, 10);
+      this.tweens.add({ targets: g.img, scaleY: g.img.scaleY * 1.12, duration: 160, yoyo: true, ease: 'Sine.out' });
+      this.tweens.add({ targets: g.img, alpha: 0.82, duration: 900 + (g.x % 400), yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    }
+    for (const f of this.blooms) {
+      if (f.open || !near(f.x, 170)) continue;
+      f.open = true;
+      f.img.clearTint();
+      this.tweens.add({ targets: f.img, scaleX: 1, scaleY: 1, duration: 900, ease: 'Back.out' });
+      this.time.delayedCall(500, () => this.fx.spark.emitParticleAt(f.x, G - 110, 6));
+    }
+    for (const a of this.folk) {
+      const want = near(a.x, 330);
+      if (want === a.out) continue;
+      a.out = want;
+      this.tweens.add({ targets: a.img, y: want ? G - 2 : G + 90, duration: want ? 420 : 700, ease: want ? 'Back.out' : 'Sine.in' });
+      if (want) {
+        a.img.play('alien_happy');
+        this.time.delayedCall(350, () => a.img.active && this.say({ x: a.x, y: G - 10 }, Phaser.Utils.Array.GetRandom(['Bleep!', 'Bloop bloop!', 'Zeep!']), 1500, -110, true));
+      }
+    }
+    if (this.rover && this.roverOn) {
+      const r = this.rover;
+      const tx = Phaser.Math.Clamp(this.kid1.x + (this.kid1.flipX ? -150 : 150), 6020, LANTERN - 170);
+      const dx = tx - r.x;
+      if (Math.abs(dx) > 30) {
+        r.x += Math.sign(dx) * Math.min(Math.abs(dx), delta * 0.17);
+        r.setFlipX(dx < 0);
+        r.y = G + 4 - Math.abs(Math.sin(time / 90)) * 2;
+        if (Math.random() < 0.06) this.fx.dust.emitParticleAt(r.x - Math.sign(dx) * 40, G, 1);
+      }
+    }
 
     // teddy pickup
     if (this.teddy) {
