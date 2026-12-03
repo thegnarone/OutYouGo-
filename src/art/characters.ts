@@ -1087,6 +1087,13 @@ export function drawDog(c: Ctx, r: Rng, p: DogPose, costume: string) {
 
 /** dog sprite origin: feet on the ground line of the frame */
 export const DOG_ORIGIN_Y = 116 / 132;
+/** the painted puppet dog has longer legs and a bigger stride, so his sheet has roomier frames */
+const PDOG = { w: 208, h: 156, ox: 104, oy: 136 };
+/** where the dog's feet-centre sits in a frame of this sheet: [x origin, y origin, px from the classic frame's left, px from its top] */
+export function dogOrigin(scene: Phaser.Scene, key: string): [number, number, number, number] {
+  const f = scene.textures.getFrame(key, 0);
+  return f && f.width === PDOG.w ? [PDOG.ox / PDOG.w, PDOG.oy / PDOG.h, PDOG.ox - 80, PDOG.oy - 116] : [80 / 176, DOG_ORIGIN_Y, 0, 0];
+}
 export const DOG_FRAMES = { idle: [0, 1], run: [2, 3, 4, 5, 6, 7], sit: 8, dig: [9, 10], roll: [11, 12], shake: [13, 14], sneeze: 15, bark: 16, sitwag: 17, walk: [18, 19, 20, 21, 22, 23], zoom: [24, 25, 26, 27, 28, 29] };
 export const DOG_FRAME_COUNT = 30;
 function dogPose(i: number, uAt?: number): DogPose {
@@ -1547,9 +1554,9 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
   c.imageSmoothingQuality = 'high';
   c.save();
   // longer legs than the code-drawn dog: the body rides higher by the same amount
-  const LEG = p.sit || p.upside ? 1 : 1.24;
+  const LEG = p.sit || p.upside ? 1 : 1.34;
   const DY = (p.dy || 0) - (LEG - 1) * 42 - (p.sit ? 9 : 0) + (p.rot && !p.sit ? 6 : 0);
-  c.translate(80, 116 + DY);
+  c.translate(PDOG.ox, PDOG.oy + DY);
   if (p.upside) {
     c.translate(0, -46);
     c.scale(1, -1);
@@ -1600,8 +1607,6 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
       return;
     }
     const t = p.tuck || 0;
-    // at full stretch behind him the leg is drawn a little shorter, so it stays inside the frame
-    l *= 1 - Math.min(0.14, Math.max(0, -a - 0.55) * 0.3);
     const a1 = a + 0.22 + t * 0.6;
     const kx = hx + Math.sin(a1) * l * 0.42;
     const ky = hy + Math.cos(a1) * l * 0.42;
@@ -1613,13 +1618,13 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
     const fy = hoy + Math.cos(a3) * l * 0.36;
     bone(P.hfoot, hox, hoy, fx, fy, 14, 5, 5, 1.5);
     bone(P.hshank, kx, ky, hox, hoy, 19, 10, 6);
-    bone(P.hthigh, hx, hy, kx, ky, 29, 9, 7, 3);
+    bone(P.hthigh, hx, hy, kx, ky, 30, 11, 7, 3);
   };
   const tx = -47 + rx;
   const ty = -56 + ry;
   bone(N.tail, tx + 4, ty + 1, tx - Math.cos(p.tail) * 31, ty - Math.sin(p.tail) * 31 + 1, 7.5, 2, 0);
   const BD = p.bend || [0, 0];
-  hind(FAR, -32 + rx, -44 + ry, p.legs[0], 44 * HL * LL[0]);
+  hind(FAR, -34 + rx, -44 + ry, p.legs[0], 44 * HL * LL[0]);
   front(FAR, 27, -42, p.legs[2], 40 * LEG * LL[2], BD[0]);
   // trunk: drawn in upright slices so the back can round and the rump tuck under
   const B = N.body;
@@ -1634,9 +1639,11 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
     const back = (1 - t) * (1 - t);
     const dx = rx * Math.pow(1 - t, 1.4);
     const dy = -up * Math.sin(Math.PI * Math.min(1, t * 1.15)) + ry * back;
-    c.drawImage(B, (i * B.width) / S, 0, B.width / S + 0.6, B.height, X0 + (i * W) / S + dx, Y0 + dy, W / S + 0.7, H);
+    // the painted rump hangs lower than the thigh that covers it: stop it short so nothing pokes out behind the leg
+    const keep = p.sit ? 1 : Math.min(1, 0.6 + t * 1.7);
+    c.drawImage(B, (i * B.width) / S, 0, B.width / S + 0.6, B.height * keep, X0 + (i * W) / S + dx, Y0 + dy, W / S + 0.7, H * keep);
   }
-  hind(N, -36 + rx, -44 + ry, p.legs[1], 44 * HL * LL[1]);
+  hind(N, -38.5 + rx, -44 + ry, p.legs[1], 44 * HL * LL[1]);
   front(N, 21, -42, p.legs[3], 40 * LEG * LL[3], BD[1]);
   const hd = p.headDy || 0;
   const open = !!(p.mouth || p.tongue);
@@ -1674,7 +1681,7 @@ export function bakeDogPuppet(scene: Phaser.Scene): boolean {
     near[p] = T.get(`ai_dog_${p}`).getSourceImage() as HTMLImageElement;
     far[p] = farCopy(near[p], 'rgba(8,8,14,0.42)');
   }
-  for (const p of ['fupper', 'hthigh', 'hshank', 'hfoot'] as DPart[]) near[p] = farCopy(near[p], 'rgba(120,124,150,0.16)');
+  for (const p of ['fupper', 'hshank', 'hfoot'] as DPart[]) near[p] = farCopy(near[p], 'rgba(120,124,150,0.1)');
   const C = DOG_CYCLE;
   const pose = (i: number): DogPose => {
     if (i < DOG_FRAME_COUNT) return dogPose(i);
@@ -1695,7 +1702,7 @@ export function bakeDogPuppet(scene: Phaser.Scene): boolean {
         HF.open = fitOf(`dog_${costume}_headopen`);
       }
     }
-    sheet(scene, key, 176, 132, DOG_FRAME_COUNT + C * 3, (c, i) => outlined(c, 176, 132, (o) => drawDogPuppet(o, pose(i), parts, far, HF), 1.1));
+    sheet(scene, key, PDOG.w, PDOG.h, DOG_FRAME_COUNT + C * 3, (c, i) => outlined(c, PDOG.w, PDOG.h, (o) => drawDogPuppet(o, pose(i), parts, far, HF), 1.1));
     dogAnims(scene, key);
     const A = scene.anims;
     const mk = (name: string, set: number, rate: number) => {

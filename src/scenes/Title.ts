@@ -5,6 +5,7 @@ import { controls } from '../core/Controls';
 import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
 import { label, title, MenuNav, pillButton } from '../ui/widgets';
+import { dogOrigin } from '../art/characters';
 
 export class Title extends Phaser.Scene {
   private nav!: MenuNav;
@@ -30,7 +31,7 @@ export class Title extends Phaser.Scene {
 
     const kid = this.add.sprite(560, 520, 'kid').setOrigin(0.5, 164 / 176).setScale(1.5).play('kid_idle');
     const tod = this.add.sprite(470, 520, 'toddler').setOrigin(0.5, 118 / 128).setScale(1.5).play('toddler_cheer');
-    const dog = this.add.sprite(720, 520, 'dog').setOrigin(0.5, 116 / 132).setScale(1.5).play('dog_idle');
+    const dog = this.add.sprite(720, 520, 'dog').setOrigin(0.5, dogOrigin(this, 'dog')[1]).setScale(1.5).play('dog_idle');
     void kid; void tod; void dog;
     this.add.image(920, 520, 'box_rocket').setOrigin(0.5, 1).setScale(0.9).setAngle(6);
 

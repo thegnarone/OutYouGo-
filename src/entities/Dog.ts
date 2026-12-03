@@ -6,7 +6,7 @@ import { Audio } from '../core/Audio';
 import type { PlayScene, DigSpot } from '../scenes/PlayScene';
 import type { Kid } from './Kid';
 import { bubble } from '../ui/widgets';
-import { DOG_ORIGIN_Y } from '../art/characters';
+import { dogOrigin } from '../art/characters';
 
 type State = 'wait' | 'follow' | 'gag' | 'zoom' | 'dig' | 'fetch' | 'return' | 'boost' | 'excite';
 
@@ -41,10 +41,11 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
     this.tex = tex;
     ps.add.existing(this);
     ps.physics.add.existing(this);
-    this.setOrigin(80 / 176, DOG_ORIGIN_Y);
+    const [ox, oy, padX, padY] = dogOrigin(ps, tex);
+    this.setOrigin(ox, oy);
     const b = this.body as Phaser.Physics.Arcade.Body;
     b.setSize(64, 46);
-    b.setOffset(48, 70);
+    b.setOffset(48 + padX, 70 + padY);
     this.setDepth(20);
     // a big Staffy stands about hip high on the older boy
     this.setScale(0.84);
