@@ -713,12 +713,12 @@ export const TODDLER_FRAME = { w: 104, h: 128, ox: 52, oy: 118 };
 export const KID_ORIGIN_Y = KID_FRAME.oy / KID_FRAME.h;
 export const TODDLER_ORIGIN_Y = TODDLER_FRAME.oy / TODDLER_FRAME.h;
 
-function kidPose(i: number, little: boolean): Pose {
+function kidPose(i: number, little: boolean, uAt?: number): Pose {
   const F = KID_FRAMES;
   // holding something: the same body motion, with both hands held out in front
   if (i >= F.cidle[0]) {
-    const base = i <= F.cidle[1] ? kidPose(i - F.cidle[0], little) : i < F.crun[0] ? kidPose(F.walk[i - F.cwalk[0]], little) : kidPose(F.run[i - F.crun[0]], little);
-    const bob = Math.sin(((i - F.cwalk[0]) / CYCLE) * Math.PI * 4) * 0.04;
+    const base = i <= F.cidle[1] ? kidPose(i - F.cidle[0], little) : i < F.crun[0] ? kidPose(F.walk[i - F.cwalk[0]], little, uAt) : kidPose(F.run[i - F.crun[0]], little, uAt);
+    const bob = Math.sin((uAt ?? (i - F.cwalk[0]) / CYCLE) * Math.PI * 4) * 0.04;
     const lean = base.lean || 0;
     return { ...base, head: (base.head || 0) + 0.06, arms: [[0.62 - lean + bob, 1.28], [0.74 - lean + bob, 1.12]] };
   }
@@ -728,7 +728,7 @@ function kidPose(i: number, little: boolean): Pose {
   }
   if (i >= F.walk[0] && i <= F.run[CYCLE - 1]) {
     const run = i >= F.run[0];
-    const u = (i - (run ? F.run[0] : F.walk[0])) / CYCLE;
+    const u = uAt ?? (i - (run ? F.run[0] : F.walk[0])) / CYCLE;
     // One leg's stride as key poses [time, thigh, knee]. The foot lands out in front, travels
     // BACK along the ground under the body, pushes off behind, then folds and swings forward.
     const keys: [number, number, number][] = run
@@ -1271,6 +1271,28 @@ function drawButterfly(c: Ctx, r: Rng, i: number, col: string) {
   c.restore();
 }
 
+function kidAnims(scene: Phaser.Scene, k: string) {
+  const A = scene.anims;
+  const mk = (key: string, texKey: string, frames: number[], rate: number, repeat = -1) => {
+    if (A.exists(key)) A.remove(key);
+    A.create({ key, frames: frames.map((f) => ({ key: texKey, frame: f })), frameRate: rate, repeat });
+  };
+  mk(`${k}_idle`, k, [0, 1, 2, 1, 0, 1, 2, 3], 3.2);
+  mk(`${k}_walk`, k, KID_FRAMES.walk, k === 'kid' ? 21 : 25);
+  mk(`${k}_run`, k, KID_FRAMES.run, k === 'kid' ? 28 : 32);
+  mk(`${k}_cidle`, k, [36, 37, 36], 2.5);
+  mk(`${k}_cwalk`, k, KID_FRAMES.cwalk, k === 'kid' ? 21 : 25);
+  mk(`${k}_crun`, k, KID_FRAMES.crun, k === 'kid' ? 28 : 32);
+  mk(`${k}_jump`, k, [KID_FRAMES.jump], 1);
+  mk(`${k}_apex`, k, [KID_FRAMES.apex], 1);
+  mk(`${k}_fall`, k, [KID_FRAMES.fall], 1);
+  mk(`${k}_land`, k, [KID_FRAMES.land], 1);
+  mk(`${k}_reach`, k, [KID_FRAMES.reach], 1);
+  mk(`${k}_sit`, k, [KID_FRAMES.sit], 1);
+  mk(`${k}_cheer`, k, [KID_FRAMES.cheer, KID_FRAMES.idle[0]], 4);
+  mk(`${k}_hold`, k, [KID_FRAMES.hold], 1);
+}
+
 export function makeCharacters(scene: Phaser.Scene) {
   const person = (key: string, F: { w: number; h: number; ox: number; oy: number }, n: number, L: Look, pose: (i: number) => Pose) =>
     sheet(scene, key, F.w, F.h, n, (c, i, r) => {
@@ -1306,22 +1328,7 @@ export function makeCharacters(scene: Phaser.Scene) {
     if (A.exists(key)) A.remove(key);
     A.create({ key, frames: frames.map((f) => ({ key: texKey, frame: f })), frameRate: rate, repeat });
   };
-  for (const k of ['kid', 'toddler']) {
-    mk(`${k}_idle`, k, [0, 1, 2, 1, 0, 1, 2, 3], 3.2);
-    mk(`${k}_walk`, k, KID_FRAMES.walk, k === 'kid' ? 21 : 25);
-    mk(`${k}_run`, k, KID_FRAMES.run, k === 'kid' ? 28 : 32);
-    mk(`${k}_cidle`, k, [36, 37, 36], 2.5);
-    mk(`${k}_cwalk`, k, KID_FRAMES.cwalk, k === 'kid' ? 21 : 25);
-    mk(`${k}_crun`, k, KID_FRAMES.crun, k === 'kid' ? 28 : 32);
-    mk(`${k}_jump`, k, [KID_FRAMES.jump], 1);
-    mk(`${k}_apex`, k, [KID_FRAMES.apex], 1);
-    mk(`${k}_fall`, k, [KID_FRAMES.fall], 1);
-    mk(`${k}_land`, k, [KID_FRAMES.land], 1);
-    mk(`${k}_reach`, k, [KID_FRAMES.reach], 1);
-    mk(`${k}_sit`, k, [KID_FRAMES.sit], 1);
-    mk(`${k}_cheer`, k, [KID_FRAMES.cheer, KID_FRAMES.idle[0]], 4);
-    mk(`${k}_hold`, k, [KID_FRAMES.hold], 1);
-  }
+  for (const k of ['kid', 'toddler']) kidAnims(scene, k);
   for (const k of ['dog', 'dog_space']) {
     mk(`${k}_idle`, k, DOG_FRAMES.idle, 3);
     mk(`${k}_walk`, k, DOG_FRAMES.walk, 13);
@@ -1338,4 +1345,163 @@ export function makeCharacters(scene: Phaser.Scene) {
   mk('alien_happy', 'alien', [1, 0], 4);
   mk('cat_run', 'cat', [1, 2], 10);
   for (const k of ['butterfly', 'butterfly_b', 'butterfly_c']) mk(`${k}_fly`, k, [0, 1], 9);
+}
+
+// ---------------------------------------------------------------- painted puppets
+// A boy painted once as separate parts (head, torso, upper arm, forearm with hand, thigh, shin,
+// shoe) and posed on the same skeleton as the code-drawn figure. Every frame uses the very same
+// paint, so nothing flickers between frames, and extra in-between frames cost nothing.
+export const PUPPET_PARTS = ['head', 'torso', 'upper', 'fore', 'thigh', 'shin', 'shoe'] as const;
+type Part = (typeof PUPPET_PARTS)[number];
+type Img = HTMLImageElement | HTMLCanvasElement;
+interface Rig {
+  near: Record<Part, Img>;
+  far: Record<Part, Img>;
+  /** how the head painting sits on the skull centre, in units of the head radius */
+  head: { w: number; h: number; cx: number; cy: number };
+}
+/** the walk and run cycles of a puppet are baked with this many drawings (the painted sheets had 12) */
+export const PUPPET_CYCLE = 24;
+/** first extra frame of a puppet sheet: walk, run, carry-walk, carry-run, PUPPET_CYCLE drawings each */
+export const PUPPET_EXTRA = KID_FRAME_COUNT;
+
+function farCopy(img: Img): HTMLCanvasElement {
+  const cv = document.createElement('canvas');
+  cv.width = img.width;
+  cv.height = img.height;
+  const c = cv.getContext('2d')!;
+  c.drawImage(img, 0, 0);
+  c.globalCompositeOperation = 'source-atop';
+  c.fillStyle = 'rgba(38,44,92,0.34)';
+  c.fillRect(0, 0, cv.width, cv.height);
+  return cv;
+}
+
+function drawPuppet(c: Ctx, L: Look, p: Pose, G: Rig) {
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = 'high';
+  const lean = p.lean || 0;
+  const shoeH = L.shoeL * 0.34;
+  const legPts = (i: number) => {
+    const [a, k] = p.legs[i];
+    const kx = Math.sin(a) * L.thigh;
+    const ky = Math.cos(a) * L.thigh;
+    const sa = a - k;
+    return { kx, ky, ax: kx + Math.sin(sa) * L.shin, ay: ky + Math.cos(sa) * L.shin, sa };
+  };
+  const legs = [legPts(0), legPts(1)];
+  const lowest = Math.max(legs[0].ay, legs[1].ay) + shoeH;
+  const hipY = p.hipY ?? (p.air ? -(L.thigh + L.shin + shoeH) : -Math.max(lowest + (p.lift || 0), (p.fly || 0) * (L.thigh + L.shin + shoeH)));
+  const d = L.depth;
+  const T = L.torso;
+  const toWorld = (lx: number, ly: number) => ({ x: lx * Math.cos(lean) - ly * Math.sin(lean), y: hipY + lx * Math.sin(lean) + ly * Math.cos(lean) });
+  /** a part painted hanging straight down, laid from one joint to the next; capA/capB = paint beyond each joint */
+  const bone = (img: Img, x1: number, y1: number, x2: number, y2: number, w: number, capA: number, capB: number) => {
+    const len = Math.hypot(x2 - x1, y2 - y1);
+    c.save();
+    c.translate(x1, y1);
+    c.rotate(Math.atan2(y2 - y1, x2 - x1) - Math.PI / 2);
+    c.drawImage(img, -w / 2, -capA, w, len + capA + capB);
+    c.restore();
+  };
+  const arm = (i: number) => {
+    const [a, e] = p.arms[i];
+    const P = i === 1 ? G.far : G.near;
+    const s = toWorld(i === 0 ? d * 0.3 : -d * 0.34, -T + L.armW * 0.55);
+    const ex = s.x + Math.sin(a) * L.upper;
+    const ey = s.y + Math.cos(a) * L.upper;
+    const fa = a + e;
+    const wx = ex + Math.sin(fa) * L.fore;
+    const wy = ey + Math.cos(fa) * L.fore;
+    const w = L.armW * 1.3;
+    bone(P.fore, ex, ey, wx, wy, w * 0.94, w * 0.42, L.armW * 1.05);
+    bone(P.upper, s.x, s.y, ex, ey, w, w * 0.5, w * 0.42);
+    HANDS[i] = { x: wx + Math.sin(fa) * L.armW * 0.45, y: wy + Math.cos(fa) * L.armW * 0.45 };
+  };
+  const leg = (i: number) => {
+    const g = legs[i];
+    const P = i === 1 ? G.far : G.near;
+    const hip = toWorld(i === 0 ? d * 0.16 : -d * 0.2, 0);
+    const kx = hip.x + g.kx;
+    const ky = hipY + g.ky;
+    const ax = hip.x + g.ax;
+    const ay = hipY + g.ay;
+    const sl = L.shoeL;
+    c.save();
+    c.translate(ax, ay);
+    c.rotate(Phaser.Math.Clamp(-g.sa * 0.85, -0.5, 1.2));
+    c.drawImage(P.shoe, -sl * 0.5, -shoeH * 1.75, sl * 1.34, shoeH * 2.9);
+    c.restore();
+    const w = L.legW * 1.3;
+    bone(P.shin, kx, ky, ax, ay, w * 0.9, w * 0.42, 1.5);
+    bone(P.thigh, hip.x, hipY - 3, kx, ky, w, w * 0.5, w * 0.42);
+  };
+  arm(1);
+  leg(1);
+  leg(0);
+  c.save();
+  c.translate(0, hipY);
+  c.rotate(lean);
+  c.drawImage(G.near.torso, -d * 0.74, -T - 4, d * 1.48, T + 13);
+  c.restore();
+  const top = toWorld(d * 0.04, -T);
+  const ht = lean * 0.5 + (p.head || 0);
+  const nx = top.x + Math.sin(ht) * (L.neck + L.head * 0.82) + L.head * 0.12;
+  const ny = top.y - Math.cos(ht) * (L.neck + L.head * 0.82);
+  const H = G.head;
+  c.save();
+  c.translate(nx, ny);
+  c.rotate(ht);
+  c.drawImage(G.near.head, -H.cx * H.w * L.head, -H.cy * H.h * L.head, H.w * L.head, H.h * L.head);
+  c.restore();
+  arm(0);
+}
+
+const HEAD_FIT: Record<string, Rig['head']> = { kid: { w: 2.5, h: 3.0, cx: 0.47, cy: 0.42 }, toddler: { w: 2.55, h: 2.85, cx: 0.47, cy: 0.44 } };
+
+/** re-bake a boy's sheet from his painted parts (textures ai_<key>_<part>); false when any part is missing */
+export function bakePuppet(scene: Phaser.Scene, key: 'kid' | 'toddler'): boolean {
+  const T = scene.textures;
+  if (!PUPPET_PARTS.every((p) => T.exists(`ai_${key}_${p}`))) return false;
+  const near = {} as Record<Part, Img>;
+  const far = {} as Record<Part, Img>;
+  for (const p of PUPPET_PARTS) {
+    near[p] = T.get(`ai_${key}_${p}`).getSourceImage() as HTMLImageElement;
+    far[p] = farCopy(near[p]);
+  }
+  const G: Rig = { near, far, head: HEAD_FIT[key] };
+  const little = key === 'toddler';
+  const L = little ? LITTLE : BIG;
+  const F = little ? TODDLER_FRAME : KID_FRAME;
+  const N = PUPPET_CYCLE;
+  const pose = (i: number): Pose => {
+    if (i < PUPPET_EXTRA) return kidPose(i, little);
+    const set = Math.floor((i - PUPPET_EXTRA) / N);
+    const u = ((i - PUPPET_EXTRA) % N) / N;
+    return kidPose([KID_FRAMES.walk[0], KID_FRAMES.run[0], KID_FRAMES.cwalk[0], KID_FRAMES.crun[0]][set], little, u);
+  };
+  HAND_AT[key] = [];
+  sheet(scene, key, F.w, F.h, PUPPET_EXTRA + N * 4, (c, i) => {
+    const p = pose(i);
+    c.save();
+    c.translate(F.ox, F.oy);
+    personShadow(c, L, p);
+    c.restore();
+    outlined(c, F.w, F.h, (o) => {
+      o.translate(F.ox, F.oy);
+      drawPuppet(o, L, p, G);
+      HAND_AT[key][i] = [{ ...HANDS[0] }, { ...HANDS[1] }];
+    }, 1.2);
+  });
+  kidAnims(scene, key);
+  const A = scene.anims;
+  const mk = (name: string, set: number, rate: number) => {
+    if (A.exists(name)) A.remove(name);
+    A.create({ key: name, frames: range(PUPPET_EXTRA + set * N, N).map((f) => ({ key, frame: f })), frameRate: rate * (N / CYCLE), repeat: -1 });
+  };
+  mk(`${key}_walk`, 0, little ? 25 : 21);
+  mk(`${key}_run`, 1, little ? 32 : 28);
+  mk(`${key}_cwalk`, 2, little ? 25 : 21);
+  mk(`${key}_crun`, 3, little ? 32 : 28);
+  return true;
 }

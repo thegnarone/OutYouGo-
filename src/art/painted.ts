@@ -3,6 +3,7 @@
 // name, so the scenes do not need to know which kind they are showing. Add `?classic` to the
 // address to see the code-drawn art instead.
 import Phaser from 'phaser';
+import { bakePuppet, PUPPET_PARTS } from './characters';
 
 export const PAINTED_ON = !new URLSearchParams(location.search).has('classic') && !new URLSearchParams(location.search).has('pixel');
 
@@ -23,11 +24,15 @@ const EXTRA = ['far', 'fence'];
 const SHEETS = ['kid', 'toddler', 'dog'];
 
 declare const __ART_V__: string;
+/** the boys who have a full set of painted parts in public/art/parts (found at build time) */
+declare const __PUPPETS__: string[];
+const PUPPETS_ON = !new URLSearchParams(location.search).has('frames');
 
 export function preloadPainted(scene: Phaser.Scene) {
   if (!PAINTED_ON) return;
   for (const s of SWAPS) scene.load.image(`ai_${s.file}`, `art/${s.file}.webp?v=${__ART_V__}`);
   for (const f of [...EXTRA, ...SHEETS]) scene.load.image(`ai_${f}`, `art/${f}.webp?v=${__ART_V__}`);
+  if (PUPPETS_ON) for (const k of __PUPPETS__) for (const p of PUPPET_PARTS) scene.load.image(`ai_${k}_${p}`, `art/parts/${k}_${p}.webp?v=${__ART_V__}`);
 }
 
 /** swap the paintings in; returns the texture keys that must not be repainted by the brush pass */
@@ -47,6 +52,10 @@ export function applyPainted(scene: Phaser.Scene): string[] {
   }
   // the space dog shares the painted dog until his space suit is painted
   for (const [k, from] of [...SHEETS.map((n) => [n, n]), ['dog_space', 'dog']]) {
+    if ((k === 'kid' || k === 'toddler') && PUPPETS_ON && bakePuppet(scene, k)) {
+      done.push(k);
+      continue;
+    }
     if (!T.exists(`ai_${from}`) || !T.exists(k)) continue;
     const img = T.get(`ai_${from}`).getSourceImage() as HTMLImageElement;
     const t = T.get(k) as Phaser.Textures.CanvasTexture;
