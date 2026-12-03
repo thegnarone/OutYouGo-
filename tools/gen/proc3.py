@@ -3,17 +3,18 @@
 import numpy as np, sys, importlib
 from PIL import Image, ImageFilter
 OUT='/home/user/out-you-go/public/art/'
-STRETCH={'hay','boulder'}
-def key(path,green=False):
+STRETCH={'hay','boulder','moon_a','moon_b','moon_c','moon_s'}
+TIGHT={'moon_a','moon_c','moon_s','alien_rock'}
+def key(path,green=False,tight=False):
     im=np.asarray(Image.open(path).convert('RGB')).astype(np.float32); R,G,B=im[...,0],im[...,1],im[...,2]
     k=(G-np.maximum(R,B)) if green else (np.minimum(R,B)-G)
     kb=np.median(np.concatenate([k[:12].ravel(),k[:,:12].ravel(),k[:,-12:].ravel()]+([] if green else [k[-12:].ravel()])))
-    a=1-np.clip((k-0.42*kb)/(0.3*kb),0,1)
+    a=1-np.clip((k-(0.06 if tight else 0.42)*kb)/((0.14 if tight else 0.3)*kb),0,1)
     sp=np.clip(k-10,0,None)*(a<0.98)
-    if green: G=np.where(a<0.98,np.maximum(np.maximum(R,B),G-sp),G)
+    if green: G=np.where(a<0.98,np.maximum(np.maximum(R,B),G-sp),G); G=np.minimum(G,np.maximum(R,B)+26)
     else: R=np.where(a<0.98,np.maximum(G,R-sp),R); B=np.where(a<0.98,np.maximum(G,B-sp),B)
     img=Image.fromarray(np.dstack([R,G,B,a*255]).clip(0,255).astype(np.uint8),'RGBA')
-    img.putalpha(img.getchannel('A').filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.7)))
+    img.putalpha(img.getchannel('A').filter(ImageFilter.MinFilter(7 if green else 3)).filter(ImageFilter.GaussianBlur(0.7)))
     return img
 def mirror(im):
     out=Image.new(im.mode,(im.width*2,im.height)); out.paste(im,(0,0)); out.paste(im.transpose(Image.FLIP_LEFT_RIGHT),(im.width,0)); return out
@@ -30,11 +31,14 @@ def run(jobs,folder,names):
             im=key(src,True); bb=im.getchannel('A').point(lambda v:255 if v>40 else 0).getbbox(); im=im.crop((0,bb[1],im.width,im.height))
             s=h/im.height; out=mirror(im.resize((round(im.width*s),h),Image.LANCZOS))
         else:
-            im=key(src); im=im.crop(im.getchannel('A').point(lambda v:255 if v>40 else 0).getbbox())
+            im=key(src,mode=='gprop',n in TIGHT); im=im.crop(im.getchannel('A').point(lambda v:255 if v>40 else 0).getbbox())
             if n in STRETCH: out=im.resize((w,h),Image.LANCZOS)
             else:
                 s=min(w/im.width,h/im.height); im=im.resize((max(1,round(im.width*s)),max(1,round(im.height*s))),Image.LANCZOS)
                 out=Image.new('RGBA',(w,h),(0,0,0,0)); out.paste(im,((w-im.width)//2,(h-im.height)//2 if n in CENTER else h-im.height))
+        if n=='alien':
+            # two frames side by side: standing, and a little hop
+            sh=Image.new('RGBA',(w*2,h),(0,0,0,0)); sh.paste(out,(0,0)); sh.paste(out.crop((0,4,w,h)),(w,0)); out=sh
         out.save(OUT+n+'.webp',quality=90,method=6); print(n,out.size)
 CENTER={'mill_wheel','star','tumbleweed'}
 if __name__=='__main__':

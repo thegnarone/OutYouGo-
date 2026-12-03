@@ -34,6 +34,17 @@ const SWAPS: { file: string; key: string; padLeft?: number }[] = [
   { file: 'trough', key: 'trough' },
   { file: 'boulder', key: 'boulder' },
   { file: 'rocking_horse', key: 'rocking_horse' },
+  // space world
+  { file: 'space_sky', key: 'space_sky' },
+  { file: 'moon_ground', key: 'moon_ground' },
+  { file: 'moon_a', key: 'moon_a' },
+  { file: 'moon_b', key: 'moon_b' },
+  { file: 'moon_c', key: 'moon_c' },
+  { file: 'moon_s', key: 'moon_s' },
+  { file: 'dream_rocket', key: 'dream_rocket' },
+  { file: 'alien_rock', key: 'alien_rock' },
+  { file: 'lantern', key: 'lantern' },
+  { file: 'lantern_lit', key: 'lantern_lit' },
   // second batch: painted at exactly the size of the texture each replaces
   { file: 'sprinkler', key: 'sprinkler' },
   { file: 'bush', key: 'bush' },
@@ -57,7 +68,7 @@ const SWAPS: { file: string; key: string; padLeft?: number }[] = [
 /** paintings used under their own names by the scenes */
 const EXTRA = ['far', 'fence'];
 /** painted animation sheets, laid out frame for frame like the code-drawn ones they replace */
-const SHEETS = ['kid', 'toddler', 'dog'];
+const SHEETS = ['kid', 'toddler', 'dog', 'alien'];
 
 declare const __ART_V__: string;
 /** the boys who have a full set of painted parts in public/art/parts (found at build time) */
@@ -114,6 +125,13 @@ export function applyPainted(scene: Phaser.Scene): string[] {
     m.getContext().clearRect(0, 0, m.width, m.height);
     m.refresh();
     done.push('mesas');
+  }
+  if (T.exists('ai_space_sky') && T.exists('space_far')) {
+    // the painted space sky has its own planets
+    const m = T.get('space_far') as Phaser.Textures.CanvasTexture;
+    m.getContext().clearRect(0, 0, m.width, m.height);
+    m.refresh();
+    done.push('space_far');
   }
   if (T.exists('ai_house') && T.exists('door')) {
     // the painted house has its own door
