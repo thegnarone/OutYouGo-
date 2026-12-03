@@ -1088,7 +1088,7 @@ export function drawDog(c: Ctx, r: Rng, p: DogPose, costume: string) {
 export const DOG_ORIGIN_Y = 116 / 132;
 export const DOG_FRAMES = { idle: [0, 1], run: [2, 3, 4, 5, 6, 7], sit: 8, dig: [9, 10], roll: [11, 12], shake: [13, 14], sneeze: 15, bark: 16, sitwag: 17, walk: [18, 19, 20, 21, 22, 23], zoom: [24, 25, 26, 27, 28, 29] };
 export const DOG_FRAME_COUNT = 30;
-function dogPose(i: number): DogPose {
+function dogPose(i: number, uAt?: number): DogPose {
   if (i === 0) return { legs: [0.06, -0.06, 0.05, -0.08], tail: 0.9 };
   if (i === 1) return { legs: [0.06, -0.06, 0.05, -0.08], tail: 0.45, headDy: 1, tongue: true };
   if ((i >= 2 && i <= 7) || i >= 24) {
@@ -1111,7 +1111,7 @@ function dogPose(i: number): DogPose {
       const e = f * f * (3 - 2 * f);
       return K[a][col] + (K[(a + 1) % 6][col] - K[a][col]) * e;
     };
-    const u = (i - (zoom ? 24 : 2)) / 6;
+    const u = uAt ?? (i - (zoom ? 24 : 2)) / 6;
     // the far legs lead by a beat, so the four feet do not move as two stuck-together pairs
     const lead = 0.07;
     const pose: DogPose = {
@@ -1142,7 +1142,7 @@ function dogPose(i: number): DogPose {
     return pose;
   }
   if (i >= 18 && i <= 23) {
-    const ph = ((i - 18) / 6) * Math.PI * 2;
+    const ph = (uAt ?? (i - 18) / 6) * Math.PI * 2;
     return { legs: [Math.sin(ph) * 0.5, Math.sin(ph + Math.PI) * 0.5, Math.sin(ph + Math.PI * 0.5) * 0.5, Math.sin(ph + Math.PI * 1.5) * 0.5], dy: -Math.abs(Math.sin(ph * 2)) * 1.5, tail: 0.5 + Math.sin(ph * 2) * 0.3, headDy: Math.sin(ph * 2) * 1.5 };
   }
   if (i === 8 || i === 17) return { sit: true, rot: -0.42, dy: 18, len: [0.45, 0.45, 1.2, 1.2], legs: [1.5, 1.5, -0.42, -0.5], tail: i === 8 ? 0.2 : 0.7, tongue: i === 17 };
@@ -1293,6 +1293,24 @@ function kidAnims(scene: Phaser.Scene, k: string) {
   mk(`${k}_hold`, k, [KID_FRAMES.hold], 1);
 }
 
+function dogAnims(scene: Phaser.Scene, k: string) {
+  const A = scene.anims;
+  const mk = (key: string, texKey: string, frames: number[], rate: number, repeat = -1) => {
+    if (A.exists(key)) A.remove(key);
+    A.create({ key, frames: frames.map((f) => ({ key: texKey, frame: f })), frameRate: rate, repeat });
+  };
+  mk(`${k}_idle`, k, DOG_FRAMES.idle, 3);
+  mk(`${k}_walk`, k, DOG_FRAMES.walk, 13);
+  mk(`${k}_run`, k, DOG_FRAMES.run, 15);
+  mk(`${k}_zoom`, k, DOG_FRAMES.zoom, 19);
+  mk(`${k}_sit`, k, [DOG_FRAMES.sit, DOG_FRAMES.sitwag], 3);
+  mk(`${k}_dig`, k, DOG_FRAMES.dig, 9);
+  mk(`${k}_roll`, k, DOG_FRAMES.roll, 4);
+  mk(`${k}_shake`, k, DOG_FRAMES.shake, 16);
+  mk(`${k}_sneeze`, k, [DOG_FRAMES.sneeze], 1);
+  mk(`${k}_bark`, k, [DOG_FRAMES.bark, DOG_FRAMES.idle[0]], 5);
+}
+
 export function makeCharacters(scene: Phaser.Scene) {
   const person = (key: string, F: { w: number; h: number; ox: number; oy: number }, n: number, L: Look, pose: (i: number) => Pose) =>
     sheet(scene, key, F.w, F.h, n, (c, i, r) => {
@@ -1329,18 +1347,7 @@ export function makeCharacters(scene: Phaser.Scene) {
     A.create({ key, frames: frames.map((f) => ({ key: texKey, frame: f })), frameRate: rate, repeat });
   };
   for (const k of ['kid', 'toddler']) kidAnims(scene, k);
-  for (const k of ['dog', 'dog_space']) {
-    mk(`${k}_idle`, k, DOG_FRAMES.idle, 3);
-    mk(`${k}_walk`, k, DOG_FRAMES.walk, 13);
-    mk(`${k}_run`, k, DOG_FRAMES.run, 15);
-    mk(`${k}_zoom`, k, DOG_FRAMES.zoom, 19);
-    mk(`${k}_sit`, k, [DOG_FRAMES.sit, DOG_FRAMES.sitwag], 3);
-    mk(`${k}_dig`, k, DOG_FRAMES.dig, 9);
-    mk(`${k}_roll`, k, DOG_FRAMES.roll, 4);
-    mk(`${k}_shake`, k, DOG_FRAMES.shake, 16);
-    mk(`${k}_sneeze`, k, [DOG_FRAMES.sneeze], 1);
-    mk(`${k}_bark`, k, [DOG_FRAMES.bark, DOG_FRAMES.idle[0]], 5);
-  }
+  for (const k of ['dog', 'dog_space']) dogAnims(scene, k);
   mk('mom_talk', 'mom', [1, 0], 2.5);
   mk('alien_happy', 'alien', [1, 0], 4);
   mk('cat_run', 'cat', [1, 2], 10);
@@ -1407,21 +1414,22 @@ function drawPuppet(c: Ctx, L: Look, p: Pose, G: Rig) {
   const arm = (i: number) => {
     const [a, e] = p.arms[i];
     const P = i === 1 ? G.far : G.near;
-    const s = toWorld(i === 0 ? d * 0.3 : -d * 0.34, -T + L.armW * 0.55);
+    // seen side on, both shoulders sit near the middle of the body
+    const s = toWorld(i === 0 ? -d * 0.04 : -d * 0.12, -T + L.armW * 0.95);
     const ex = s.x + Math.sin(a) * L.upper;
     const ey = s.y + Math.cos(a) * L.upper;
     const fa = a + e;
     const wx = ex + Math.sin(fa) * L.fore;
     const wy = ey + Math.cos(fa) * L.fore;
-    const w = L.armW * 1.3;
-    bone(P.fore, ex, ey, wx, wy, w * 0.94, w * 0.42, L.armW * 1.05);
-    bone(P.upper, s.x, s.y, ex, ey, w, w * 0.5, w * 0.42);
+    const w = L.armW * 1.62;
+    bone(P.fore, ex, ey, wx, wy, w * 0.86, w * 0.3, L.armW * 1.15);
+    bone(P.upper, s.x, s.y, ex, ey, w, w * 0.5, w * 0.36);
     HANDS[i] = { x: wx + Math.sin(fa) * L.armW * 0.45, y: wy + Math.cos(fa) * L.armW * 0.45 };
   };
   const leg = (i: number) => {
     const g = legs[i];
     const P = i === 1 ? G.far : G.near;
-    const hip = toWorld(i === 0 ? d * 0.16 : -d * 0.2, 0);
+    const hip = toWorld(i === 0 ? d * 0.02 : -d * 0.08, 0);
     const kx = hip.x + g.kx;
     const ky = hipY + g.ky;
     const ax = hip.x + g.ax;
@@ -1432,9 +1440,9 @@ function drawPuppet(c: Ctx, L: Look, p: Pose, G: Rig) {
     c.rotate(Phaser.Math.Clamp(-g.sa * 0.85, -0.5, 1.2));
     c.drawImage(P.shoe, -sl * 0.5, -shoeH * 1.75, sl * 1.34, shoeH * 2.9);
     c.restore();
-    const w = L.legW * 1.3;
-    bone(P.shin, kx, ky, ax, ay, w * 0.9, w * 0.42, 1.5);
-    bone(P.thigh, hip.x, hipY - 3, kx, ky, w, w * 0.5, w * 0.42);
+    const w = L.legW * 1.72;
+    bone(P.shin, kx, ky, ax, ay, w * 0.84, w * 0.34, 2);
+    bone(P.thigh, hip.x, hipY - 4, kx, ky, w, w * 0.4, w * 0.4);
   };
   arm(1);
   leg(1);
@@ -1457,7 +1465,7 @@ function drawPuppet(c: Ctx, L: Look, p: Pose, G: Rig) {
   arm(0);
 }
 
-const HEAD_FIT: Record<string, Rig['head']> = { kid: { w: 2.5, h: 3.0, cx: 0.47, cy: 0.42 }, toddler: { w: 2.55, h: 2.85, cx: 0.47, cy: 0.44 } };
+const HEAD_FIT: Record<string, Rig['head']> = { kid: { w: 2.5, h: 3.0, cx: 0.5, cy: 0.4 }, toddler: { w: 2.6, h: 2.9, cx: 0.5, cy: 0.42 } };
 
 /** re-bake a boy's sheet from his painted parts (textures ai_<key>_<part>); false when any part is missing */
 export function bakePuppet(scene: Phaser.Scene, key: 'kid' | 'toddler'): boolean {
@@ -1503,5 +1511,138 @@ export function bakePuppet(scene: Phaser.Scene, key: 'kid' | 'toddler'): boolean
   mk(`${key}_run`, 1, little ? 32 : 28);
   mk(`${key}_cwalk`, 2, little ? 25 : 21);
   mk(`${key}_crun`, 3, little ? 32 : 28);
+  return true;
+}
+
+// ---- the dog as a painted puppet
+export const DOG_PARTS = ['body', 'head', 'headopen', 'tail', 'fupper', 'flower', 'hthigh', 'hshank', 'hfoot'] as const;
+type DPart = (typeof DOG_PARTS)[number];
+/** run, zoomies and walk are baked with this many drawings each on a puppet sheet (the painted sheet had 6) */
+const DOG_CYCLE = 18;
+
+function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DPart, Img>) {
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = 'high';
+  c.save();
+  c.translate(80, 116 + (p.dy || 0));
+  if (p.upside) {
+    c.translate(0, -46);
+    c.scale(1, -1);
+    c.translate(0, 46);
+  }
+  if (p.rot) {
+    c.translate(-30, -38);
+    c.rotate(p.rot);
+    c.translate(30, 38);
+  }
+  const LL = p.len || [1, 1, 1, 1];
+  const AR = p.arch || 0;
+  const rx = AR * 9;
+  const ry = Math.max(0, AR) * 5;
+  const bone = (img: Img, x1: number, y1: number, x2: number, y2: number, w: number, capA: number, capB: number, off = 0) => {
+    const len = Math.hypot(x2 - x1, y2 - y1);
+    c.save();
+    c.translate(x1, y1);
+    c.rotate(Math.atan2(y2 - y1, x2 - x1) - Math.PI / 2);
+    c.drawImage(img, -w / 2 + off, -capA, w, len + capA + capB);
+    c.restore();
+  };
+  const front = (P: Record<DPart, Img>, hx: number, hy: number, a: number, l: number, bend: number) => {
+    const ex = hx + Math.sin(a) * l * 0.5;
+    const ey = hy + Math.cos(a) * l * 0.5;
+    const a2 = a * 0.78 - 0.06 - bend;
+    const fx = ex + Math.sin(a2) * l * 0.5;
+    const fy = ey + Math.cos(a2) * l * 0.5;
+    bone(P.flower, ex, ey, fx, fy, 13.5, 4, 5, -1.2);
+    bone(P.fupper, hx, hy, ex, ey, 16, 8, 5);
+  };
+  const hind = (P: Record<DPart, Img>, hx: number, hy: number, a: number, l: number) => {
+    if (p.sit) {
+      const q = -(p.rot || 0);
+      const kx = hx + Math.sin(1.15 + q) * 23;
+      const ky = hy + Math.cos(1.15 + q) * 23;
+      const fx = kx + Math.sin(0.25 + q) * 15;
+      const fy = ky + Math.cos(0.25 + q) * 15;
+      bone(P.hfoot, kx, ky, fx, fy, 11, 4, 4, -1);
+      bone(P.hthigh, hx, hy, kx, ky, 28, 11, 6);
+      return;
+    }
+    const t = p.tuck || 0;
+    const a1 = a + 0.5 + t * 0.5;
+    const kx = hx + Math.sin(a1) * l * 0.42;
+    const ky = hy + Math.cos(a1) * l * 0.42;
+    const a2 = a - 0.75 - t * 0.3;
+    const hox = kx + Math.sin(a2) * l * 0.38;
+    const hoy = ky + Math.cos(a2) * l * 0.38;
+    const a3 = a + 0.15 + t * 0.6;
+    const fx = hox + Math.sin(a3) * l * 0.36;
+    const fy = hoy + Math.cos(a3) * l * 0.36;
+    bone(P.hfoot, hox, hoy, fx, fy, 10.5, 3.5, 4.5, -1);
+    bone(P.hshank, kx, ky, hox, hoy, 12, 5, 4);
+    bone(P.hthigh, hx, hy, kx, ky, 25, 11, 5);
+  };
+  const tx = -47 + rx;
+  const ty = -56 + ry;
+  bone(N.tail, tx + 4, ty + 1, tx - Math.cos(p.tail) * 31, ty - Math.sin(p.tail) * 31 + 1, 7.5, 2, 0);
+  const BD = p.bend || [0, 0];
+  hind(FAR, -27 + rx, -44 + ry, p.legs[0], 44 * LL[0]);
+  front(FAR, 27, -42, p.legs[2], 40 * LL[2], BD[0]);
+  // trunk: drawn in upright slices so the back can round and the rump tuck under
+  const B = N.body;
+  const S = 26;
+  const X0 = -53;
+  const W = 108;
+  const Y0 = -77;
+  const H = W * (B.height / B.width);
+  const up = AR * 6;
+  for (let i = 0; i < S; i++) {
+    const t = (i + 0.5) / S;
+    const back = (1 - t) * (1 - t);
+    const dx = rx * Math.pow(1 - t, 1.4);
+    const dy = -up * Math.sin(Math.PI * Math.min(1, t * 1.15)) + ry * back;
+    c.drawImage(B, (i * B.width) / S, 0, B.width / S + 0.6, B.height, X0 + (i * W) / S + dx, Y0 + dy, W / S + 0.7, H);
+  }
+  hind(N, -31 + rx, -44 + ry, p.legs[1], 44 * LL[1]);
+  front(N, 21, -42, p.legs[3], 40 * LL[3], BD[1]);
+  const hd = p.headDy || 0;
+  const head = p.mouth || p.tongue ? N.headopen : N.head;
+  c.save();
+  c.translate(47, -73 + hd);
+  c.rotate((p.headRot || 0) + 0.06);
+  const hw = 62;
+  const hh = hw * (head.height / head.width);
+  c.drawImage(head, -hw * (head === N.headopen ? 0.5 : 0.56), -hh * 0.38, hw, hh);
+  c.restore();
+  c.restore();
+}
+
+/** re-bake the dog's sheets from his painted parts (textures ai_dog_<part>); false when any part is missing */
+export function bakeDogPuppet(scene: Phaser.Scene): boolean {
+  const T = scene.textures;
+  if (!DOG_PARTS.every((p) => T.exists(`ai_dog_${p}`))) return false;
+  const near = {} as Record<DPart, Img>;
+  const far = {} as Record<DPart, Img>;
+  for (const p of DOG_PARTS) {
+    near[p] = T.get(`ai_dog_${p}`).getSourceImage() as HTMLImageElement;
+    far[p] = farCopy(near[p]);
+  }
+  const C = DOG_CYCLE;
+  const pose = (i: number): DogPose => {
+    if (i < DOG_FRAME_COUNT) return dogPose(i);
+    const set = Math.floor((i - DOG_FRAME_COUNT) / C);
+    return dogPose([2, 24, 18][set], ((i - DOG_FRAME_COUNT) % C) / C);
+  };
+  for (const key of ['dog', 'dog_space']) {
+    sheet(scene, key, 176, 132, DOG_FRAME_COUNT + C * 3, (c, i) => outlined(c, 176, 132, (o) => drawDogPuppet(o, pose(i), near, far), 1.1));
+    dogAnims(scene, key);
+    const A = scene.anims;
+    const mk = (name: string, set: number, rate: number) => {
+      if (A.exists(name)) A.remove(name);
+      A.create({ key: name, frames: range(DOG_FRAME_COUNT + set * C, C).map((f) => ({ key, frame: f })), frameRate: rate * (C / 6), repeat: -1 });
+    };
+    mk(`${key}_run`, 0, 15);
+    mk(`${key}_zoom`, 1, 19);
+    mk(`${key}_walk`, 2, 13);
+  }
   return true;
 }
