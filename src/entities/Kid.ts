@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ART } from '../art/pixel';
 import { Audio } from '../core/Audio';
-import { KID_FRAME, TODDLER_FRAME, KID_ORIGIN_Y, TODDLER_ORIGIN_Y } from '../art/characters';
+import { KID_FRAME, TODDLER_FRAME, KID_ORIGIN_Y, TODDLER_ORIGIN_Y, HAND_AT } from '../art/characters';
 
 /** One of the two siblings. Driven by a player's input or by ToddlerBrain. */
 export class Kid extends Phaser.Physics.Arcade.Sprite {
@@ -144,6 +144,8 @@ export class Kid extends Phaser.Physics.Arcade.Sprite {
       ts = Phaser.Math.Clamp(sp / this.walkSp, 0.45, 1.15);
     }
     this.anims.timeScale = ts;
+    // carrying something: the same moves with both hands held out round it
+    if (this.carrying && (a === 'idle' || a === 'walk' || a === 'run')) a = 'c' + a;
     this.play(`${this.tex}_${a}`, true);
   }
 
@@ -154,13 +156,35 @@ export class Kid extends Phaser.Physics.Arcade.Sprite {
     if (key && texture) {
       this.carryImg = this.scene.add.image(this.x, this.y, texture).setDepth(this.depth + 1);
       const maxDim = Math.max(this.carryImg.width, this.carryImg.height);
-      this.carryImg.setScale(Math.min(1, 44 / maxDim));
+      this.carryImg.setScale(Math.min(1, (this.toddler ? 30 : 38) / maxDim));
+      this.updateAnim();
+      this.placeCarry();
     }
   }
 
   preUpdate(time: number, delta: number) {
     super.preUpdate(time, delta);
-    if (this.carryImg) this.carryImg.setPosition(this.x + this.facing * 22, this.y - (this.toddler ? 40 : 58));
+    this.placeCarry();
+  }
+
+  /** keep a held thing between the two hands of whatever frame is showing */
+  placeCarry() {
+    const img = this.carryImg;
+    if (!img) return;
+    const hands = HAND_AT[this.tex]?.[Number(this.frame.name)];
+    let hx = 24;
+    let hy = this.toddler ? -40 : -58;
+    if (hands) {
+      // the frame origin sits on the sprite's origin; average the hands and nudge up so it rests on them
+      hx = (hands[0].x + hands[1].x) / 2 + 2;
+      hy = (hands[0].y + hands[1].y) / 2 - img.displayHeight * 0.32;
+    }
+    const lx = hx * this.facing;
+    const c = Math.cos(this.rotation);
+    const sn = Math.sin(this.rotation);
+    img.setPosition(this.x + lx * c - hy * sn, this.y + lx * sn + hy * c);
+    img.setRotation(this.rotation);
+    img.setDepth(this.depth + 0.5);
   }
 
   /** take the body out of physics (riding something) or put it back */

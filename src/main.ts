@@ -43,7 +43,7 @@ async function start() {
     height: 720,
     backgroundColor: '#f6ecd9',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 2400 }, debug: false } },
+    physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 2400 }, debug: false, fixedStep: false } },
     input: { activePointers: 4 },
     pipeline: ART.pixel ? undefined : ({ PaintFX } as any),
     render: ART.pixel ? { pixelArt: true, antialias: false, roundPixels: true } : { antialias: true, roundPixels: false },

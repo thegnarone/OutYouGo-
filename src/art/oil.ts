@@ -7,6 +7,7 @@
 import Phaser from 'phaser';
 
 const SKIP = new Set(['p_spark', 'p_dust', 'p_flame', 'p_drop', 'p_dirt', 'p_leaf', 'p_heart', 'p_note', 'p_star', 'sunrays', 'tree_shade', 'paper', 'vignette', 'room_light', 'window_beam', 'tap_ring', 'bubble', 'glow_soft', 'haze', 'mote', 'shaft', 'twinkle', 'panel', 'card', 'pill', 'slot', 'prompt', 'arrow', 'stardust_bit']);
+const FIGURES = new Set(['kid', 'toddler', 'mom', 'dog', 'dog_space']);
 const SCENERY = new Set(['sky_day', 'sky_dusk', 'space_sky', 'space_far', 'hills', 'trees_far', 'house_wall', 'house_wall_low', 'house_floor', 'grass', 'fg_grass', 'moon_ground', 'cloud', 'tree', 'bush', 'house_back', 'fence', 'rainbow', 'stove_close', 'moon_a', 'moon_b', 'moon_c', 'moon_s', 'desert_sky', 'mesas', 'buttes', 'sand', 'cabin']);
 
 /** Kuwahara filter in place, using summed-area tables so the cost does not grow with radius */
@@ -131,7 +132,10 @@ export function oilAll(scene: Phaser.Scene, keys: string[]) {
   for (const k of ['kid', 'toddler', 'mom', 'dog', 'dog_space']) {
     if (!keys.includes(k)) continue;
     const t = scene.textures.get(k) as Phaser.Textures.CanvasTexture;
-    rimLight(t.getSourceImage() as HTMLCanvasElement, k.startsWith('dog') ? 0.8 : 1);
+    const cv = t.getSourceImage() as HTMLCanvasElement;
+    rimLight(cv, k.startsWith('dog') ? 0.8 : 1);
+    // small dabs on the figures: painted, but faces and hands stay clear
+    oilPaint(cv, 2);
     t.refresh();
   }
   for (const k of keys) {
@@ -139,9 +143,10 @@ export function oilAll(scene: Phaser.Scene, keys: string[]) {
     const t = scene.textures.get(k) as Phaser.Textures.CanvasTexture;
     const cv = t.getSourceImage() as HTMLCanvasElement;
     if (!(cv instanceof HTMLCanvasElement) || !t.refresh) continue;
-    // the live painting pass does the rest; only the big backdrops get extra-broad dabs here
-    if (!SCENERY.has(k)) continue;
-    const r = 5;
+    if (FIGURES.has(k)) continue;
+    // big dabs on the backdrops, medium ones on props, small ones on the little find icons
+    const r = SCENERY.has(k) ? 5 : k.startsWith('col_') || k.startsWith('stk_') || k.startsWith('ico_') ? 1 : 3;
+    if (r < 2) continue;
     oilPaint(cv, r);
     t.refresh();
   }

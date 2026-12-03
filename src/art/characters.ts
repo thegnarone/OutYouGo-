@@ -53,6 +53,8 @@ export interface Pose {
   air?: boolean;
   /** fixed hip height (sitting) */
   hipY?: number;
+  /** raise the body this much above the planted foot */
+  lift?: number;
   mouth?: boolean;
   blink?: boolean;
 }
@@ -95,6 +97,72 @@ function cyl(c: Ctx, col: string, x1: number, y1: number, x2: number, y2: number
     c.lineWidth = 1.1;
     c.stroke();
   }
+}
+
+/**
+ * A whole jointed limb (hip-knee-ankle or shoulder-elbow-wrist) painted as one continuous
+ * tube: one silhouette, one soft edge and shading that flows round the joint, so the parts
+ * read as a single bending limb instead of separate pieces stuck together.
+ */
+function tube(c: Ctx, col: string, pts: { x: number; y: number }[], ws: number[], edge = 0.4) {
+  const caps = (grow: number) => {
+    c.beginPath();
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const w1 = ws[i] * 0.5 + grow;
+      const w2 = ws[i + 1] * 0.5 + grow;
+      const an = Math.atan2(b.y - a.y, b.x - a.x);
+      const nx = Math.sin(an);
+      const ny = -Math.cos(an);
+      c.moveTo(a.x + nx * w1, a.y + ny * w1);
+      c.lineTo(b.x + nx * w2, b.y + ny * w2);
+      c.arc(b.x, b.y, w2, an - Math.PI / 2, an + Math.PI / 2);
+      c.lineTo(a.x - nx * w1, a.y - ny * w1);
+      c.arc(a.x, a.y, w1, an + Math.PI / 2, an + Math.PI * 1.5);
+      c.closePath();
+    }
+  };
+  if (edge > 0) {
+    caps(1);
+    c.fillStyle = rgba(shade(col, -0.6), edge);
+    c.fill('nonzero');
+  }
+  caps(0);
+  c.fillStyle = col;
+  c.fill('nonzero');
+  // shading follows the limb: a shadow band on the side away from the light and a lit band
+  // on the near side, both drawn as one stroke through every joint
+  c.save();
+  caps(0);
+  c.clip('nonzero');
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  const band = (side: number, off: number, width: number, style: string) => {
+    c.beginPath();
+    pts.forEach((q, i) => {
+      const a = pts[Math.max(0, i - 1)];
+      const b = pts[Math.min(pts.length - 1, i + 1)];
+      const an = Math.atan2(b.y - a.y, b.x - a.x);
+      let nx = Math.sin(an);
+      let ny = -Math.cos(an);
+      if (nx * LIGHT.x + ny * LIGHT.y < 0) {
+        nx = -nx;
+        ny = -ny;
+      }
+      const w = ws[i] * off * side;
+      if (i === 0) c.moveTo(q.x + nx * w, q.y + ny * w);
+      else c.lineTo(q.x + nx * w, q.y + ny * w);
+    });
+    c.strokeStyle = style;
+    c.lineWidth = width;
+    c.stroke();
+  };
+  const w0 = Math.max(...ws);
+  band(-1, 0.55, w0 * 0.55, rgba(darkOf(col), 0.75));
+  band(-1, 0.25, w0 * 0.3, rgba(shade(col, -0.14), 0.5));
+  band(1, 0.22, w0 * 0.26, rgba(lightOf(col), 0.7));
+  c.restore();
 }
 
 /** a filled shape with a soft directional light and a crisp edge */
@@ -352,6 +420,11 @@ export function personShadow(c: Ctx, L: Look, p: Pose) {
   c.restore();
 }
 
+/** where the near [0] and far [1] hands ended up in the last drawn frame */
+const HANDS: { x: number; y: number }[] = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
+/** hand positions per sheet and frame, relative to the sprite origin, for holding things */
+export const HAND_AT: Record<string, { x: number; y: number }[][]> = {};
+
 export function drawPerson(c: Ctx, r: Rng, L: Look, p: Pose) {
   void r;
   const lean = p.lean || 0;
@@ -366,7 +439,7 @@ export function drawPerson(c: Ctx, r: Rng, L: Look, p: Pose) {
   };
   const legs = [legPts(0), legPts(1)];
   const lowest = Math.max(legs[0].ay, legs[1].ay) + shoeH;
-  const hipY = p.hipY ?? (p.air ? -(L.thigh + L.shin + shoeH) : -lowest);
+  const hipY = p.hipY ?? (p.air ? -(L.thigh + L.shin + shoeH) : -lowest - (p.lift || 0));
   const d = L.depth;
   const T = L.torso;
   // in three-quarter view the near hip and shoulder sit toward the viewer's right
@@ -391,12 +464,15 @@ export function drawPerson(c: Ctx, r: Rng, L: Look, p: Pose) {
     // hand: palm and a thumb
     const hx = wx + Math.sin(fa) * L.armW * 0.45;
     const hy = wy + Math.cos(fa) * L.armW * 0.45;
-    solid(c, skin, () => E(c, hx, hy, L.armW * 0.5, L.armW * 0.58, -fa), [hx - L.armW, hy - L.armW, L.armW * 2, L.armW * 2], 0.7);
-    solid(c, skin, () => E(c, hx + Math.cos(fa) * L.armW * 0.42, hy - Math.sin(fa) * L.armW * 0.42, L.armW * 0.2, L.armW * 0.3, -fa), [hx - L.armW, hy - L.armW, L.armW * 2, L.armW * 2], 0.6);
-    cyl(c, col, ex, ey, wx, wy, L.armW * 0.95, L.armW * 0.84);
+    solid(c, skin, () => E(c, hx, hy, L.armW * 0.5, L.armW * 0.58, -fa), [hx - L.armW, hy - L.armW, L.armW * 2, L.armW * 2], 0.5);
+    solid(c, skin, () => E(c, hx + Math.cos(fa) * L.armW * 0.42, hy - Math.sin(fa) * L.armW * 0.42, L.armW * 0.2, L.armW * 0.3, -fa), [hx - L.armW, hy - L.armW, L.armW * 2, L.armW * 2], 0.4);
+    // the sleeve starts inside the shoulder so the arm grows out of the body
+    const sx = s.x - Math.sin(a) * L.armW * 0.35;
+    const sy = s.y - Math.cos(a) * L.armW * 0.35;
+    tube(c, col, [{ x: sx, y: sy }, { x: ex, y: ey }, { x: wx, y: wy }], [L.armW * 1.15, L.armW * 0.98, L.armW * 0.84], dark ? 0.3 : 0.38);
     // cuff
-    cyl(c, dark ? far(L.trim) : L.trim, wx - Math.sin(fa) * 2.6, wy - Math.cos(fa) * 2.6, wx, wy, L.armW * 0.9, L.armW * 0.9, 0.5);
-    cyl(c, col, s.x, s.y, ex, ey, L.armW * 1.1, L.armW * 0.96);
+    cyl(c, dark ? far(L.trim) : L.trim, wx - Math.sin(fa) * 2.6, wy - Math.cos(fa) * 2.6, wx, wy, L.armW * 0.9, L.armW * 0.9, 0.35);
+    HANDS[i] = { x: hx, y: hy };
   };
   const leg = (i: number) => {
     const g = legs[i];
@@ -429,11 +505,10 @@ export function drawPerson(c: Ctx, r: Rng, L: Look, p: Pose) {
     c.lineTo(sl * 0.3, -shoeH * 0.2);
     c.stroke();
     c.restore();
-    cyl(c, col, kx, ky, ax, ay, L.legW * 0.9, L.legW * 0.76);
+    tube(c, col, [{ x: hip.x, y: hipY - 3 }, { x: kx, y: ky }, { x: ax, y: ay }], [L.legW * 1.12, L.legW * 0.94, L.legW * 0.78], dark ? 0.3 : 0.38);
     // rolled hem
     const ang = Math.atan2(ay - ky, ax - kx);
-    cyl(c, dark ? far(shade(L.pants, 0.16)) : shade(L.pants, 0.16), ax - Math.cos(ang) * 3.2, ay - Math.sin(ang) * 3.2, ax - Math.cos(ang) * 0.4, ay - Math.sin(ang) * 0.4, L.legW * 0.84, L.legW * 0.84, 0.5);
-    cyl(c, col, hip.x, hipY, kx, ky, L.legW * 1.1, L.legW * 0.92);
+    cyl(c, dark ? far(shade(L.pants, 0.16)) : shade(L.pants, 0.16), ax - Math.cos(ang) * 3.2, ay - Math.sin(ang) * 3.2, ax - Math.cos(ang) * 0.4, ay - Math.sin(ang) * 0.4, L.legW * 0.84, L.legW * 0.84, 0.35);
     if (!dark) dot(c, rgba(lightOf(L.pants), 0.35), kx + 1.5, ky - 1, L.legW * 0.28);
   };
 
@@ -583,14 +658,18 @@ function outlined(c: Ctx, w: number, h: number, draw: (s: Ctx) => void, width = 
     oc.drawImage(cv, Math.cos(a) * width, Math.sin(a) * width);
   }
   oc.globalCompositeOperation = 'source-in';
-  oc.fillStyle = rgba('#3a2430', 0.42);
+  oc.fillStyle = rgba('#3a2430', 0.32);
   oc.fillRect(0, 0, w, h);
   oc.globalCompositeOperation = 'source-over';
   oc.drawImage(cv, 0, 0);
   c.drawImage(o, 0, 0);
 }
 
-export const KID_FRAMES = { idle: [0, 1, 2, 3], walk: [4, 5, 6, 7, 8, 9, 10, 11], run: [12, 13, 14, 15, 16, 17, 18, 19], jump: 20, apex: 21, fall: 22, land: 23, reach: 24, sit: 25, cheer: 26, hold: 27 };
+const range = (a: number, n: number) => Array.from({ length: n }, (_, i) => a + i);
+/** walk and run cycles have 12 drawings each so the stride flows; the c* sets hold something in both hands */
+export const CYCLE = 12;
+export const KID_FRAMES = { idle: [0, 1, 2, 3], walk: range(4, CYCLE), run: range(16, CYCLE), jump: 28, apex: 29, fall: 30, land: 31, reach: 32, sit: 33, cheer: 34, hold: 35, cidle: [36, 37], cwalk: range(38, CYCLE), crun: range(50, CYCLE) };
+export const KID_FRAME_COUNT = 62;
 export const KID_FRAME = { w: 128, h: 176, ox: 64, oy: 164 };
 export const TODDLER_FRAME = { w: 104, h: 128, ox: 52, oy: 118 };
 export const KID_ORIGIN_Y = KID_FRAME.oy / KID_FRAME.h;
@@ -598,24 +677,34 @@ export const TODDLER_ORIGIN_Y = TODDLER_FRAME.oy / TODDLER_FRAME.h;
 
 function kidPose(i: number, little: boolean): Pose {
   const F = KID_FRAMES;
+  // holding something: the same body motion, with both hands held out in front
+  if (i >= F.cidle[0]) {
+    const base = i <= F.cidle[1] ? kidPose(i - F.cidle[0], little) : i < F.crun[0] ? kidPose(F.walk[i - F.cwalk[0]], little) : kidPose(F.run[i - F.crun[0]], little);
+    const bob = Math.sin(((i - F.cwalk[0]) / CYCLE) * Math.PI * 4) * 0.04;
+    const lean = base.lean || 0;
+    return { ...base, head: (base.head || 0) + 0.06, arms: [[0.62 - lean + bob, 1.28], [0.74 - lean + bob, 1.12]] };
+  }
   if (i <= 3) {
     const b = [0, 0.035, 0.06, 0.03][i];
     return { lean: 0.02 + b * 0.3, head: -b * 0.6, legs: [[0.12 + b, 0.14 + b * 2], [-0.1 + b, 0.1 + b * 2]], arms: [[0.06 - b, 0.16], [-0.1 + b, 0.14]], blink: i === 3 };
   }
-  if (i >= F.walk[0] && i <= F.run[7]) {
+  if (i >= F.walk[0] && i <= F.run[CYCLE - 1]) {
     const run = i >= F.run[0];
-    const t = ((i - (run ? F.run[0] : F.walk[0])) / 8) * Math.PI * 2;
-    const A = run ? (little ? 0.8 : 0.95) : little ? 0.5 : 0.56;
-    const K = run ? 1.75 : 1.0;
+    const t = ((i - (run ? F.run[0] : F.walk[0])) / CYCLE) * Math.PI * 2;
+    const A = run ? (little ? 0.8 : 0.92) : little ? 0.5 : 0.56;
+    const K = run ? 1.7 : 1.0;
     const one = (ph: number): [number, number] => {
       const s = Math.sin(ph);
       // the knee folds while the leg swings forward, and is nearly straight on the ground
       const swing = Math.max(0, -Math.cos(ph - 0.5));
       return [s * A + (run ? 0.2 : 0.06), 0.1 + Math.pow(swing, 1.3) * K + (run ? Math.max(0, -s) * 0.35 : 0)];
     };
-    const B = run ? 1.0 : 0.5;
-    const armOne = (ph: number): [number, number] => [-Math.sin(ph) * B, run ? 1.35 + Math.sin(ph) * 0.25 : 0.25 + Math.max(0, -Math.sin(ph)) * 0.3];
-    return { lean: run ? 0.24 : 0.07, head: run ? -0.14 : -0.02, legs: [one(t), one(t + Math.PI)], arms: [armOne(t), armOne(t + Math.PI)], air: run && (i - F.run[0]) % 4 === 1, mouth: run && false };
+    const B = run ? 0.95 : 0.5;
+    // arms swing opposite the legs, and the elbows follow a beat behind so they don't snap
+    const armOne = (ph: number): [number, number] => [-Math.sin(ph) * B, run ? 1.3 + Math.sin(ph - 0.6) * 0.25 : 0.25 + (0.5 - 0.5 * Math.sin(ph - 0.5)) * 0.32];
+    // the body rises a touch between footfalls instead of popping up on single frames
+    const lift = run ? 3.2 * (0.5 - 0.5 * Math.cos(t * 2)) : 1.2 * (0.5 - 0.5 * Math.cos(t * 2));
+    return { lean: (run ? 0.22 : 0.07) + Math.sin(t * 2) * (run ? 0.025 : 0.01), head: (run ? -0.12 : -0.02) - Math.sin(t * 2) * 0.03, legs: [one(t), one(t + Math.PI)], arms: [armOne(t), armOne(t + Math.PI)], lift };
   }
   switch (i) {
     case F.jump:
@@ -1061,11 +1150,12 @@ export function makeCharacters(scene: Phaser.Scene) {
         outlined(s, F.w, F.h, (o) => {
           o.translate(F.ox, F.oy);
           drawPerson(o, r, L, pose(i));
+          (HAND_AT[key] ||= [])[i] = [{ ...HANDS[0] }, { ...HANDS[1] }];
         })
       , true, 0.9);
     });
-  person('kid', KID_FRAME, 28, BIG, (i) => kidPose(i, false));
-  person('toddler', TODDLER_FRAME, 28, LITTLE, (i) => kidPose(i, true));
+  person('kid', KID_FRAME, KID_FRAME_COUNT, BIG, (i) => kidPose(i, false));
+  person('toddler', TODDLER_FRAME, KID_FRAME_COUNT, LITTLE, (i) => kidPose(i, true));
   person('mom', { w: 140, h: 260, ox: 66, oy: 250 }, 2, MOM, momPose);
   for (const costume of ['', 'space']) {
     sheet(scene, costume ? `dog_${costume}` : 'dog', 176, 132, 24, (c, i, r) => {
@@ -1086,8 +1176,11 @@ export function makeCharacters(scene: Phaser.Scene) {
   };
   for (const k of ['kid', 'toddler']) {
     mk(`${k}_idle`, k, [0, 1, 2, 1, 0, 1, 2, 3], 3.2);
-    mk(`${k}_walk`, k, KID_FRAMES.walk, k === 'kid' ? 14 : 17);
-    mk(`${k}_run`, k, KID_FRAMES.run, k === 'kid' ? 19 : 22);
+    mk(`${k}_walk`, k, KID_FRAMES.walk, k === 'kid' ? 21 : 25);
+    mk(`${k}_run`, k, KID_FRAMES.run, k === 'kid' ? 28 : 32);
+    mk(`${k}_cidle`, k, [36, 37, 36], 2.5);
+    mk(`${k}_cwalk`, k, KID_FRAMES.cwalk, k === 'kid' ? 21 : 25);
+    mk(`${k}_crun`, k, KID_FRAMES.crun, k === 'kid' ? 28 : 32);
     mk(`${k}_jump`, k, [KID_FRAMES.jump], 1);
     mk(`${k}_apex`, k, [KID_FRAMES.apex], 1);
     mk(`${k}_fall`, k, [KID_FRAMES.fall], 1);

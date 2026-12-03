@@ -82,7 +82,7 @@ function ink(scene: Phaser.Scene, keys: string[], width = 1.5) {
       oc.drawImage(src, Math.cos(a) * width, Math.sin(a) * width);
     }
     oc.globalCompositeOperation = 'source-in';
-    oc.fillStyle = 'rgba(58,40,44,0.45)';
+    oc.fillStyle = 'rgba(58,40,44,0.32)';
     oc.fillRect(0, 0, w, h);
     oc.globalCompositeOperation = 'source-over';
     oc.drawImage(src, 0, 0);

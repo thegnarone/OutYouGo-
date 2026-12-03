@@ -42,6 +42,10 @@ export interface Pickup {
   vx: number;
   vy: number;
   ground: number;
+  /** resting on a surface rather than floating */
+  grounded?: boolean;
+  shadow?: Phaser.GameObjects.Ellipse;
+  glintAt?: number;
 }
 
 export interface DigSpot {
@@ -201,16 +205,49 @@ export class PlayScene extends Phaser.Scene {
       p.readyAt = this.time.now + 700;
       p.vx = Phaser.Math.Between(-70, 70);
       p.vy = -420;
-      p.ground = typeof pop === 'number' ? pop : this.groundY - 26;
+      p.ground = typeof pop === 'number' ? pop : NaN;
       this.fx.spark.emitParticleAt(x, y, 10);
+    } else if (behavior === 'still') {
+      // something lying about rests on the ground or the ledge right under it
+      const surf = this.surfaceBelow(x, y);
+      if (surf !== undefined && surf - y < 80) this.settle(p, surf);
     }
     this.pickups.push(p);
     return p;
   }
 
+  /** the top of the nearest ground or ledge at or under this point */
+  protected surfaceBelow(x: number, y: number): number | undefined {
+    let best: number | undefined;
+    const scan = (g: Phaser.GameObjects.Group | undefined) => {
+      if (!g) return;
+      for (const o of g.getChildren()) {
+        const b = (o as any).body as Phaser.Physics.Arcade.StaticBody | undefined;
+        if (!b || x < b.left + 4 || x > b.right - 4 || b.top < y - 24) continue;
+        if (best === undefined || b.top < best) best = b.top;
+      }
+    };
+    scan(this.solids);
+    scan(this.platforms);
+    return best;
+  }
+
+  /** put a pickup down on a surface, with a soft contact shadow under it */
+  private settle(p: Pickup, surf: number) {
+    const s = p.sprite;
+    s.setOrigin(0.5, 0.9).setPosition(s.x, surf + 2);
+    p.homeX = s.x;
+    p.homeY = surf + 2;
+    p.grounded = true;
+    p.glintAt = this.time.now + Phaser.Math.Between(600, 2600);
+    p.shadow?.destroy();
+    p.shadow = this.add.ellipse(s.x + 2, surf + 1, s.displayWidth * 0.85, 8, 0x2a1e2a, 0.28).setDepth(17);
+  }
+
   collect(p: Pickup) {
     const def = COLLECTIBLE_BY_ID[p.id];
     this.pickups = this.pickups.filter((q) => q !== p);
+    p.shadow?.destroy();
     const isNew = Save.collect(p.id);
     this.fx.star.emitParticleAt(p.sprite.x, p.sprite.y, 10);
     this.fx.spark.emitParticleAt(p.sprite.x, p.sprite.y, 8);
@@ -516,13 +553,18 @@ export class PlayScene extends Phaser.Scene {
         p.vy += 1500 * dt;
         s.x += p.vx * dt;
         s.y += p.vy * dt;
-        if (s.y >= p.ground && p.vy > 0) {
-          s.y = p.ground;
-          p.homeX = s.x;
-          p.homeY = s.y;
-          if (time > p.readyAt) p.readyAt = 0;
-          p.vy = 0;
-          p.vx = 0;
+        if (p.vy > 0 && !p.grounded) {
+          const surf = Number.isNaN(p.ground) ? this.surfaceBelow(s.x, s.y - 30) : p.ground;
+          if (surf !== undefined && s.y + s.displayHeight * 0.4 >= surf) {
+            this.settle(p, surf);
+            p.vy = 0;
+            p.vx = 0;
+          }
+        }
+        if (p.grounded && time > p.readyAt) p.readyAt = 0;
+        if (s.y > this.worldH) {
+          p.readyAt = 0;
+          s.y = p.homeY;
         }
         continue;
       }
@@ -533,6 +575,13 @@ export class PlayScene extends Phaser.Scene {
       } else if (p.behavior === 'hop') {
         s.x += (p.homeX - s.x) * 0.08;
         s.y = p.homeY - Math.abs(Math.sin(Math.min(1, Math.abs(p.homeX - s.x) / 180) * Math.PI)) * 70;
+      } else if (p.grounded) {
+        // resting things stay put and catch the light now and then
+        if (time > (p.glintAt || 0)) {
+          p.glintAt = time + Phaser.Math.Between(2200, 4200);
+          const tw = this.add.image(s.x + Phaser.Math.Between(-10, 10), s.y - s.displayHeight * Phaser.Math.FloatBetween(0.45, 0.8), 'twinkle').setDepth(19).setScale(0).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.9);
+          this.tweens.add({ targets: tw, scale: 0.45, angle: 45, duration: 260, yoyo: true, ease: 'Sine.out', onComplete: () => tw.destroy() });
+        }
       } else {
         s.y = p.homeY + Math.sin(p.t * 2) * 4;
       }

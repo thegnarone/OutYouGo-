@@ -30,8 +30,8 @@ void main() {
   float amt = uAmount * mix(0.3, 1.0, focus);
   // brush direction drifts slowly across the canvas; dabs are stretched along it
   float ang = noise(uv * uRes / 180.0) * 3.14159 - 0.6;
-  vec2 dirA = vec2(cos(ang), sin(ang)) * px * 1.6 * mix(0.4, 1.0, focus);
-  vec2 dirB = vec2(-sin(ang), cos(ang)) * px * 0.9 * mix(0.4, 1.0, focus);
+  vec2 dirA = vec2(cos(ang), sin(ang)) * px * 2.3 * mix(0.35, 1.0, focus);
+  vec2 dirB = vec2(-sin(ang), cos(ang)) * px * 1.25 * mix(0.35, 1.0, focus);
   vec3 m0 = vec3(0.0); vec3 m1 = vec3(0.0); vec3 m2 = vec3(0.0); vec3 m3 = vec3(0.0);
   vec3 s0 = vec3(0.0); vec3 s1 = vec3(0.0); vec3 s2 = vec3(0.0); vec3 s3 = vec3(0.0);
   for (int j = 0; j <= 3; j++) {
@@ -66,7 +66,7 @@ void main() {
   vec2 sp = uv * uRes;
   float weave = (sin(sp.x * 1.9) * sin(sp.y * 1.9)) * 0.5 + 0.5;
   float grain = noise(sp * vec2(0.9, 0.12) + ang) - 0.5;
-  col *= 1.0 + ((weave - 0.5) * 0.035 + grain * 0.05) * uAmount;
+  col *= 1.0 + ((weave - 0.5) * 0.05 + grain * 0.08) * uAmount;
   gl_FragColor = vec4(col, 1.0);
 }
 `;
