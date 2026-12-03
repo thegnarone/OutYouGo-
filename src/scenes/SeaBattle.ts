@@ -1,13 +1,13 @@
 // Pirate world, part two: a turn-based pillow fight between the sandbox ship and the patchwork
 // ship of the stuffed-animal pirates. Each turn pick Cannon (timing bar), Splash (soaks them so
-// their next shot flops and they are easier to bop) or Board (a pillow-sword scuffle). Nobody
-// loses: when the boys run out of cheer they have a cookie break, and beaten pirates burst
+// their next shot flops and they are easier to hit) or Board (a wooden-sword duel).
+// A swamped ship is towed back to port and the pirates keep a few coins; beaten pirates burst
 // into stuffing, pop back up and join the crew.
 import Phaser from 'phaser';
 import { controls } from '../core/Controls';
 import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
-import { ensureOutfit, dogOrigin, DOG_FRAMES } from '../art/characters';
+import { ensureOutfit, ensureDogCostume, dogOrigin, DOG_FRAMES } from '../art/characters';
 import { MenuNav, pillButton, KID_FONT, ensureCrayon, paper, bubble } from '../ui/widgets';
 
 const SEA_Y = 652;
@@ -71,7 +71,7 @@ export class SeaBattle extends Phaser.Scene {
     this.umbrella = false;
     this.cheer = MAX_CHEER;
     this.level = Math.min(4, S.wins);
-    this.maxHp = 5 + this.level;
+    this.maxHp = 6 + this.level;
     this.hp = this.maxHp - (data?.first ? 1 : 0);
     this.game.registry.set('modal', true);
     Audio.setMood('pirate');
@@ -86,6 +86,7 @@ export class SeaBattle extends Phaser.Scene {
     // ---- our ship: the boys and the dog stand in the sandbox behind its wall
     const kk = T.exists('kid_pirate') ? 'kid_pirate' : 'kid';
     const tk = T.exists('toddler_pirate') ? 'toddler_pirate' : 'toddler';
+    ensureDogCostume(this, 'pirate');
     const dk = T.exists('dog_pirate') ? 'dog_pirate' : 'dog';
     this.kid = this.add.sprite(-108, -92, kk, 0).setOrigin(0.5, 1).setScale(0.78);
     this.tod = this.add.sprite(-168, -92, tk, 0).setOrigin(0.5, 1).setScale(0.78);
@@ -93,7 +94,7 @@ export class SeaBattle extends Phaser.Scene {
     const [ox, oy] = dogOrigin(this, dk);
     this.dog.setOrigin(ox, oy);
     const ship = this.add.image(0, 0, T.exists('ship_side') ? 'ship_side' : 'ui_btn').setOrigin(0.5, 1).setScale(SC);
-    this.pillow = this.add.image(-80, -150, 'pillow_sw').setOrigin(0.1, 0.5).setAngle(-50).setVisible(false);
+    this.pillow = this.add.image(-80, -150, 'wood_sword').setOrigin(0.1, 0.5).setAngle(-50).setVisible(false);
     this.us = this.add.container(US, SEA_Y, [this.tod, this.kid, this.dog, ship, this.pillow]).setDepth(5);
     this.kidHome = { x: this.kid.x, y: this.kid.y };
 
@@ -107,7 +108,7 @@ export class SeaBattle extends Phaser.Scene {
       this.teddy.x = this.monkey.x + 20;
       this.monkey.x = tx;
     }
-    this.tpillow = this.add.image(0, 0, 'pillow_sw').setOrigin(0.9, 0.5).setVisible(false);
+    this.tpillow = this.add.image(0, 0, 'wood_sword').setOrigin(0.9, 0.5).setVisible(false);
     this.them = this.add.container(THEM, SEA_Y, [pship, this.monkey, this.teddy, this.tpillow]).setDepth(5);
 
     for (const [c, ms, a] of [[this.us, 1900, 1.4], [this.them, 2300, -1.2]] as [Phaser.GameObjects.Container, number, number][]) {
@@ -130,8 +131,8 @@ export class SeaBattle extends Phaser.Scene {
     this.drops = this.add.particles(0, 0, 'p_drop', { lifespan: 600, speed: { min: 80, max: 240 }, angle: { min: 200, max: 340 }, gravityY: 620, scale: { start: 1.6, end: 0.5 }, emitting: false }).setDepth(20);
 
     // ---- hearts and stuffing
-    this.add.text(60, 150, 'Us', { fontFamily: KID_FONT, fontSize: '30px', color: '#fffaf0', stroke: '#1c4a66', strokeThickness: 6 }).setOrigin(0, 0.5).setDepth(30);
-    for (let i = 0; i < MAX_CHEER; i++) this.hearts.push(this.add.image(130 + i * 48, 150, 'ui_btn_heart').setDisplaySize(44, 44).setDepth(30));
+    this.add.text(60, 150, 'Our ship', { fontFamily: KID_FONT, fontSize: '30px', color: '#fffaf0', stroke: '#1c4a66', strokeThickness: 6 }).setOrigin(0, 0.5).setDepth(30);
+    for (let i = 0; i < MAX_CHEER; i++) this.hearts.push(this.add.image(206 + i * 48, 150, 'ui_btn_heart').setDisplaySize(44, 44).setDepth(30));
     this.add.text(1220, 150, captainIsMonkey ? 'Sock monkeys' : 'Captain Teddy', { fontFamily: KID_FONT, fontSize: '30px', color: '#fffaf0', stroke: '#5a2a6a', strokeThickness: 6 }).setOrigin(1, 0.5).setDepth(30);
     for (let i = 0; i < this.maxHp; i++) this.puffs.push(this.add.image(1198 - i * 44, 196, 'fluff').setDisplaySize(40, 40).setDepth(30));
     this.bars();
@@ -141,8 +142,8 @@ export class SeaBattle extends Phaser.Scene {
     this.events.once('shutdown', () => this.input.removeAllListeners());
 
     const who = captainIsMonkey ? this.monkey : this.teddy;
-    this.time.delayedCall(600, () => this.talk(who, data?.first ? 'Oof! Who threw that? Pillow fight!' : 'Arrr! Hand over the cookies!', 2200));
-    this.time.delayedCall(1700, () => this.talk(this.kid, 'Never! Pillows up!', 1500, this.us));
+    this.time.delayedCall(600, () => this.talk(who, data?.first ? 'Who fired that? All hands on deck!' : 'Arrr! Hand over your gold, landlubbers!', 2200));
+    this.time.delayedCall(1700, () => this.talk(this.kid, 'Never! Man the cannon!', 1500, this.us));
     this.time.delayedCall(3300, () => this.menu());
   }
 
@@ -154,27 +155,35 @@ export class SeaBattle extends Phaser.Scene {
       draw(t.getContext());
       t.refresh();
     };
-    mk('pillow_sw', 92, 46, (c) => {
-      c.fillStyle = '#fffaf2';
-      c.strokeStyle = '#5a6a8a';
+    mk('wood_sword', 92, 46, (c) => {
+      // a wooden practice sword
+      c.lineJoin = 'round';
+      c.strokeStyle = '#5a3a1e';
       c.lineWidth = 3;
+      c.fillStyle = '#d9b27a';
       c.beginPath();
-      c.moveTo(6, 8);
-      c.quadraticCurveTo(46, 0, 86, 8);
-      c.quadraticCurveTo(92, 23, 86, 38);
-      c.quadraticCurveTo(46, 46, 6, 38);
-      c.quadraticCurveTo(0, 23, 6, 8);
+      c.moveTo(24, 17);
+      c.lineTo(80, 19);
+      c.lineTo(90, 23);
+      c.lineTo(80, 27);
+      c.lineTo(24, 29);
       c.closePath();
       c.fill();
       c.stroke();
-      c.strokeStyle = '#9fc0e0';
-      c.lineWidth = 4;
-      for (const x of [24, 42, 60]) {
-        c.beginPath();
-        c.moveTo(x, 8);
-        c.lineTo(x + 4, 38);
-        c.stroke();
-      }
+      c.strokeStyle = 'rgba(255,240,200,0.8)';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(28, 21);
+      c.lineTo(78, 22);
+      c.stroke();
+      c.strokeStyle = '#5a3a1e';
+      c.lineWidth = 3;
+      c.fillStyle = '#8a5a2e';
+      c.fillRect(19, 8, 7, 30);
+      c.strokeRect(19, 8, 7, 30);
+      c.fillStyle = '#6a4424';
+      c.fillRect(3, 19, 16, 8);
+      c.strokeRect(3, 19, 16, 8);
     });
     mk('fluff', 48, 48, (c) => {
       c.fillStyle = '#fffdf8';
@@ -190,19 +199,14 @@ export class SeaBattle extends Phaser.Scene {
       c.stroke();
     });
     mk('sock_ball', 34, 34, (c) => {
-      c.fillStyle = '#9aa0aa';
+      c.fillStyle = '#3a3e4a';
       c.beginPath();
       c.arc(17, 17, 14, 0, 6.3);
       c.fill();
-      c.strokeStyle = '#5a5e6a';
+      c.strokeStyle = '#1a1c24';
       c.lineWidth = 2;
       c.stroke();
-      c.fillStyle = '#c8443a';
-      c.beginPath();
-      c.arc(17, 17, 14, -0.9, 0.5);
-      c.lineTo(17, 17);
-      c.fill();
-      c.strokeStyle = '#fffaf0';
+      c.strokeStyle = 'rgba(255,255,255,0.55)';
       c.lineWidth = 2;
       c.beginPath();
       c.arc(17, 17, 9, 2, 4);
@@ -317,7 +321,7 @@ export class SeaBattle extends Phaser.Scene {
     this.cheer = Math.min(MAX_CHEER, this.cheer + 2);
     this.bars();
     Audio.sfx('cheer');
-    this.talk(this.kid, 'Yum! Cookie power!', 1200, this.us);
+    this.talk(this.kid, 'Patched up. Back in the fight!', 1200, this.us);
     this.clearUi();
     this.phase = 'busy';
     this.time.delayedCall(1300, () => this.enemyTurn());
@@ -408,12 +412,12 @@ export class SeaBattle extends Phaser.Scene {
     for (let i = 0; i < 14; i++) this.time.delayedCall(i * 40, () => this.lob('p_drop', US + 120, SEA_Y - 170, THEM - 150 + i * 22, SEA_Y - 190, 560, 190, (o) => o.destroy(), 2.2));
     this.time.delayedCall(620, () => {
       this.drops.emitParticleAt(THEM, SEA_Y - 200, 30);
-      this.banner('Soggy socks!', '#bfe0f6');
+      this.banner('Soaked!', '#bfe0f6');
       this.soggy = true;
       this.umbrella = true;
       [this.teddy, this.monkey].forEach((p) => p.setTint(0xa8c8f0));
       this.hurtThem(1);
-      this.talk(this.teddy, 'Blub! I am all wet!', 1300);
+      this.talk(this.teddy, 'Blast! The powder is wet!', 1300);
     });
     this.time.delayedCall(2000, () => this.enemyTurn());
   }
@@ -446,7 +450,7 @@ export class SeaBattle extends Phaser.Scene {
     this.armAt = this.time.now + 200;
     this.winFrom = this.time.now + ms - win;
     this.winTo = this.time.now + ms + 90;
-    this.hint(controls.touchSeen ? 'Sock ball! Tap to bat it away!' : 'Sock ball! Press to bat it away!');
+    this.hint(controls.touchSeen ? 'Incoming! Tap to knock it away!' : 'Incoming! Press to knock it away!');
     const ring = this.keep(this.add.circle(US - 90, SEA_Y - 190, 86).setStrokeStyle(8, 0xf6d84a), 30);
     this.tweens.add({ targets: ring, scale: 0.42, duration: ms - 60, ease: 'Linear' });
     const ball = this.lob('sock_ball', THEM + thrower.x, SEA_Y - 190, US - 90, SEA_Y - 190, ms, 210, (o) => {
@@ -456,7 +460,7 @@ export class SeaBattle extends Phaser.Scene {
       this.clearUi();
       this.phase = 'busy';
       this.hurtUs();
-      this.banner('Bonk!', '#f6c0d0', 700);
+      this.banner('Hit!', '#f6c0d0', 700);
       this.afterBlock();
     }, 1.25);
     this.onPress = (good) => {
@@ -479,19 +483,7 @@ export class SeaBattle extends Phaser.Scene {
   private afterBlock() {
     this.onPress = undefined;
     if (this.cheer <= 0) {
-      // nobody loses: a cookie break puts the cheer back
-      this.time.delayedCall(900, () => {
-        const S = Save.sea;
-        this.banner('Cookie break!', '#f6e0b0', 1300);
-        if (S.cookie > 0) {
-          S.cookie--;
-          Save.saveSea();
-        } else this.talk(this.dog, 'The dog found a cookie!', 1400, this.us);
-        Audio.sfx('cheer');
-        this.cheer = 3;
-        this.bars();
-      });
-      this.time.delayedCall(2700, () => this.menu());
+      this.time.delayedCall(700, () => this.lose());
     } else this.time.delayedCall(1200, () => this.menu());
   }
   private swing(who: Phaser.GameObjects.Sprite, pillow: Phaser.GameObjects.Image) {
@@ -536,7 +528,7 @@ export class SeaBattle extends Phaser.Scene {
       this.armAt = this.time.now + 150;
       this.winFrom = this.time.now + wait;
       this.winTo = this.winFrom + open;
-      this.hint(`Pillow fight ${round} of ${rounds}: wait for the star, then bop!`);
+      this.hint(`Sword fight ${round} of ${rounds}: wait for the opening, then strike!`);
       // the bear winds up, then leaves himself open
       this.tweens.add({ targets: foe, angle: 14, duration: wait * 0.8, ease: 'Sine.inOut' });
       this.tpillow.setVisible(true).setPosition(foe.x - 36, foe.y - 86).setAngle(60);
@@ -557,20 +549,20 @@ export class SeaBattle extends Phaser.Scene {
         this.tweens.killTweensOf(this.tpillow);
         if (good) {
           this.swing(this.kid, this.pillow);
-          this.banner('Bop!', '#f6d84a', 600);
+          this.banner('Hit!', '#f6d84a', 600);
           this.tweens.add({ targets: foe, angle: 360, duration: 420, onComplete: () => foe.setAngle(0) });
           this.tpillow.setVisible(false);
           this.hurtThem(1);
         } else {
           this.tweens.add({ targets: this.tpillow, angle: -30, duration: 160, onComplete: () => this.time.delayedCall(200, () => this.tpillow.setVisible(false)) });
           this.tweens.add({ targets: foe, angle: 0, duration: 200 });
-          this.banner(early ? 'Too soon!' : 'Bonk!', '#f6c0d0', 600);
-          this.cheer = Math.max(1, this.cheer - 1);
+          this.banner(early ? 'Too soon!' : 'Ouch!', '#f6c0d0', 600);
+          this.cheer = Math.max(0, this.cheer - 1);
           this.bars();
           Audio.sfx('giggle');
           this.tweens.add({ targets: this.kid, scaleY: 0.6, duration: 120, yoyo: true });
         }
-        this.time.delayedCall(950, next);
+        this.time.delayedCall(950, this.cheer <= 0 ? () => this.lose() : next);
       };
       this.onPress = (good) => end(good, !good);
       this.time.delayedCall(wait + open + 30, () => end(false));
@@ -623,16 +615,16 @@ export class SeaBattle extends Phaser.Scene {
       p.clearTint();
       this.tweens.add({ targets: p, scale: 0, angle: 200, duration: 320 });
     });
-    this.banner('Poof!', '#fffaf0', 900);
+    this.banner('Victory!', '#f6d84a', 900);
     this.time.delayedCall(1300, () => {
       [this.teddy, this.monkey].forEach((p, i) => this.tweens.add({ targets: p, scale: 0.44, angle: 0, duration: 380, delay: i * 160, ease: 'Back.out' }));
       Audio.sfx('giggle');
     });
-    this.time.delayedCall(2100, () => this.talk(this.teddy, S.crew ? 'Good game! Again tomorrow?' : 'Good game, captains! Can we join your crew?', 60000));
+    this.time.delayedCall(2100, () => this.talk(this.teddy, S.crew ? 'Well fought. Until next time!' : 'You fight well, captains. We sail with you now!', 60000));
     this.time.delayedCall(2500, () => {
       const prize = 10 + this.level * 2;
       this.keep(paper(this, 640, 250).setPosition(640, 330), 40);
-      this.keep(this.add.text(640, 256, 'You won the pillow fight!', { fontFamily: KID_FONT, fontSize: '46px', color: '#4a3a6a' }).setOrigin(0.5), 41);
+      this.keep(this.add.text(640, 256, 'Victory! The sea is yours!', { fontFamily: KID_FONT, fontSize: '46px', color: '#4a3a6a' }).setOrigin(0.5), 41);
       this.keep(this.add.image(560, 322, 'g_coin').setDisplaySize(56, 56), 41);
       this.keep(this.add.text(600, 322, `+${prize} gold`, { fontFamily: KID_FONT, fontSize: '38px', color: '#a07a52' }).setOrigin(0, 0.5), 41);
       this.pill(640, 400, S.crew ? 'Hooray!' : 'Welcome aboard!', () => {
@@ -646,12 +638,35 @@ export class SeaBattle extends Phaser.Scene {
       Audio.sfx('cheer');
     });
   }
-  private leave(won: boolean) {
+  /** beaten: the pirates take a few coins and the ship limps back to port */
+  private lose() {
+    if (this.phase === 'done') return;
+    this.phase = 'done';
+    this.clearUi();
+    this.onPress = undefined;
+    const S = Save.sea;
+    const toll = Math.min(S.gold, 5 + this.level);
+    S.gold -= toll;
+    S.x = 0;
+    Save.saveSea();
+    Audio.sfx('splash');
+    this.drops.emitParticleAt(US, SEA_Y - 60, 40);
+    this.tweens.killTweensOf(this.us);
+    this.tweens.add({ targets: this.us, angle: -9, y: SEA_Y + 34, duration: 900, ease: 'Sine.inOut' });
+    this.banner('Swamped!', '#bfe0f6', 1200);
+    this.time.delayedCall(900, () => this.talk(this.teddy, toll ? 'Ha har! Your gold is ours!' : 'Ha har! Come back when you are tougher!', 60000));
+    this.time.delayedCall(1900, () => {
+      this.keep(paper(this, 660, 250).setPosition(640, 330), 40);
+      this.keep(this.add.text(640, 256, 'The pirates won this time', { fontFamily: KID_FONT, fontSize: '44px', color: '#4a3a6a' }).setOrigin(0.5), 41);
+      this.keep(this.add.text(640, 320, toll ? `They took ${toll} gold. Patch up at the port and get them back!` : 'Patch up at the port and get them back!', { fontFamily: KID_FONT, fontSize: '28px', color: '#a07a52', align: 'center', wordWrap: { width: 580 } }).setOrigin(0.5), 41);
+      this.pill(640, 404, 'Back to port', () => this.leave(false, true), 0xf6e08a);
+    });
+  }
+  private leave(won: boolean, lost = false) {
     if (this.phase === 'intro') return;
     this.clearUi();
-    this.phase = 'done';
     this.cameras.main.fadeOut(350, 30, 90, 130);
-    this.time.delayedCall(380, () => this.scene.start('Sea', { from: 'battle', won }));
+    this.time.delayedCall(380, () => this.scene.start('Sea', { from: 'battle', won, lost }));
   }
 
   update() {

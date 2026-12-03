@@ -1672,7 +1672,14 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
 }
 
 /** re-bake the dog's sheets from his painted parts (textures ai_dog_<part>); false when any part is missing */
-export function bakeDogPuppet(scene: Phaser.Scene): boolean {
+const bakedDogs = new Set<string>();
+/** bake a costume's dog sheet the first time it is needed (each one takes a moment) */
+export function ensureDogCostume(scene: Phaser.Scene, costume: string) {
+  if (!costume || bakedDogs.has(costume) || !scene.game.registry.get('paintedDog')) return;
+  bakeDogPuppet(scene, [costume]);
+}
+
+export function bakeDogPuppet(scene: Phaser.Scene, costumes: string[] = ['']): boolean {
   const T = scene.textures;
   if (!DOG_PARTS.every((p) => T.exists(`ai_dog_${p}`))) return false;
   const near = {} as Record<DPart, Img>;
@@ -1688,7 +1695,8 @@ export function bakeDogPuppet(scene: Phaser.Scene): boolean {
     const set = Math.floor((i - DOG_FRAME_COUNT) / C);
     return dogPose([2, 24, 18][set], ((i - DOG_FRAME_COUNT) % C) / C);
   };
-  for (const costume of ['', 'space', 'cowboy', 'pirate']) {
+  for (const costume of costumes) {
+    bakedDogs.add(costume);
     const key = costume ? `dog_${costume}` : 'dog';
     const parts = { ...near };
     const HF: DogHeadFit = { base: near.head, baseOpen: near.headopen };

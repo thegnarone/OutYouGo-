@@ -99,6 +99,6 @@ export const STICKERS: StickerDef[] = [
   { id: 'agility', name: 'Top Dog', how: 'Lead the dog through a five-part course without a miss.', color: '#7fa3b8', shape: 'paw' },
   { id: 'fort', name: 'Fort Builder', how: 'Build a blanket fort and put on a shadow show.', color: '#c86a5a', shape: 'ball' },
   { id: 'builder', name: 'Track Star', how: 'Build a track with a loop and a jump, and land them both.', color: '#f08a2a', shape: 'ball' },
-  { id: 'pirate', name: 'Sea Captain', how: 'Win a pillow fight with the stuffed-animal pirates.', color: '#3a8fb0', shape: 'hat' },
+  { id: 'pirate', name: 'Sea Captain', how: 'Beat the pirates of the open sea.', color: '#3a8fb0', shape: 'hat' },
   { id: 'cars', name: 'Smash Champ', how: 'Send six toy cars into the pile-up.', color: '#e8782a', shape: 'ball' },
 ];

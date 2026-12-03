@@ -5,7 +5,7 @@ import Phaser from 'phaser';
 import { controls } from '../core/Controls';
 import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
-import { label, title, MenuNav, pillButton, bubble } from '../ui/widgets';
+import { label, title, MenuNav, pillButton, bubble, KID_FONT } from '../ui/widgets';
 
 const PAN = { x: 560, y: 470 };
 const MAX_LEVEL = 5;
@@ -61,15 +61,18 @@ export class Pancakes extends Phaser.Scene {
     Audio.setMood('home');
     this.cameras.main.fadeIn(400, 246, 236, 217);
 
-    this.add.tileSprite(640, 250, 1280, 512, 'house_wall');
-    this.add.image(250, 250, 'window').setScale(1.3);
-    this.add.image(640, 600, 'stove_close').setOrigin(0.5, 0.5);
+    if (this.textures.exists('pk_bg')) this.add.image(575, 330, 'pk_bg').setDisplaySize(1460, 821);
+    else {
+      this.add.tileSprite(640, 250, 1280, 512, 'house_wall');
+      this.add.image(250, 250, 'window').setScale(1.3);
+      this.add.image(640, 600, 'stove_close').setOrigin(0.5, 0.5);
+    }
     this.add.image(PAN.x, PAN.y + 62, 'flame').setScale(1.5, 0.8).setAlpha(0.75).setDepth(4);
     this.add.image(PAN.x + 70, PAN.y, 'pan').setDepth(5);
-    this.add.image(1020, 530, 'plate').setDepth(4);
-    title(this, 640, 70, `Pancake Flip  ·  Level ${this.level}`, 52);
-    label(this, 640, 122, 'Flip when it turns golden!  (Jump, Space or tap)', 26, '#6b5544');
-    this.counter = label(this, 1020, 660, '', 30, '#6b5544');
+    this.add.image(1090, 598, 'plate').setDepth(4);
+    this.add.text(640, 64, `Pancake Flip  ·  Level ${this.level}`, { fontFamily: KID_FONT, fontSize: '58px', color: '#4a3a6a', stroke: '#fffaf0', strokeThickness: 10 }).setOrigin(0.5).setDepth(9);
+    this.add.text(640, 122, controls.touchSeen ? 'Tap to flip when it turns golden!' : 'Flip when it turns golden!  (Space or tap)', { fontFamily: KID_FONT, fontSize: '30px', color: '#4a3a6a', stroke: '#fffaf0', strokeThickness: 7 }).setOrigin(0.5).setDepth(9);
+    this.counter = this.add.text(1090, 668, '', { fontFamily: KID_FONT, fontSize: '36px', color: '#4a3a6a', stroke: '#fffaf0', strokeThickness: 7 }).setOrigin(0.5).setDepth(9);
     this.meter = this.add.graphics().setDepth(6);
     this.steam = this.add.particles(0, 0, 'p_dust', { x: { min: PAN.x - 80, max: PAN.x + 80 }, y: PAN.y - 30, speedY: { min: -70, max: -30 }, lifespan: 1300, scale: { start: 0.3, end: 1 }, alpha: { start: 0.35, end: 0 }, frequency: 260 }).setDepth(7);
 
@@ -142,8 +145,8 @@ export class Pancakes extends Phaser.Scene {
       });
     } else {
       // onto the stack
-      const y = 512 - this.made * 20;
-      this.tweens.add({ targets: cake, x: 1020, duration: 700, ease: 'Sine.inOut' });
+      const y = 582 - this.made * 20;
+      this.tweens.add({ targets: cake, x: 1090, duration: 700, ease: 'Sine.inOut' });
       this.tweens.add({ targets: cake, y: PAN.y - 280, duration: 350, ease: 'Quad.out', onComplete: () => this.tweens.add({ targets: cake, y, duration: 350, ease: 'Bounce.out' }) });
       this.tweens.add({ targets: cake, scaleX: 0.92, scaleY: 0.8, duration: 700 });
       cake.setTint(cooked).setDepth(10 + this.made);
@@ -161,7 +164,7 @@ export class Pancakes extends Phaser.Scene {
     const kids = this.data.get('kids') as Phaser.GameObjects.Sprite[];
     kids[0].play('kid_cheer');
     kids[1].play('toddler_cheer');
-    const butter = this.add.rectangle(1020, 512 - TOTAL * 20 - 14, 34, 16, 0xf6e08a).setDepth(30).setStrokeStyle(2, 0xd9b46a);
+    const butter = this.add.rectangle(1090, 582 - TOTAL * 20 - 14, 34, 16, 0xf6e08a).setDepth(30).setStrokeStyle(2, 0xd9b46a);
     this.tweens.add({ targets: butter, y: butter.y + 8, duration: 300, ease: 'Bounce.out' });
     const first = Save.sticker('pancakes');
     if (first) this.game.events.emit('toast', { icon: 'stk_pancakes', text: 'Pancake Pro', sub: 'New sticker!' });

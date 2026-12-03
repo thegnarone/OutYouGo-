@@ -6,7 +6,7 @@ import Phaser from 'phaser';
 import { controls } from '../core/Controls';
 import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
-import { label, title, MenuNav, pillButton } from '../ui/widgets';
+import { label, title, MenuNav, pillButton, KID_FONT } from '../ui/widgets';
 
 const MAX_LEVEL = 5;
 const LEVELS = [null, { pairs: 6, peek: -1, kinds: 6 }, { pairs: 6, peek: 4000, kinds: 6 }, { pairs: 7, peek: 2200, kinds: 8 }, { pairs: 8, peek: 1800, kinds: 10 }, { pairs: 10, peek: 1200, kinds: 10 }];
@@ -45,15 +45,18 @@ export class Socks extends Phaser.Scene {
     Audio.setMood('home');
     this.cameras.main.fadeIn(400, 246, 236, 217);
 
-    this.add.tileSprite(640, 360, 1280, 720, 'house_floor').setTileScale(1.6);
-    this.add.ellipse(540, 390, 980, 520, 0xc9785a, 0.9);
-    this.add.ellipse(540, 390, 900, 450, 0xe9c9a0, 0.5);
-    this.add.ellipse(540, 390, 820, 380, 0xc9785a, 0.35);
-    title(this, 540, 62, `Sock Match  ·  Level ${this.level}`, 50);
-    label(this, 540, 108, L.peek < 0 ? 'Find two socks that look the same' : 'Remember where they are, then find the pairs', 26, '#6b5544');
-    this.add.image(1110, 470, 'big_basket');
-    this.counter = label(this, 1110, 610, `0 of ${PAIRS} pairs`, 28, '#6b5544');
-    this.add.sprite(1130, 300, 'toddler').setScale(2).play('toddler_cheer');
+    if (this.textures.exists('sock_bg')) this.add.image(684, 393, 'sock_bg').setDisplaySize(1408, 792);
+    else {
+      this.add.tileSprite(640, 360, 1280, 720, 'house_floor').setTileScale(1.6);
+      this.add.ellipse(540, 390, 980, 520, 0xc9785a, 0.9);
+      this.add.ellipse(540, 390, 900, 450, 0xe9c9a0, 0.5);
+      this.add.ellipse(540, 390, 820, 380, 0xc9785a, 0.35);
+    }
+    this.add.text(540, 56, `Sock Match  ·  Level ${this.level}`, { fontFamily: KID_FONT, fontSize: '56px', color: '#fffaf0', stroke: '#4a2a1a', strokeThickness: 10 }).setOrigin(0.5).setDepth(9);
+    this.add.text(540, 110, L.peek < 0 ? 'Find two socks that look the same' : 'Remember where they are, then find the pairs', { fontFamily: KID_FONT, fontSize: '30px', color: '#fffaf0', stroke: '#4a2a1a', strokeThickness: 7 }).setOrigin(0.5).setDepth(9);
+    this.add.sprite(1120, 452, 'toddler').setOrigin(0.5, 1).setScale(2).play('toddler_cheer').setDepth(2);
+    this.add.image(1110, 470, 'big_basket').setDepth(3);
+    this.counter = this.add.text(1110, 624, `0 of ${PAIRS} pairs`, { fontFamily: KID_FONT, fontSize: '34px', color: '#fffaf0', stroke: '#4a2a1a', strokeThickness: 7 }).setOrigin(0.5).setDepth(9);
 
     // pick which sock designs are in play; the higher levels include the near-twins
     const pool = Phaser.Utils.Array.Shuffle([...Array(L.kinds).keys()]).slice(0, PAIRS);

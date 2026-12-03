@@ -7,7 +7,8 @@ import { makeCowboyArt } from '../art/cowboy';
 import { ART, pixelizeAll } from '../art/pixel';
 import { oilJobs } from '../art/oil';
 import { label, INK } from '../ui/widgets';
-import { preloadPainted, applyPainted } from '../art/painted';
+import { preloadPainted, applyPainted, paintedKeys } from '../art/painted';
+import { SKIP_DRAW } from '../art/paint';
 import { makeFxTextures } from '../fx/Atmosphere';
 
 /** Generates every placeholder texture, then opens the title screen. */
@@ -20,13 +21,24 @@ export class Boot extends Phaser.Scene {
   }
   create() {
     const before = new Set(this.textures.getTextureKeys());
-    makeProps(this);
-    makeCowboyArt(this);
-    makeScenery(this);
-    makeIcons(this);
-    makeCharacters(this);
-    makeFxTextures(this);
-    const swapped = new Set(applyPainted(this));
+    const tm: Record<string, number> = {};
+    const step = (name: string, fn: () => void) => {
+      const t = performance.now();
+      fn();
+      tm[name] = Math.round(performance.now() - t);
+    };
+    paintedKeys(this).forEach((k) => SKIP_DRAW.add(k));
+    step('props', () => makeProps(this));
+    step('cowboy', () => makeCowboyArt(this));
+    step('scenery', () => makeScenery(this));
+    step('icons', () => makeIcons(this));
+    step('characters', () => makeCharacters(this));
+    step('fx', () => makeFxTextures(this));
+    SKIP_DRAW.clear();
+    let swappedList: string[] = [];
+    step('painted', () => (swappedList = applyPainted(this)));
+    (window as any).__bootMs = tm;
+    const swapped = new Set(swappedList);
     const made = this.textures.getTextureKeys().filter((k) => !before.has(k) && !swapped.has(k) && !k.startsWith('ai_'));
     this.t0 = performance.now();
     if (ART.pixel) {

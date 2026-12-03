@@ -6,7 +6,7 @@ import { controls } from '../core/Controls';
 import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
 import { CARS, CAR_STATS, COLLECTIBLE_BY_ID } from '../config/collectibles';
-import { label, title, MenuNav, pillButton, tileStrip } from '../ui/widgets';
+import { label, title, MenuNav, pillButton, tileStrip, KID_FONT } from '../ui/widgets';
 
 const WW = 3500;
 const GROUND = 664;
@@ -129,7 +129,7 @@ export class CarRace extends Phaser.Scene {
     g.fillStyle(0x8a6a48, 1).fillTriangle(end.x - 150, GROUND - 22, end.x + 14, GROUND - 22, end.x + 14, end.y + 8);
 
     this.buildTower();
-    title(this, 640, 50, 'Ramp Race', 50).setScrollFactor(0).setDepth(60);
+    this.add.text(640, 50, 'Ramp Race', { fontFamily: KID_FONT, fontSize: '56px', color: '#4a3a6a', stroke: '#fffaf0', strokeThickness: 10 }).setOrigin(0.5).setScrollFactor(0).setDepth(60);
     this.nav = new MenuNav(this, 70);
     this.showPicker();
   }
@@ -189,7 +189,7 @@ export class CarRace extends Phaser.Scene {
     if (found.filter((c) => !this.raced.has(c.id)).length < 2) this.raced.clear();
     const keep = <T extends Phaser.GameObjects.GameObject>(o: T) => (this.ui.push(o), o);
     keep(this.add.image(640, 600, 'panel').setScale(1.3, 0.36).setDepth(50));
-    const head = keep(label(this, 640, 520, 'Pick two cars to race', 28, '#6b5544').setDepth(51));
+    const head = keep(label(this, 640, 520, 'Pick two cars to race', 32, '#4a3a6a', { fontFamily: KID_FONT }).setDepth(51));
     const n = found.length;
     const step = Math.min(118, 1040 / n);
     found.forEach((c, i) => {
@@ -198,7 +198,7 @@ export class CarRace extends Phaser.Scene {
       const img = keep(this.add.image(x, 600, `col_${c.id}`).setDepth(52));
       img.setScale(Math.min(96 / img.width, 70 / img.height)).setAlpha(used ? 0.35 : 1);
       const st = CAR_STATS[c.id];
-      keep(label(this, x, 648, st.zip > 1.08 ? 'zippy' : st.weight > 1.25 ? 'heavy' : st.weight < 0.9 ? 'light' : 'steady', 17, '#a07a52').setDepth(52));
+      keep(label(this, x, 648, st.zip > 1.08 ? 'zippy' : st.weight > 1.25 ? 'heavy' : st.weight < 0.9 ? 'light' : 'steady', 21, '#a07a52').setDepth(52));
       if (used) return;
       const idx = this.nav.add(x, 604, step - 10, 104, () => {
         if (this.picks.includes(c.id) || this.picks.length >= 2) return;

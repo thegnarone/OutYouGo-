@@ -174,7 +174,7 @@ export class PlayScene extends Phaser.Scene {
   /** the boys (and the dog, when he is along) pop into a world's costume right where they stand */
   protected dressUp(outfit: string) {
     const who: (Kid | Dog)[] = [this.kid1, this.kid2];
-    if (this.dog?.withKids) who.push(this.dog);
+    if (this.dog?.active) who.push(this.dog);
     let changed = false;
     who.forEach((w, i) => this.time.delayedCall(i * 140, () => {
       if (!w.active) return;

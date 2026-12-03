@@ -57,6 +57,13 @@ const SWAPS: { file: string; key: string; padLeft?: number }[] = [
   { file: 'tire', key: 'tire' },
   { file: 'dogbed', key: 'dogbed' },
   { file: 'sky', key: 'sky_day' },
+  // kitchen and laundry mini games
+  { file: 'pk_bg', key: 'pk_bg' },
+  { file: 'sock_bg', key: 'sock_bg' },
+  { file: 'pan', key: 'pan' },
+  { file: 'pancake', key: 'pancake' },
+  { file: 'plate', key: 'plate' },
+  { file: 'big_basket', key: 'big_basket' },
   // pirate sea
   { file: 'sea_tile', key: 'sea_tile' },
   { file: 'isl_palm', key: 'isl_palm' },
@@ -149,6 +156,16 @@ declare const __PUPPETS__: string[];
 /** every painted part file in public/art/parts, outfits included */
 declare const __PARTS__: string[];
 const PUPPETS_ON = !new URLSearchParams(location.search).has('frames');
+
+/** code-drawn textures that a loaded painting is about to replace */
+export function paintedKeys(scene: Phaser.Scene): string[] {
+  if (!PAINTED_ON) return [];
+  const T = scene.textures;
+  const keys = SWAPS.filter((s) => T.exists(`ai_${s.file}`)).map((s) => s.key);
+  if (PUPPETS_ON && T.exists('ai_dog_body') && T.exists('ai_dog_head')) keys.push('dog', 'dog_space');
+  for (const k of ['kid', 'toddler']) if (PUPPETS_ON && T.exists(`ai_${k}_torso`) && T.exists(`ai_${k}_head`)) keys.push(k);
+  return keys;
+}
 
 export function preloadPainted(scene: Phaser.Scene) {
   if (!PAINTED_ON) return;

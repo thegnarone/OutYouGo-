@@ -261,7 +261,7 @@ export class BlanketFort extends Phaser.Scene {
       const n = this.left(kind);
       const im = this.keep(this.add.image(x, 70, this.textures.exists(d.tex) ? d.tex : 'ui_bubble').setDepth(52).setAlpha(n ? 1 : 0.25));
       im.setScale(Math.min(100 / im.width, 78 / im.height));
-      this.keep(label(this, x, 118, n > 1 ? `${d.name}  x${n}` : d.name, 18, '#6b5544', { fontFamily: KID_FONT }).setDepth(52).setAlpha(n ? 1 : 0.4));
+      this.keep(label(this, x, 113, n > 1 ? `${d.name}  x${n}` : d.name, 23, '#6b5544', { fontFamily: KID_FONT }).setDepth(52).setAlpha(n ? 1 : 0.4));
       if (!n) return;
       im.setInteractive({ useHandCursor: true }).on('pointerdown', (ptr: Phaser.Input.Pointer) => {
         if (this.held || this.phase !== 'build') return;
@@ -278,13 +278,13 @@ export class BlanketFort extends Phaser.Scene {
       void sw;
       this.nav.add(x, 52, 88, 60, () => (ready ? this.throwBlanket(key) : Audio.sfx('nope')));
     });
-    this.keep(label(this, 1058, 96, 'Blanket!', 20, '#6b5544', { fontFamily: KID_FONT }).setDepth(64).setAlpha(ready ? 1 : 0.4));
-    this.pill(1200, 52, 'Done', () => this.leave(), 0xffffff, 0.42);
-    this.pill(1200, 104, 'Clear', () => {
+    this.keep(label(this, 1058, 96, 'Blanket!', 24, '#6b5544', { fontFamily: KID_FONT }).setDepth(64).setAlpha(ready ? 1 : 0.4));
+    this.pill(1200, 50, 'Done', () => this.leave(), 0xffffff, 0.5);
+    this.pill(1200, 100, 'Clear', () => {
       this.pieces.forEach((p) => p.img.destroy());
       this.pieces = [];
       this.showBuild();
-    }, 0xffffff, 0.42);
+    }, 0xffffff, 0.55);
     this.nav.onBack = () => this.leave();
   }
 
@@ -426,8 +426,8 @@ export class BlanketFort extends Phaser.Scene {
       });
     });
     this.pill(1090, 56, 'Lights out!', () => this.showtime(), 0xfff0a8, 0.72);
-    this.pill(1040, 112, 'Rebuild', () => this.reset(), 0xffffff, 0.42);
-    this.pill(1180, 112, 'Done', () => this.leave(), 0xffffff, 0.42);
+    this.pill(1008, 114, 'Rebuild', () => this.reset(), 0xffffff, 0.55);
+    this.pill(1188, 114, 'Done', () => this.leave(), 0xffffff, 0.55);
     this.nav.onBack = () => this.leave();
   }
   private reset() {
@@ -474,8 +474,8 @@ export class BlanketFort extends Phaser.Scene {
       im.setScale(84 / Math.max(im.width, im.height));
       this.nav.add(x, 640, 130, 130, () => this.puppet(p));
     });
-    this.pill(1180, 40, 'Done', () => this.leave(), 0xffffff, 0.42);
-    if (this.shown >= 3) this.pill(1040, 40, 'Rebuild', () => this.reset(), 0xffffff, 0.42);
+    this.pill(1188, 42, 'Done', () => this.leave(), 0xffffff, 0.55);
+    if (this.shown >= 3) this.pill(1008, 42, 'Rebuild', () => this.reset(), 0xffffff, 0.55);
     this.nav.onBack = () => this.leave();
   }
 

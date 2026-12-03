@@ -307,10 +307,13 @@ export function starPath(c: Ctx, x: number, y: number, ro: number, ri: number, n
   c.closePath();
 }
 
+/** texture keys a painting will replace: their code-drawn version is left blank to save start-up time */
+export const SKIP_DRAW = new Set<string>();
+
 export function tex(scene: Phaser.Scene, key: string, w: number, h: number, draw: (c: Ctx, r: Rng) => void) {
   if (scene.textures.exists(key)) scene.textures.remove(key);
   const t = scene.textures.createCanvas(key, Math.ceil(w), Math.ceil(h))!;
-  draw(t.getContext(), new Rng(hash(key)));
+  if (!SKIP_DRAW.has(key)) draw(t.getContext(), new Rng(hash(key)));
   t.refresh();
   return t;
 }
@@ -329,7 +332,7 @@ export function sheet(scene: Phaser.Scene, key: string, fw: number, fh: number, 
     c.beginPath();
     c.rect(0, 0, fw, fh);
     c.clip();
-    draw(c, i, new Rng(hash(key)));
+    if (!SKIP_DRAW.has(key)) draw(c, i, new Rng(hash(key)));
     c.restore();
     t.add(i, 0, fx, fy, fw, fh);
   }

@@ -9,7 +9,7 @@ import { Audio } from '../core/Audio';
 import { Difficulty } from '../config/worlds';
 import { Kid } from '../entities/Kid';
 import { label, title } from '../ui/widgets';
-import { dogOrigin } from '../art/characters';
+import { dogOrigin, ensureDogCostume } from '../art/characters';
 
 const G = 600;
 //   Expert: fast, dense, and many meteors aim right at you; it speeds up as it goes.
@@ -85,6 +85,7 @@ export class MeteorDodge extends Phaser.Scene {
       this.add.image(120, G - 50, 'bubble').setScale(1.15).setDepth(4);
     }
     if (this.game.registry.get('dogWith')) {
+      ensureDogCostume(this, 'space');
       this.add.sprite(1150, G, 'dog_space').setOrigin(0.5, dogOrigin(this, 'dog_space')[1]).play('dog_space_sit').setFlipX(true).setDepth(3);
       this.add.image(1140, G - 50, 'bubble').setScale(1.3).setDepth(4);
     }

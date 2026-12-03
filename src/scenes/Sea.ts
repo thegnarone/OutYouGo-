@@ -44,10 +44,10 @@ const ISLES: Omit<Isle, 'ready'>[] = [
 const TEX: Record<IsleKind, string> = { port: 'isl_port', palm: 'isl_palm', shell: 'isl_shell', rock: 'isl_rock' };
 const BOTTLES: { x: number; y: number; note: string; gold: number }[] = [
   { x: 1500, y: 1350, note: 'It says: "Coconuts grow where the palm trees are."', gold: 2 },
-  { x: 2650, y: 1900, note: 'It says: "The patchwork ship loves a pillow fight."', gold: 3 },
+  { x: 2650, y: 1900, note: 'It says: "Beware the patchwork ship. It hunts in the east."', gold: 3 },
   { x: 700, y: 700, note: 'A drawing of a happy whale. And three gold coins!', gold: 3 },
   { x: 3700, y: 900, note: 'It says: "Sail with the wind at your back to go fast."', gold: 4 },
-  { x: 1900, y: 2750, note: 'It says: "Soggy pirates are easy to bop."', gold: 4 },
+  { x: 1900, y: 2750, note: 'It says: "Soak a pirate crew, then board them."', gold: 4 },
   { x: 3850, y: 2700, note: 'A treasure! Somebody stuffed it full of gold.', gold: 8 },
 ];
 /** where the patchwork ship patrols */
@@ -87,13 +87,14 @@ export class Sea extends Phaser.Scene {
   private streakAt = 0;
   private leaving = false;
   private fullSaid = 0;
+  private hunted = false;
   private windWord!: Phaser.GameObjects.Text;
 
   constructor() {
     super('Sea');
   }
 
-  create(data: { from?: string; won?: boolean }) {
+  create(data: { from?: string; won?: boolean; lost?: boolean }) {
     const S = Save.sea;
     const T = this.textures;
     this.ui = [];
@@ -146,7 +147,7 @@ export class Sea extends Phaser.Scene {
     this.grace = this.time.now + (data?.from === 'battle' ? 7000 : 0);
 
     // ---- our ship
-    const back = data?.from === 'battle' && S.x > 0;
+    const back = data?.from === 'battle' && S.x > 0 && !data?.lost;
     const sx = back ? S.x : 1760;
     const sy = back ? S.y : 1840;
     this.shade = this.add.ellipse(sx, sy + 10, 150, 70, 0x0a2a44, 0.3).setDepth(8);
@@ -190,9 +191,10 @@ export class Sea extends Phaser.Scene {
     });
 
     if (data?.from === 'battle') {
+      if (data.lost) this.time.delayedCall(700, () => this.say('Towed back to port. Load up, buy biscuits and try again!', 3600));
       if (data.won) this.time.delayedCall(700, () => this.say(S.crew > 1 ? 'The crew is getting big!' : 'Captain Teddy joined the crew!'));
     } else {
-      const t = this.add.text(640, 250, 'The Seven Puddles', { fontFamily: KID_FONT, fontSize: '72px', color: '#fffaf0', stroke: '#1c4a66', strokeThickness: 10 }).setOrigin(0.5).setDepth(90).setScrollFactor(0).setAlpha(0);
+      const t = this.add.text(640, 250, 'The Open Sea', { fontFamily: KID_FONT, fontSize: '72px', color: '#fffaf0', stroke: '#1c4a66', strokeThickness: 10 }).setOrigin(0.5).setDepth(90).setScrollFactor(0).setAlpha(0);
       this.tweens.add({ targets: t, alpha: 1, y: 230, duration: 600, hold: 1900, yoyo: true, onComplete: () => t.destroy() });
       this.time.delayedCall(3300, () => this.say(controls.touchSeen ? 'Hold a finger on the water to sail there.' : 'Steer with the arrows or the stick.', 4200));
       if (!Save.flag('sea_tip')) {
@@ -421,7 +423,7 @@ export class Sea extends Phaser.Scene {
     S.x = this.ship.x;
     S.y = this.ship.y;
     Save.saveSea();
-    this.say(first ? 'Bonk! Now they want a pillow fight!' : 'Ahoy! Pirates!', 1500);
+    this.say(first ? 'Direct hit! They are turning to fight!' : 'Pirates! Battle stations!', 1500);
     Audio.sfx('whistle');
     this.cameras.main.shake(260, 0.006);
     this.time.delayedCall(1300, () => this.cameras.main.fadeOut(350, 30, 90, 130));
@@ -431,7 +433,7 @@ export class Sea extends Phaser.Scene {
   private goHome() {
     if (this.leaving) return;
     this.leaving = true;
-    this.say('Home for a snack!', 1200);
+    this.say('Heading home!', 1200);
     this.cameras.main.fadeOut(500, 246, 236, 217);
     this.time.delayedCall(560, () => {
       this.game.registry.set('modal', false);
@@ -536,7 +538,7 @@ export class Sea extends Phaser.Scene {
     };
     row(252, 'g_coconut', `Sell ${S.coconut} coconuts`, S.coconut ? `+${S.coconut * PRICE.coconut} gold` : 'none yet', S.coconut > 0, () => sell('coconut'));
     row(324, 'g_shell', `Sell ${S.shell} shells`, S.shell ? `+${S.shell * PRICE.shell} gold` : 'none yet', S.shell > 0, () => sell('shell'));
-    row(396, 'g_cookie', 'Buy a cookie', `${PRICE.cookie} gold`, S.gold >= PRICE.cookie, () => buy('cookie', 'Fresh from the oven! Good in a fight.'));
+    row(396, 'g_cookie', 'Buy a cookie', `${PRICE.cookie} gold`, S.gold >= PRICE.cookie, () => buy('cookie', 'Ship biscuits. They patch you up in a fight.'));
     if (S.sail) row(468, 'upg_sail', 'Big sail', 'got it!', false, () => undefined);
     else row(468, 'upg_sail', 'Big sail', `${PRICE.sail} gold`, S.gold >= PRICE.sail, () => buy('sail', 'Now you will fly along!'));
     if (S.cannon) row(540, 'upg_cannon', 'Ball cannon', 'got it!', false, () => undefined);
@@ -657,14 +659,40 @@ export class Sea extends Phaser.Scene {
       this.pirateBack = 0;
       this.pirate.setVisible(true).setAlpha(0);
       this.tweens.add({ targets: this.pirate, alpha: 1, duration: 800 });
-      this.say(S.wins % 2 ? 'The sock monkeys want a turn!' : 'A new patchwork ship!', 2200);
+      this.say('Sails on the horizon. Pirates!', 2200);
     }
     if (this.pirate.visible) {
-      this.pirateT += dt * 0.085;
-      const px = PAT.x + Math.cos(this.pirateT) * PAT.rx;
-      const py = PAT.y + Math.sin(this.pirateT) * PAT.ry;
-      const ph = Math.atan2(py - this.pirate.y, px - this.pirate.x);
-      this.pirate.setPosition(px, py).setRotation(ph + Math.PI + Math.sin(now / 500) * 0.04);
+      // it patrols until it spots you, then gives chase; outrun it with the wind or turn and fight
+      const seen = now > this.grace && Phaser.Math.Distance.Between(nx, ny, this.pirate.x, this.pirate.y) < 620 && Phaser.Math.Distance.Between(nx, ny, PAT.x, PAT.y) < 1500;
+      if (seen && !this.hunted) {
+        this.say('The patchwork ship has spotted us!', 2000);
+        Audio.sfx('whistle');
+      }
+      this.hunted = seen;
+      let px: number;
+      let py: number;
+      if (seen) {
+        const a2 = Math.atan2(ny - this.pirate.y, nx - this.pirate.x);
+        px = this.pirate.x + Math.cos(a2) * 150 * dt;
+        py = this.pirate.y + Math.sin(a2) * 150 * dt;
+      } else {
+        this.pirateT += dt * 0.085;
+        const tx = PAT.x + Math.cos(this.pirateT) * PAT.rx;
+        const ty = PAT.y + Math.sin(this.pirateT) * PAT.ry;
+        const a2 = Math.atan2(ty - this.pirate.y, tx - this.pirate.x);
+        const d2 = Math.min(Phaser.Math.Distance.Between(tx, ty, this.pirate.x, this.pirate.y), 130 * dt);
+        px = this.pirate.x + Math.cos(a2) * d2;
+        py = this.pirate.y + Math.sin(a2) * d2;
+      }
+      for (const i of this.isles) {
+        const d = Phaser.Math.Distance.Between(px, py, i.x, i.y);
+        if (d < i.r + 60) {
+          px = i.x + ((px - i.x) * (i.r + 60)) / Math.max(1, d);
+          py = i.y + ((py - i.y) * (i.r + 60)) / Math.max(1, d);
+        }
+      }
+      const ph = Math.hypot(py - this.pirate.y, px - this.pirate.x) > 0.01 ? Math.atan2(py - this.pirate.y, px - this.pirate.x) : this.pirate.rotation - Math.PI;
+      this.pirate.setPosition(px, py).setRotation(Phaser.Math.Angle.RotateTo(this.pirate.rotation, ph + Math.PI, dt * 2.5));
       if (Math.random() < 0.3) this.wake.emitParticleAt(px - Math.cos(ph) * 70, py - Math.sin(ph) * 70, 1);
       if (now > this.grace && Phaser.Math.Distance.Between(nx, ny, px, py) < 150) this.battle(false);
     }

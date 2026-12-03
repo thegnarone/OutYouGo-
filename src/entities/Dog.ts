@@ -6,7 +6,7 @@ import { Audio } from '../core/Audio';
 import type { PlayScene, DigSpot } from '../scenes/PlayScene';
 import type { Kid } from './Kid';
 import { bubble } from '../ui/widgets';
-import { dogOrigin } from '../art/characters';
+import { dogOrigin, ensureDogCostume } from '../art/characters';
 
 type State = 'wait' | 'follow' | 'gag' | 'zoom' | 'dig' | 'fetch' | 'return' | 'boost' | 'excite';
 
@@ -36,6 +36,7 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
   fetchCount = 0;
 
   constructor(private ps: PlayScene, x: number, y: number, costume: string, waiting: boolean) {
+    ensureDogCostume(ps, costume);
     const tex = costume && ps.textures.exists(`dog_${costume}`) ? `dog_${costume}` : 'dog';
     super(ps, x, y, tex, 0);
     this.tex = tex;
@@ -88,6 +89,7 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
 
   /** change his costume on the spot ('' = just his collar) */
   dress(costume: string) {
+    ensureDogCostume(this.scene, costume);
     const tex = costume && this.scene.textures.exists(`dog_${costume}`) ? `dog_${costume}` : 'dog';
     if (tex === this.tex) return;
     const anim = this.anims.currentAnim?.key.slice(this.tex.length + 1) || 'idle';

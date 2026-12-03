@@ -239,7 +239,7 @@ export class DogCourse extends Phaser.Scene {
       const K = KINDS[kind];
       const im = this.keep(this.add.image(x, 130, K.tex).setDepth(52));
       im.setScale(Math.min(110 / im.width, 62 / im.height));
-      this.keep(label(this, x, 175, K.name, 20, '#6b5544', { fontFamily: KID_FONT }).setDepth(52));
+      this.keep(label(this, x, 175, K.name, 25, '#6b5544', { fontFamily: KID_FONT }).setDepth(52));
       this.tap(x, 140, 136, 104, () => {
         const i = this.course.findIndex((p) => !p);
         if (i < 0) return Audio.sfx('nope');
@@ -248,13 +248,13 @@ export class DogCourse extends Phaser.Scene {
       });
     });
     go = this.pill(1090, 116, 'Go!', () => (this.count() >= 2 ? this.startRun() : Audio.sfx('nope')), 0xfff0a8, 0.9);
-    this.pill(1010, 176, 'Surprise', () => {
+    this.pill(1182, 178, 'Surprise', () => {
       SLOTS.forEach((_, i) => this.unplace(i));
       const pool = Phaser.Utils.Array.Shuffle([...ORDER]);
       SLOTS.forEach((_, i) => this.place(i, pool[i]));
       redraw();
-    }, 0xffffff, 0.5);
-    this.pill(1180, 176, 'Done', () => this.leave(), 0xffffff, 0.5);
+    }, 0xffffff, 0.6);
+    this.pill(1182, 230, 'Done', () => this.leave(), 0xffffff, 0.6);
     redraw();
     this.nav.onBack = () => this.leave();
   }
@@ -285,7 +285,7 @@ export class DogCourse extends Phaser.Scene {
     const hint = this.keep(paper(this, 620, 60, 0.5).setPosition(640, 104).setDepth(60));
     const ht = this.keep(label(this, 640, 104, 'Hold the biscuit out in front of him and lead the way', 24, '#5a4636', { fontFamily: KID_FONT }).setDepth(61));
     this.time.delayedCall(4200, () => this.tweens.add({ targets: [hint, ht], alpha: 0, duration: 400 }));
-    this.pill(1180, 44, 'Change', () => this.showBuild(), 0xffffff, 0.5);
+    this.pill(1170, 48, 'Change', () => this.showBuild(), 0xffffff, 0.62);
     this.nav.onBack = () => this.showBuild();
     Audio.sfx('bark');
   }
@@ -351,7 +351,7 @@ export class DogCourse extends Phaser.Scene {
       if (perfect && total >= 5 && Save.sticker('agility')) this.game.events.emit('toast', { icon: 'stk_agility', text: 'Top Dog', sub: 'New sticker!' });
       this.pill(450, 452, 'Run again', () => this.startRun(), 0xfff0a8, 0.7);
       this.pill(680, 452, 'New course', () => this.showBuild(), 0xffffff, 0.7);
-      this.pill(880, 452, 'Done', () => this.leave(), 0xffffff, 0.55);
+      this.pill(888, 452, 'Done', () => this.leave(), 0xffffff, 0.62);
       this.nav.onBack = () => this.leave();
     });
   }

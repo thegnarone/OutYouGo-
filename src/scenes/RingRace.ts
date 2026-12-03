@@ -8,6 +8,7 @@ import { controls } from '../core/Controls';
 import { Audio } from '../core/Audio';
 import { Difficulty } from '../config/worlds';
 import { label, title, tileStrip } from '../ui/widgets';
+import { ensureDogCostume } from '../art/characters';
 
 //   Expert: tiny rings that drift up and down, a long wild course, and a tight clock.
 const SET = {
@@ -100,6 +101,7 @@ export class RingRace extends Phaser.Scene {
 
     // the rocket, with everyone peeking out
     const parts: Phaser.GameObjects.GameObject[] = [];
+    ensureDogCostume(this, 'space');
     if (this.game.registry.get('dogWith')) parts.push(this.add.sprite(-52, -22, 'dog_space', 8).setScale(0.62));
     parts.push(this.add.sprite(-6, -34, 'toddler', 0).setScale(0.9));
     parts.push(this.add.sprite(36, -36, 'kid', 0).setScale(0.9));

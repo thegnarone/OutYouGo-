@@ -313,7 +313,7 @@ export class TrackBuilder extends Phaser.Scene {
         ic.fillStyle(0xfff0a0, 1);
         for (let q = -1; q <= 1; q++) ic.fillTriangle(x + q * 22 - 6, oy - 6, x + q * 22 + 6, oy, x + q * 22 - 6, oy + 6);
       }
-      this.keep(label(this, x, 104, NAMES[kind], 19, '#6b5544', { fontFamily: KID_FONT }).setDepth(52).setAlpha(ok ? 1 : 0.4));
+      this.keep(label(this, x, 100, NAMES[kind], 24, '#6b5544', { fontFamily: KID_FONT }).setDepth(52).setAlpha(ok ? 1 : 0.4));
       this.nav.add(x, 70, 134, 100, () => {
         if (!this.fits(kind)) return Audio.sfx('nope');
         this.pieces.push(kind);
@@ -331,14 +331,14 @@ export class TrackBuilder extends Phaser.Scene {
       }
       this.showPicker();
     }, 0xfff0a8, 0.72);
-    this.pill(1090, 104, 'Undo', () => {
+    this.pill(1192, 102, 'Undo', () => {
       if (!this.pieces.length) return;
       this.pieces.pop();
       Audio.sfx('select');
       this.rebuild();
       this.showBuild();
-    }, 0xffffff, 0.42);
-    this.pill(1200, 104, 'Done', () => this.leave(), 0xffffff, 0.42);
+    }, 0xffffff, 0.55);
+    this.pill(1192, 152, 'Done', () => this.leave(), 0xffffff, 0.55);
     this.nav.onBack = () => this.leave();
   }
 
@@ -361,7 +361,7 @@ export class TrackBuilder extends Phaser.Scene {
       const img = this.keep(this.add.image(x, 92, `col_${c.id}`).setDepth(52));
       img.setScale(Math.min(90 / img.width, 62 / img.height));
       const st = CAR_STATS[c.id];
-      this.keep(label(this, x, 136, st.zip > 1.08 ? 'zippy' : st.weight > 1.25 ? 'heavy' : st.weight < 0.9 ? 'light' : 'steady', 16, '#a07a52').setDepth(52));
+      this.keep(label(this, x, 136, st.zip > 1.08 ? 'zippy' : st.weight > 1.25 ? 'heavy' : st.weight < 0.9 ? 'light' : 'steady', 21, '#a07a52').setDepth(52));
       const idx = this.nav.add(x, 96, step - 8, 100, () => {
         if (this.picks.includes(c.id) || this.picks.length >= 2) return;
         this.picks.push(c.id);
@@ -373,8 +373,8 @@ export class TrackBuilder extends Phaser.Scene {
         if (this.picks.length === 2) this.time.delayedCall(800, () => this.countdown());
       });
     });
-    this.pill(1150, 70, 'Change track', () => this.showBuild(), 0xffffff, 0.5);
-    this.pill(1150, 124, 'Done', () => this.leave(), 0xffffff, 0.42);
+    this.pill(1150, 70, 'Change track', () => this.showBuild(), 0xffffff, 0.62);
+    this.pill(1150, 126, 'Done', () => this.leave(), 0xffffff, 0.58);
     this.nav.onBack = () => this.showBuild();
   }
 
@@ -491,7 +491,7 @@ export class TrackBuilder extends Phaser.Scene {
       if (loops && jumps && [a, b].some((r) => r.loops === loops && r.jumps === jumps) && Save.sticker('builder')) this.game.events.emit('toast', { icon: 'stk_builder', text: 'Track Star', sub: 'New sticker!' });
       this.pill(430, 420, 'Race again', () => this.showPicker(), 0xfff0a8, 0.7);
       this.pill(660, 420, 'Change track', () => this.showBuild(), 0xffffff, 0.7);
-      this.pill(860, 420, 'Done', () => this.leave(), 0xffffff, 0.5);
+      this.pill(872, 420, 'Done', () => this.leave(), 0xffffff, 0.62);
       this.nav.onBack = () => this.leave();
     });
   }
