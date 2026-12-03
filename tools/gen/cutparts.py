@@ -32,17 +32,29 @@ def fillholes(im):
     out=Image.fromarray(a.clip(0,255).astype(np.uint8),'RGBA')
     m=Image.fromarray((hole*255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(4))
     bl=out.filter(ImageFilter.GaussianBlur(3)); al=out.getchannel('A'); out=Image.composite(bl,out,m); out.putalpha(al); return out
-def cut(name,part):
-    src='parts/%s_%s.png'%(name,part)
-    if not os.path.exists(src): print('missing',src); return False
+def waist(name):
+    t=key(Image.open('parts/%s_torso.png'%name)); t=fillholes(t); t=t.crop(bbox(t,40)); a=np.asarray(t).astype(np.float32)
+    op=a[...,3]>128; den=op&(a[...,2]>a[...,0]*1.08)&(a[...,2]>a[...,1]); frac=den.sum(1)/np.maximum(op.sum(1),1); h=a.shape[0]
+    rows=[y for y in range(h//2,h-12) if frac[y:y+12].min()>0.6]; return (rows[0] if rows else int(h*0.75))/h
+FITS={}
+def cut(name,part,outfit=''):
+    tag=name+('_'+outfit if outfit else '')
+    src='parts/%s_%s.png'%(tag,part)
+    if not os.path.exists(src): return False
     im=key(Image.open(src))
     if part=='torso': im=fillholes(im)
-    im=im.crop(bbox(im,40))
+    bb=bbox(im,40)
+    if outfit and part in('head','headopen'):
+        # how the outfit head sits compared with the plain one, so hats and helmets need no hand fitting
+        b0=key(Image.open('parts/%s_%s.png'%(name,part))); sc=b0.width/im.width; B=bbox(b0,40); N=[v*sc for v in bb]
+        bw,bh=B[2]-B[0],B[3]-B[1]
+        FITS['%s_%s'%(tag,part)]={'sx':round((N[2]-N[0])/bw,4),'sy':round((N[3]-N[1])/bh,4),'ox':round((N[0]-B[0])/bw,4),'oy':round((N[1]-B[1])/bh,4)}
+    im=im.crop(bb)
     if part=='torso':
         a=np.asarray(im).astype(np.float32).copy(); op=a[...,3]>128; den=op&(a[...,2]>a[...,0]*1.08)&(a[...,2]>a[...,1])
         frac=den.sum(1)/np.maximum(op.sum(1),1); h=a.shape[0]
-        rows=[y for y in range(h//2,h-12) if frac[y:y+12].min()>0.6]; y0=rows[0] if rows else int(h*0.75)
-        if name=='kid':
+        y0=int(waist(name)*h)
+        if name=='kid' and not outfit:
             # the pullover body takes the colour of its sleeves
             u=key(Image.open('parts/kid_upper.png')); ua=np.asarray(u).astype(np.float32); tgt=ua[ua[...,3]>200][:,:3].mean(0)
             m=op&~den; m[y0:]=False; mean=a[m][:,:3].mean(0); a[m,:3]+= (tgt-mean)*0.8
@@ -81,13 +93,20 @@ def cut(name,part):
         if t: n=int(h*t); ramp[:n]=np.linspace(0,1,n)**0.8
         if b: n=int(h*b); ramp[h-n:]=np.linspace(1,0,n)**0.8
         a[...,3]*=ramp[:,None]; im=Image.fromarray(a.clip(0,255).astype(np.uint8),'RGBA')
-    if name!='dog' and part in('thigh','shin'):
+    if name!='dog' and part in('thigh','shin') and outfit!='space':
         # both halves of a trouser leg share one colour
         a=np.asarray(im).astype(np.float32).copy(); m=a[...,3]>128; mean=a[m][:,:3].mean(0); tgt=seat(name)
         a[...,:3]=a[...,:3]+(tgt-mean)*0.9; im=Image.fromarray(a.clip(0,255).astype(np.uint8),'RGBA')
     s=LONG.get(part,180)/max(im.size)
     im=im.resize((max(1,round(im.width*s)),max(1,round(im.height*s))),Image.LANCZOS)
-    os.makedirs(OUT,exist_ok=True); im.save(OUT+'%s_%s.webp'%(name,part),quality=92); print(name,part,im.size); return True
+    os.makedirs(OUT,exist_ok=True); im.save(OUT+'%s_%s.webp'%(tag,part),quality=92); print(tag,part,im.size); return True
 if __name__=='__main__':
+    import json
+    outfits=sys.argv[2].split(',') if len(sys.argv)>2 else ['']
     for n in sys.argv[1].split(','):
-        for p in (DOGP if n=='dog' else PARTS): cut(n,p)
+        for o in outfits:
+            for p in (DOGP if n=='dog' else PARTS): cut(n,p,o)
+    if FITS:
+        f='/home/user/out-you-go/src/art/puppetFits.json'
+        old=json.load(open(f)) if os.path.exists(f) else {}
+        old.update(FITS); json.dump(old,open(f,'w'),indent=1); print(FITS)

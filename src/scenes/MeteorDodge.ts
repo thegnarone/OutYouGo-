@@ -77,8 +77,8 @@ export class MeteorDodge extends Phaser.Scene {
     this.physics.add.existing(ground, true);
 
     // the toddler and dog cheer from under a bubble dome unless player 2 is playing
-    this.kids = [new Kid(this, 640, G - 4, false)];
-    if (controls.p2Active) this.kids.push(new Kid(this, 560, G - 4, true));
+    this.kids = [new Kid(this, 640, G - 4, false, 'space')];
+    if (controls.p2Active) this.kids.push(new Kid(this, 560, G - 4, true, 'space'));
     else {
       this.add.sprite(120, G - 2, 'toddler').setOrigin(0.5, 118 / 128).play('toddler_cheer').setDepth(3);
       this.add.image(120, G - 50, 'bubble').setScale(1.15).setDepth(4);

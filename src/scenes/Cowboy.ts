@@ -23,6 +23,7 @@ export class Cowboy extends PlayScene {
   }
 
   create(data: { x?: number }) {
+    this.outfit = 'cowboy';
     this.setupWorld(W, 720, G, 2400, true);
     this.finished = false;
     this.ponyPets = 0;
@@ -99,7 +100,7 @@ export class Cowboy extends PlayScene {
     // ---- kids and dog
     this.spawnKids(data?.x ?? 360, G - 4);
     this.kidLights(lm, 230, 0xffe0b8, 0.45);
-    if (this.game.registry.get('dogWith')) this.spawnDog(this.kid1.x - 150, G - 4, '', false);
+    if (this.game.registry.get('dogWith')) this.spawnDog(this.kid1.x - 150, G - 4, 'cowboy', false);
 
     // tumbleweeds roll by now and then
     this.time.addEvent({ delay: 5200, loop: true, callback: () => this.tumble() });

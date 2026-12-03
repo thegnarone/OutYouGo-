@@ -3,7 +3,7 @@
 // name, so the scenes do not need to know which kind they are showing. Add `?classic` to the
 // address to see the code-drawn art instead.
 import Phaser from 'phaser';
-import { bakePuppet, bakeDogPuppet, PUPPET_PARTS, DOG_PARTS } from './characters';
+import { bakePuppet, bakeDogPuppet } from './characters';
 
 export const PAINTED_ON = !new URLSearchParams(location.search).has('classic') && !new URLSearchParams(location.search).has('pixel');
 
@@ -73,13 +73,15 @@ const SHEETS = ['kid', 'toddler', 'dog', 'alien'];
 declare const __ART_V__: string;
 /** the boys who have a full set of painted parts in public/art/parts (found at build time) */
 declare const __PUPPETS__: string[];
+/** every painted part file in public/art/parts, outfits included */
+declare const __PARTS__: string[];
 const PUPPETS_ON = !new URLSearchParams(location.search).has('frames');
 
 export function preloadPainted(scene: Phaser.Scene) {
   if (!PAINTED_ON) return;
   for (const s of SWAPS) scene.load.image(`ai_${s.file}`, `art/${s.file}.webp?v=${__ART_V__}`);
   for (const f of [...EXTRA, ...SHEETS]) scene.load.image(`ai_${f}`, `art/${f}.webp?v=${__ART_V__}`);
-  if (PUPPETS_ON) for (const k of __PUPPETS__) for (const p of k === 'dog' ? DOG_PARTS : PUPPET_PARTS) scene.load.image(`ai_${k}_${p}`, `art/parts/${k}_${p}.webp?v=${__ART_V__}`);
+  if (PUPPETS_ON && __PUPPETS__.length) for (const f of __PARTS__) scene.load.image(`ai_${f}`, `art/parts/${f}.webp?v=${__ART_V__}`);
 }
 
 /** swap the paintings in; returns the texture keys that must not be repainted by the brush pass */
@@ -100,7 +102,7 @@ export function applyPainted(scene: Phaser.Scene): string[] {
   // the space dog shares the painted dog until his space suit is painted
   for (const [k, from] of [...SHEETS.map((n) => [n, n]), ['dog_space', 'dog']]) {
     if (k === 'dog' && PUPPETS_ON && bakeDogPuppet(scene)) {
-      done.push('dog', 'dog_space');
+      done.push('dog', 'dog_space', 'dog_cowboy');
       scene.game.registry.set('paintedDog', true);
       continue;
     }

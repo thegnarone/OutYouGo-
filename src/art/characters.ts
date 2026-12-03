@@ -1,3 +1,4 @@
+import FITS from './puppetFits.json';
 // Procedural character sheets: the two kids, the dog (with per-world costumes), Mom,
 // the shy alien, the cat and butterflies. People are drawn in profile from a small
 // jointed skeleton so walk and run cycles move like real legs and arms. Frame indices
@@ -1272,17 +1273,18 @@ function drawButterfly(c: Ctx, r: Rng, i: number, col: string) {
 }
 
 function kidAnims(scene: Phaser.Scene, k: string) {
+  const big = k.startsWith('kid');
   const A = scene.anims;
   const mk = (key: string, texKey: string, frames: number[], rate: number, repeat = -1) => {
     if (A.exists(key)) A.remove(key);
     A.create({ key, frames: frames.map((f) => ({ key: texKey, frame: f })), frameRate: rate, repeat });
   };
   mk(`${k}_idle`, k, [0, 1, 2, 1, 0, 1, 2, 3], 3.2);
-  mk(`${k}_walk`, k, KID_FRAMES.walk, k === 'kid' ? 21 : 25);
-  mk(`${k}_run`, k, KID_FRAMES.run, k === 'kid' ? 28 : 32);
+  mk(`${k}_walk`, k, KID_FRAMES.walk, big ? 21 : 25);
+  mk(`${k}_run`, k, KID_FRAMES.run, big ? 28 : 32);
   mk(`${k}_cidle`, k, [36, 37, 36], 2.5);
-  mk(`${k}_cwalk`, k, KID_FRAMES.cwalk, k === 'kid' ? 21 : 25);
-  mk(`${k}_crun`, k, KID_FRAMES.crun, k === 'kid' ? 28 : 32);
+  mk(`${k}_cwalk`, k, KID_FRAMES.cwalk, big ? 21 : 25);
+  mk(`${k}_crun`, k, KID_FRAMES.crun, big ? 28 : 32);
   mk(`${k}_jump`, k, [KID_FRAMES.jump], 1);
   mk(`${k}_apex`, k, [KID_FRAMES.apex], 1);
   mk(`${k}_fall`, k, [KID_FRAMES.fall], 1);
@@ -1470,17 +1472,27 @@ function drawPuppet(c: Ctx, L: Look, p: Pose, G: Rig) {
 
 const HEAD_FIT: Record<string, Rig['head']> = { kid: { w: 2.5, h: 3.0, cx: 0.5, cy: 0.4, lift: 6, skin: '#d9a184' }, toddler: { w: 2.6, h: 2.9, cx: 0.5, cy: 0.42, lift: 4.5, skin: '#e0a98c' } };
 
-/** re-bake a boy's sheet from his painted parts (textures ai_<key>_<part>); false when any part is missing */
-export function bakePuppet(scene: Phaser.Scene, key: 'kid' | 'toddler'): boolean {
+type Fit = { sx: number; sy: number; ox: number; oy: number };
+const fitOf = (k: string): Fit | undefined => (FITS as Record<string, Fit>)[k];
+
+/** re-bake a boy's sheet from his painted parts (textures ai_<key>_<part>); false when any part is missing.
+ *  With an outfit, parts named ai_<key>_<outfit>_<part> replace the plain ones and the sheet is <key>_<outfit>. */
+export function bakePuppet(scene: Phaser.Scene, key: 'kid' | 'toddler', outfit = ''): boolean {
   const T = scene.textures;
   if (!PUPPET_PARTS.every((p) => T.exists(`ai_${key}_${p}`))) return false;
+  if (outfit && !T.exists(`ai_${key}_${outfit}_torso`)) return false;
+  const tex = outfit ? `${key}_${outfit}` : key;
   const near = {} as Record<Part, Img>;
   const far = {} as Record<Part, Img>;
   for (const p of PUPPET_PARTS) {
-    near[p] = T.get(`ai_${key}_${p}`).getSourceImage() as HTMLImageElement;
+    const k = outfit && T.exists(`ai_${key}_${outfit}_${p}`) ? `ai_${key}_${outfit}_${p}` : `ai_${key}_${p}`;
+    near[p] = T.get(k).getSourceImage() as HTMLImageElement;
     far[p] = farCopy(near[p]);
   }
-  const G: Rig = { near, far, head: HEAD_FIT[key] };
+  let head = HEAD_FIT[key];
+  const f = outfit ? fitOf(`${key}_${outfit}_head`) : undefined;
+  if (f) head = { ...head, w: head.w * f.sx, h: head.h * f.sy, cx: (head.cx - f.ox) / f.sx, cy: (head.cy - f.oy) / f.sy };
+  const G: Rig = { near, far, head };
   const little = key === 'toddler';
   const L = little ? LITTLE : BIG;
   const F = little ? TODDLER_FRAME : KID_FRAME;
@@ -1491,8 +1503,8 @@ export function bakePuppet(scene: Phaser.Scene, key: 'kid' | 'toddler'): boolean
     const u = ((i - PUPPET_EXTRA) % N) / N;
     return kidPose([KID_FRAMES.walk[0], KID_FRAMES.run[0], KID_FRAMES.cwalk[0], KID_FRAMES.crun[0]][set], little, u);
   };
-  HAND_AT[key] = [];
-  sheet(scene, key, F.w, F.h, PUPPET_EXTRA + N * 4, (c, i) => {
+  HAND_AT[tex] = [];
+  sheet(scene, tex, F.w, F.h, PUPPET_EXTRA + N * 4, (c, i) => {
     const p = pose(i);
     c.save();
     c.translate(F.ox, F.oy);
@@ -1501,20 +1513,26 @@ export function bakePuppet(scene: Phaser.Scene, key: 'kid' | 'toddler'): boolean
     outlined(c, F.w, F.h, (o) => {
       o.translate(F.ox, F.oy);
       drawPuppet(o, L, p, G);
-      HAND_AT[key][i] = [{ ...HANDS[0] }, { ...HANDS[1] }];
+      HAND_AT[tex][i] = [{ ...HANDS[0] }, { ...HANDS[1] }];
     }, 1.2);
   });
-  kidAnims(scene, key);
+  kidAnims(scene, tex);
   const A = scene.anims;
   const mk = (name: string, set: number, rate: number) => {
     if (A.exists(name)) A.remove(name);
-    A.create({ key: name, frames: range(PUPPET_EXTRA + set * N, N).map((f) => ({ key, frame: f })), frameRate: rate * (N / CYCLE), repeat: -1 });
+    A.create({ key: name, frames: range(PUPPET_EXTRA + set * N, N).map((f) => ({ key: tex, frame: f })), frameRate: rate * (N / CYCLE), repeat: -1 });
   };
-  mk(`${key}_walk`, 0, little ? 25 : 21);
-  mk(`${key}_run`, 1, little ? 32 : 28);
-  mk(`${key}_cwalk`, 2, little ? 25 : 21);
-  mk(`${key}_crun`, 3, little ? 32 : 28);
+  mk(`${tex}_walk`, 0, little ? 25 : 21);
+  mk(`${tex}_run`, 1, little ? 32 : 28);
+  mk(`${tex}_cwalk`, 2, little ? 25 : 21);
+  mk(`${tex}_crun`, 3, little ? 32 : 28);
   return true;
+}
+
+/** make sure the boys' sheets for a world outfit exist (baked the first time that world is entered) */
+export function ensureOutfit(scene: Phaser.Scene, outfit: string) {
+  if (!outfit) return;
+  for (const k of ['kid', 'toddler'] as const) if (!scene.textures.exists(`${k}_${outfit}`)) bakePuppet(scene, k, outfit);
 }
 
 // ---- the dog as a painted puppet
@@ -1523,7 +1541,8 @@ type DPart = (typeof DOG_PARTS)[number];
 /** run, zoomies and walk are baked with this many drawings each on a puppet sheet (the painted sheet had 6) */
 const DOG_CYCLE = 18;
 
-function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DPart, Img>) {
+interface DogHeadFit { shut?: Fit; open?: Fit; base: Img; baseOpen: Img }
+function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DPart, Img>, HF: DogHeadFit) {
   c.imageSmoothingEnabled = true;
   c.imageSmoothingQuality = 'high';
   c.save();
@@ -1616,13 +1635,27 @@ function drawDogPuppet(c: Ctx, p: DogPose, N: Record<DPart, Img>, FAR: Record<DP
   hind(N, -36 + rx, -44 + ry, p.legs[1], 44 * LEG * LL[1]);
   front(N, 21, -42, p.legs[3], 40 * LEG * LL[3], BD[1]);
   const hd = p.headDy || 0;
-  const head = p.mouth || p.tongue ? N.headopen : N.head;
+  const open = !!(p.mouth || p.tongue);
+  const head = open ? N.headopen : N.head;
   c.save();
   c.translate(47, -73 + hd);
   c.rotate((p.headRot || 0) + 0.06);
   const hw = 57;
-  const hh = hw * (head.height / head.width);
-  c.drawImage(head, -hw * (head === N.headopen ? 0.5 : 0.56), -hh * 0.38, hw, hh);
+  const base = open ? HF.baseOpen : HF.base;
+  const hh = hw * (base.height / base.width);
+  let hx0 = -hw * (open ? 0.5 : 0.56);
+  let hy0 = -hh * 0.38;
+  let hw2 = hw;
+  let hh2 = hh;
+  const hf = open ? HF.open : HF.shut;
+  if (hf) {
+    // a hat or helmet makes the painting bigger; keep the dog's own head where it was
+    hx0 += hf.ox * hw;
+    hy0 += hf.oy * hh;
+    hw2 = hw * hf.sx;
+    hh2 = hh * hf.sy;
+  }
+  c.drawImage(head, hx0, hy0, hw2, hh2);
   c.restore();
   c.restore();
 }
@@ -1644,8 +1677,21 @@ export function bakeDogPuppet(scene: Phaser.Scene): boolean {
     const set = Math.floor((i - DOG_FRAME_COUNT) / C);
     return dogPose([2, 24, 18][set], ((i - DOG_FRAME_COUNT) % C) / C);
   };
-  for (const key of ['dog', 'dog_space']) {
-    sheet(scene, key, 176, 132, DOG_FRAME_COUNT + C * 3, (c, i) => outlined(c, 176, 132, (o) => drawDogPuppet(o, pose(i), near, far), 1.1));
+  for (const costume of ['', 'space', 'cowboy']) {
+    const key = costume ? `dog_${costume}` : 'dog';
+    const parts = { ...near };
+    const HF: DogHeadFit = { base: near.head, baseOpen: near.headopen };
+    if (costume) {
+      if (T.exists(`ai_dog_${costume}_head`)) {
+        parts.head = T.get(`ai_dog_${costume}_head`).getSourceImage() as HTMLImageElement;
+        HF.shut = fitOf(`dog_${costume}_head`);
+      }
+      if (T.exists(`ai_dog_${costume}_headopen`)) {
+        parts.headopen = T.get(`ai_dog_${costume}_headopen`).getSourceImage() as HTMLImageElement;
+        HF.open = fitOf(`dog_${costume}_headopen`);
+      }
+    }
+    sheet(scene, key, 176, 132, DOG_FRAME_COUNT + C * 3, (c, i) => outlined(c, 176, 132, (o) => drawDogPuppet(o, pose(i), parts, far, HF), 1.1));
     dogAnims(scene, key);
     const A = scene.anims;
     const mk = (name: string, set: number, rate: number) => {

@@ -36,8 +36,9 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
   fetchCount = 0;
 
   constructor(private ps: PlayScene, x: number, y: number, costume: string, waiting: boolean) {
-    super(ps, x, y, costume ? `dog_${costume}` : 'dog', 0);
-    this.tex = costume ? `dog_${costume}` : 'dog';
+    const tex = costume && ps.textures.exists(`dog_${costume}`) ? `dog_${costume}` : 'dog';
+    super(ps, x, y, tex, 0);
+    this.tex = tex;
     ps.add.existing(this);
     ps.physics.add.existing(this);
     this.setOrigin(80 / 176, DOG_ORIGIN_Y);

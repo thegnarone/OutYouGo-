@@ -148,9 +148,12 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
+  /** what the boys wear in this world ('' = their own clothes) */
+  protected outfit = '';
+
   protected spawnKids(x: number, y: number) {
-    this.kid1 = new Kid(this, x, y, false);
-    this.kid2 = new Kid(this, x - 70, y, true);
+    this.kid1 = new Kid(this, x, y, false, this.outfit);
+    this.kid2 = new Kid(this, x - 70, y, true, this.outfit);
     this.brain = new ToddlerBrain(this);
     for (const k of [this.kid1, this.kid2]) {
       this.physics.add.collider(k, this.solids);

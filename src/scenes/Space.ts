@@ -58,6 +58,7 @@ export class Space extends PlayScene {
   }
 
   create(data: { from?: string; x?: number }) {
+    this.outfit = 'space';
     this.setupWorld(W, H, G, 800, false);
     this.finished = false;
     this.starSprites = [];

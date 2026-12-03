@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ART } from '../art/pixel';
 import { Audio } from '../core/Audio';
-import { KID_FRAME, TODDLER_FRAME, KID_ORIGIN_Y, TODDLER_ORIGIN_Y, HAND_AT } from '../art/characters';
+import { KID_FRAME, TODDLER_FRAME, KID_ORIGIN_Y, TODDLER_ORIGIN_Y, HAND_AT, ensureOutfit } from '../art/characters';
 
 /** One of the two siblings. Driven by a player's input or by ToddlerBrain. */
 export class Kid extends Phaser.Physics.Arcade.Sprite {
@@ -24,10 +24,14 @@ export class Kid extends Phaser.Physics.Arcade.Sprite {
   private airVy = 0;
   private landUntil = 0;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, toddler: boolean) {
-    super(scene, x, y, toddler ? 'toddler' : 'kid', 0);
+  constructor(scene: Phaser.Scene, x: number, y: number, toddler: boolean, outfit = '') {
+    const base = toddler ? 'toddler' : 'kid';
+    // dressed for the world they are in, when that outfit has been painted
+    if (outfit) ensureOutfit(scene, outfit);
+    const tex = outfit && scene.textures.exists(`${base}_${outfit}`) ? `${base}_${outfit}` : base;
+    super(scene, x, y, tex, 0);
     this.toddler = toddler;
-    this.tex = toddler ? 'toddler' : 'kid';
+    this.tex = tex;
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setOrigin(0.5, toddler ? TODDLER_ORIGIN_Y : KID_ORIGIN_Y);
