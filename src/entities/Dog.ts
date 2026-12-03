@@ -54,6 +54,21 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
     this.nextZoom = now + Phaser.Math.Between(28000, 45000);
     this.nextDigCheck = now + 4000;
     this.play(`${this.tex}_${waiting ? 'sit' : 'idle'}`);
+    if (ps.game.registry.get('paintedDog')) {
+      // the painted dog has no shadow in his drawings, so it can stay on the ground when he jumps
+      if (!ps.textures.exists('dog_shadow')) {
+        const t = ps.textures.createCanvas('dog_shadow', 64, 64)!;
+        const c = t.getContext();
+        const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+        g.addColorStop(0, 'rgba(30,26,48,0.9)');
+        g.addColorStop(0.55, 'rgba(30,26,48,0.45)');
+        g.addColorStop(1, 'rgba(30,26,48,0)');
+        c.fillStyle = g;
+        c.fillRect(0, 0, 64, 64);
+        t.refresh();
+      }
+      this.shadow = ps.add.image(x, y, 'dog_shadow').setDepth(this.depth - 1);
+    }
   }
 
   get pettable() {
@@ -62,6 +77,66 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
   get withKids() {
     return this.mode !== 'wait';
   }
+  /** soft shadow that stays on the ground while he is in the air */
+  private shadow?: Phaser.GameObjects.Image;
+  private floorY = 0;
+  private lastFacing = 1;
+  private turn = 0;
+  private stride = 0;
+
+  preUpdate(time: number, delta: number) {
+    super.preUpdate(time, delta);
+    this.feel(time, delta);
+  }
+  /** the life on top of the drawings: weight, bounce, lean, and legs that keep time with the ground */
+  private feel(time: number, delta: number) {
+    const b = this.body as Phaser.Physics.Arcade.Body;
+    if (!b) return;
+    const S = 0.84;
+    const floor = this.onFloor;
+    if (floor || !this.floorY) this.floorY = this.y;
+    const key = this.anims.currentAnim?.key || '';
+    const kind = key.slice(this.tex.length + 1);
+    const moving = kind === 'run' || kind === 'walk' || kind === 'zoom';
+    const speed = Math.abs(b.velocity.x);
+    let ang = 0;
+    let sy = 1;
+    if (!floor && moving) {
+      // in the air: stretched out on the way up, gathered on the way down, nose following the arc
+      this.anims.timeScale = 0.25;
+      ang = Phaser.Math.Clamp(b.velocity.y * 0.022, -15, 13) * this.facing;
+      sy = 1 + Phaser.Math.Clamp(-b.velocity.y / 9000, -0.04, 0.06);
+    } else if (moving) {
+      // legs keep time with the ground speed so the feet do not slide
+      const ref = kind === 'walk' ? 250 : kind === 'zoom' ? 780 : 480;
+      this.anims.timeScale = Phaser.Math.Clamp(speed / ref, 0.55, 1.45);
+      this.stride += (delta / 1000) * this.anims.timeScale * (kind === 'walk' ? 2.2 : 2.6) * Math.PI * 2;
+      const amp = kind === 'walk' ? 1.2 : kind === 'zoom' ? 4.2 : 3.2;
+      ang = Math.sin(this.stride) * amp * this.facing;
+      sy = 1 + Math.sin(this.stride * 2 + 0.6) * (kind === 'walk' ? 0.012 : 0.03);
+      // lean into speeding up and sit back when braking
+      ang += Phaser.Math.Clamp((b.velocity.x - this.lastVx) * 0.05, -4, 4);
+    } else {
+      this.anims.timeScale = 1;
+      if (kind === 'idle' || kind === 'sit') sy = 1 + Math.sin(time / 420) * 0.012;
+    }
+    this.lastVx = b.velocity.x;
+    if (kind === 'roll' || kind === 'shake' || kind === 'dig') ang = 0;
+    this.angle += (ang - this.angle) * Math.min(1, delta / 70);
+    // a quick squash through each turn instead of an instant mirror flip
+    if (this.facing !== this.lastFacing) {
+      this.lastFacing = this.facing;
+      this.turn = 1;
+    }
+    this.turn = Math.max(0, this.turn - delta / 150);
+    this.setScale(S * (1 - 0.3 * this.turn) * (2 - sy), S * sy * (1 + 0.06 * this.turn));
+    if (this.shadow) {
+      const h = Math.max(0, this.floorY - this.y);
+      const k = 1 - Math.min(0.55, h / 420);
+      this.shadow.setPosition(this.x + this.facing * 2, this.floorY + 1).setScale(S * k * 1.75, S * k * 0.3).setAlpha(0.62 * k).setVisible(this.visible);
+    }
+  }
+  private lastVx = 0;
   private get onFloor() {
     const b = this.body as Phaser.Physics.Arcade.Body;
     return b.blocked.down || b.touching.down;
@@ -439,6 +514,7 @@ export class Dog extends Phaser.Physics.Arcade.Sprite {
 
   destroy(fromScene?: boolean) {
     this.snack?.destroy();
+    this.shadow?.destroy();
     super.destroy(fromScene);
   }
 }

@@ -53,6 +53,7 @@ export function applyPainted(scene: Phaser.Scene): string[] {
     t.getContext().drawImage(img, 0, 0);
     t.refresh();
     done.push(k);
+    if (k === 'dog') scene.game.registry.set('paintedDog', true);
   }
   if (T.exists('ai_house') && T.exists('door')) {
     // the painted house has its own door

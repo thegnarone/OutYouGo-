@@ -1,5 +1,5 @@
 # key the painted frames, fit each into the place of the game's own frame, pack sheets
-import numpy as np, os, sys
+import numpy as np, os, sys, face
 from PIL import Image, ImageFilter
 S='/home/user/gen/ch/src/'
 OUT='/home/user/out-you-go/public/art/'
@@ -16,7 +16,7 @@ def key(im,t0=40,t1=100):
 def bbox(img,th):
     return img.getchannel('A').point(lambda v:255 if v>th else 0).getbbox()
 OVERRIDE={}
-FORCE={('kid',38):44,('kid',40):41,('kid',46):45,('kid',48):42,('kid',60):54,('kid',61):55,('toddler',28):29,('toddler',47):41,('toddler',33):0,('dog',8):0,('dog',17):1,('kid',6):12,('kid',26):20,('kid',27):21,('kid',31):29,('kid',37):36}
+FORCE={('kid',38):44,('kid',40):41,('kid',46):45,('kid',48):42,('kid',60):54,('kid',61):55,('toddler',28):29,('toddler',47):41,('toddler',33):0,('dog',8):0,('dog',17):1,('kid',6):12,('kid',26):20,('kid',27):21,('kid',31):28,('kid',29):28,('kid',37):36}
 GROUND={'kid':(64,164,30,6),'toddler':(52,118,27,5.5),'dog':(82,116,54,8)}
 NORM={'kid':1.17,'toddler':1.18,'dog':1.11}
 PAD={'kid':(132,176),'toddler':(104,130),'dog':(176,132)}
@@ -25,7 +25,12 @@ def fit(k,f,src,p):
     w,h,n=CH[k]; cols=src.width//w
     x0,y0=(f%cols)*w,(f//cols)*h
     fr=src.crop((x0,y0,x0+w,y0+h)); sb=bbox(fr,150)
-    im=key(Image.open(p)); pw,ph=PAD[k]
+    sp=p.replace('ch/out/','ch/soft/')
+    if k=='dog': raw=Image.open(p).convert('RGB')
+    elif os.path.exists(sp): raw=Image.open(sp)
+    else:
+        os.makedirs('ch/soft',exist_ok=True); raw=face.soften(Image.open(p).convert('RGB'),k=='kid',headfrac=0.2 if k=='kid' else 0.3); raw.save(sp)
+    im=key(raw); pw,ph=PAD[k]
     sc=ph*SC/im.height/NORM[k]
     im=im.resize((round(im.width*sc),round(im.height*sc)),Image.LANCZOS)
     pb=bbox(im,128); im=im.crop(pb)
@@ -68,10 +73,16 @@ def pack(k):
         rep.append((f,round(iou,2),use))
         cell=Image.new('RGBA',(w*SC,h*SC),(0,0,0,0))
         a=np.asarray(fr)[gy+2:gy+7,:,3]
-        if ((a>20)&(a<140)).sum()>30:
+        if k!='dog' and ((a>20)&(a<140)).sum()>30:
             yy,xx=np.mgrid[0:h,0:w]; d=((xx-gx)/grx)**2+((yy-gy-1)/gry)**2
             sh=np.zeros((h,w,4),np.uint8); sh[...,:3]=(34,30,54); sh[...,3]=(np.clip(1-d,0,1)**0.8*120).astype(np.uint8)
             cell.alpha_composite(Image.fromarray(sh,'RGBA').resize((w*SC,h*SC)))
+        if k=='dog':
+            # a touch softer: gentler edges and highlights, same painting
+            from PIL import ImageEnhance
+            al0=tmp.getchannel('A'); rgb=tmp.convert('RGB')
+            rgb=Image.blend(rgb,rgb.filter(ImageFilter.GaussianBlur(0.9)),0.55); rgb=ImageEnhance.Contrast(rgb).enhance(0.9); rgb=ImageEnhance.Brightness(rgb).enhance(1.06)
+            tmp=rgb.convert('RGBA'); tmp.putalpha(al0.filter(ImageFilter.GaussianBlur(0.4)))
         al=tmp.getchannel('A').filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(0.5)).point(lambda v:int(v*0.6))
         edge=Image.new('RGBA',tmp.size,(38,24,40,0)); edge.putalpha(al); cell.alpha_composite(edge)
         cell.alpha_composite(tmp)
