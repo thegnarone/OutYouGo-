@@ -22,10 +22,12 @@ const EXTRA = ['far', 'fence'];
 /** painted animation sheets, laid out frame for frame like the code-drawn ones they replace */
 const SHEETS = ['kid', 'toddler', 'dog'];
 
+declare const __ART_V__: string;
+
 export function preloadPainted(scene: Phaser.Scene) {
   if (!PAINTED_ON) return;
-  for (const s of SWAPS) scene.load.image(`ai_${s.file}`, `art/${s.file}.webp`);
-  for (const f of [...EXTRA, ...SHEETS]) scene.load.image(`ai_${f}`, `art/${f}.webp`);
+  for (const s of SWAPS) scene.load.image(`ai_${s.file}`, `art/${s.file}.webp?v=${__ART_V__}`);
+  for (const f of [...EXTRA, ...SHEETS]) scene.load.image(`ai_${f}`, `art/${f}.webp?v=${__ART_V__}`);
 }
 
 /** swap the paintings in; returns the texture keys that must not be repainted by the brush pass */

@@ -10,7 +10,7 @@ def blur(a,s):
     return sum(k[i]*p[i:i+a.shape[0],:] for i in range(2*r+1))
 def grow(m,n): return np.asarray(Image.fromarray((m*255).astype(np.uint8)).filter(ImageFilter.MaxFilter(n)))>127
 def shrink(m,n): return np.asarray(Image.fromarray((m*255).astype(np.uint8)).filter(ImageFilter.MinFilter(n)))>127
-def soften(im,glasses=True,amount=0.62,sig=4,headfrac=0.2):
+def soften(im,glasses=True,amount=0.9,sig=7,headfrac=0.2):
     full=np.asarray(im.convert('RGB')).copy()
     a=full.astype(np.float32); R,G,B=a[...,0],a[...,1],a[...,2]
     H,W=R.shape
@@ -32,15 +32,22 @@ def soften(im,glasses=True,amount=0.62,sig=4,headfrac=0.2):
     lum=R*0.3+G*0.59+B*0.11; sat=a.max(axis=2)-a.min(axis=2)
     out=a.copy()
     if glasses:
-        g=box&fig&(lum<150)&(sat<52)
-        g=grow(g,9)&box
+        g=box&fig&(lum<170)&(sat<60)
+        g=grow(g,13)&box
         keep=(~g)&fig
-        wsum=blur(keep.astype(np.float32),9)
-        ok=g&(wsum>0.08)
+        wsum=blur(keep.astype(np.float32),11)
+        skin0=box&fig&(R>150)&(R-B>25)&(R-B<120)&(G>R*0.6)
+        hair0=(R>120)&(R-B>85)&(G>70)&(G<R*0.82)&fig
+        inside=shrink(grow(skin0|hair0,25),25)
+        ok=g&inside&(wsum>0.01)
+        front=np.zeros(R.shape,bool); front[:,(bx0+bx1)//2-cx0+int((bx1-bx0)*0.15):]=True
+        gone=g&~inside&front
+        g2=g&~inside&~front; ok=ok|(g2&(lum<170)&(sat<60)&(wsum>0.05))
         for c in range(3):
-            fill=blur(out[...,c]*keep,9)/(wsum+1e-4)
-            out[...,c]=np.where(ok,fill,out[...,c])
+            fill=blur(out[...,c]*keep,11)/(wsum+1e-4)
+            out[...,c]=np.where(ok,fill,np.where(gone,(255,0,255)[c],out[...,c]))
     R,G,B=out[...,0],out[...,1],out[...,2]
+    fig=(np.minimum(R,B)-G)<60
     skin=box&fig&(R>150)&(R-B>25)&(R-B<120)&(G>R*0.6)
     face=shrink(grow(skin,21),17)&box&fig
     w=blur(face.astype(np.float32),4)*amount
@@ -53,7 +60,7 @@ def soften(im,glasses=True,amount=0.62,sig=4,headfrac=0.2):
 if __name__=='__main__':
     import sys
     rows=[]
-    for p,gl in [('ch/out/kid_00.png',True),('ch/out/kid_18.png',True),('ch/out/kid_34.png',True),('ch/out/toddler_00.png',False),('ch/out/toddler_20.png',False)]:
+    for p,gl in [('ch/out/kid_00.png',True),('ch/out/kid_18.png',True),('ch/out/kid_28.png',True),('ch/out/kid_21.png',True),('ch/out/toddler_00.png',False),('ch/out/toddler_20.png',False)]:
         im=Image.open(p).convert('RGB'); o=soften(im,gl)
         rows.append((im.crop((250,0,750,420)),o.crop((250,0,750,420))))
     bg=Image.new('RGB',(500*len(rows),840))

@@ -16,7 +16,7 @@ def key(im,t0=40,t1=100):
 def bbox(img,th):
     return img.getchannel('A').point(lambda v:255 if v>th else 0).getbbox()
 OVERRIDE={}
-FORCE={('kid',38):44,('kid',40):41,('kid',46):45,('kid',48):42,('kid',60):54,('kid',61):55,('toddler',28):29,('toddler',47):41,('toddler',33):0,('dog',8):0,('dog',17):1,('kid',6):12,('kid',26):20,('kid',27):21,('kid',31):28,('kid',29):28,('kid',37):36}
+FORCE={('kid',38):44,('kid',40):41,('kid',46):45,('kid',48):42,('kid',60):54,('kid',61):55,('toddler',28):29,('toddler',47):41,('toddler',33):0,('dog',8):0,('dog',17):1,('kid',6):12,('kid',26):19,('kid',20):19,('kid',27):21,('kid',31):28,('kid',29):28,('kid',30):28,('kid',22):16,('kid',23):17,('kid',37):36}
 GROUND={'kid':(64,164,30,6),'toddler':(52,118,27,5.5),'dog':(82,116,54,8)}
 NORM={'kid':1.17,'toddler':1.18,'dog':1.11}
 PAD={'kid':(132,176),'toddler':(104,130),'dog':(176,132)}
@@ -48,10 +48,27 @@ def fit(k,f,src,p):
         out.paste(lg,(im.width//2-6,hy-lg.height//2+4),lg); out.alpha_composite(up)
         im=out.crop(bbox(out,128))
     cx=(sb[0]+sb[2])/2*SC; by=sb[3]*SC
-    tmp=Image.new('RGBA',(w*SC,h*SC),(0,0,0,0)); tmp.paste(im,(round(cx-im.width/2),round(by-im.height)))
+    px,py=round(cx-im.width/2),round(by-im.height)
+    if k!='dog':
+        # hold the head where the game's own drawing has it, so the figure does not jitter from frame to frame
+        hp,hs=headpos(im,k),headpos(fr,k)
+        if hp and hs:
+            px=round(hs[0]-hp[0])
+            g=f if f<36 else (f-36 if f<38 else (f-38+4 if f<50 else f-50+16))
+            if 16<=g<=30: py=round(hs[1]-hp[1])
+            else: py=round(0.5*(hs[1]-hp[1])+0.5*py)
+    tmp=Image.new('RGBA',(w*SC,h*SC),(0,0,0,0)); tmp.paste(im,(px,py))
     A=np.asarray(tmp.getchannel('A'))>128; B=np.asarray(fr.resize((w*SC,h*SC)).getchannel('A'))>150
     iou=(A&B).sum()/max(1,(A|B).sum())
     return tmp,fr,iou,im.height/((sb[3]-sb[1])*SC)
+def headpos(img,k):
+    a=np.asarray(img.convert('RGBA')).astype(np.float32); R,G,B,A=a[...,0],a[...,1],a[...,2],a[...,3]
+    m=(A>128)&(R>120)&(R-B>85)&(G>70)&(G<R*0.82)
+    ys=np.where((A>128).any(axis=1))[0]
+    hy,hx=np.where(m)
+    if len(hy)<25 or len(ys)==0: return None
+    top=np.percentile(hy,3); sel=hy<top+(ys.max()-ys.min())*(0.2 if k=='kid' else 0.3)
+    return (float(np.mean(hx[sel])),float(top))
 def pack(k):
     w,h,n=CH[k]; src=Image.open(S+'sheet-%s.png'%k).convert('RGBA'); cols=src.width//w
     sheet=Image.new('RGBA',(src.width*SC,src.height*SC),(0,0,0,0)); rep=[]
@@ -81,7 +98,7 @@ def pack(k):
             # a touch softer: gentler edges and highlights, same painting
             from PIL import ImageEnhance
             al0=tmp.getchannel('A'); rgb=tmp.convert('RGB')
-            rgb=Image.blend(rgb,rgb.filter(ImageFilter.GaussianBlur(0.9)),0.55); rgb=ImageEnhance.Contrast(rgb).enhance(0.9); rgb=ImageEnhance.Brightness(rgb).enhance(1.06)
+            rgb=Image.blend(rgb,rgb.filter(ImageFilter.GaussianBlur(1.1)),0.8); rgb=ImageEnhance.Contrast(rgb).enhance(0.86); rgb=ImageEnhance.Brightness(rgb).enhance(1.06)
             tmp=rgb.convert('RGBA'); tmp.putalpha(al0.filter(ImageFilter.GaussianBlur(0.4)))
         al=tmp.getchannel('A').filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(0.5)).point(lambda v:int(v*0.6))
         edge=Image.new('RGBA',tmp.size,(38,24,40,0)); edge.putalpha(al); cell.alpha_composite(edge)
