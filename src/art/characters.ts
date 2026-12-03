@@ -1365,7 +1365,7 @@ interface Rig {
   near: Record<Part, Img>;
   far: Record<Part, Img>;
   /** how the head painting sits on the skull centre, in units of the head radius */
-  head: { w: number; h: number; cx: number; cy: number; lift: number };
+  head: { w: number; h: number; cx: number; cy: number; lift: number; skin: string };
 }
 /** the walk and run cycles of a puppet are baked with this many drawings (the painted sheets had 12) */
 export const PUPPET_CYCLE = 24;
@@ -1415,7 +1415,7 @@ function drawPuppet(c: Ctx, L: Look, p: Pose, G: Rig) {
     const [a, e] = p.arms[i];
     const P = i === 1 ? G.far : G.near;
     // seen side on, both shoulders sit near the middle of the body
-    const s = toWorld(i === 0 ? -d * 0.04 : -d * 0.12, -T + L.armW * 0.95);
+    const s = toWorld(i === 0 ? -d * 0.02 : d * 0.08, -T + L.armW * (i === 0 ? 1.25 : 1.45));
     const ex = s.x + Math.sin(a) * L.upper;
     const ey = s.y + Math.cos(a) * L.upper;
     const fa = a + e;
@@ -1423,7 +1423,7 @@ function drawPuppet(c: Ctx, L: Look, p: Pose, G: Rig) {
     const wy = ey + Math.cos(fa) * L.fore;
     const w = L.armW * 1.62;
     bone(P.fore, ex, ey, wx, wy, w * 0.86, w * 0.3, L.armW * 1.15);
-    bone(P.upper, s.x, s.y, ex, ey, w, w * 0.5, w * 0.36);
+    bone(P.upper, s.x, s.y, ex, ey, i === 0 ? w : w * 0.92, w * 0.42, w * 0.36);
     HANDS[i] = { x: wx + Math.sin(fa) * L.armW * 0.45, y: wy + Math.cos(fa) * L.armW * 0.45 };
   };
   const leg = (i: number) => {
@@ -1440,9 +1440,9 @@ function drawPuppet(c: Ctx, L: Look, p: Pose, G: Rig) {
     c.rotate(Phaser.Math.Clamp(-g.sa * 0.85, -0.5, 1.2));
     c.drawImage(P.shoe, -sl * 0.5, -shoeH * 1.75, sl * 1.34, shoeH * 2.9);
     c.restore();
-    const w = L.legW * 1.72;
-    bone(P.shin, kx, ky, ax, ay, w * 0.84, w * 0.34, 2);
-    bone(P.thigh, hip.x, hipY - 4, kx, ky, w, w * 0.4, w * 0.4);
+    const w = L.legW * 1.95;
+    bone(P.shin, kx, ky, ax, ay, w * 0.8, w * 0.3, 2);
+    bone(P.thigh, hip.x, hipY - 5, kx, ky, w, w * 0.42, w * 0.36);
   };
   arm(1);
   leg(1);
@@ -1450,13 +1450,16 @@ function drawPuppet(c: Ctx, L: Look, p: Pose, G: Rig) {
   c.save();
   c.translate(0, hipY);
   c.rotate(lean);
-  c.drawImage(G.near.torso, -d * 0.74, -T - 4, d * 1.48, T + 13);
+  // the body painting ends just below the waistband (at 80% of its height); the thighs make the hips
+  c.drawImage(G.near.torso, -d * 0.7, -T - 4, d * 1.4, (T + 3) / 0.8);
   c.restore();
   const top = toWorld(d * 0.04, -T);
   const ht = lean * 0.5 + (p.head || 0);
   const nx = top.x + Math.sin(ht) * (L.neck + L.head * 0.82) + L.head * 0.12;
   const ny = top.y - Math.cos(ht) * (L.neck + L.head * 0.82);
   const H = G.head;
+  // a short neck under the head painting, so head and collar always join
+  cyl(c, H.skin, top.x + 2, top.y + 0.5, nx - L.head * 0.1 + Math.sin(ht) * H.lift, ny - Math.cos(ht) * H.lift + L.head * 0.5, L.head * 0.56, L.head * 0.56, 0.3);
   c.save();
   c.translate(nx + Math.sin(ht) * H.lift, ny - Math.cos(ht) * H.lift);
   c.rotate(ht);
@@ -1465,7 +1468,7 @@ function drawPuppet(c: Ctx, L: Look, p: Pose, G: Rig) {
   arm(0);
 }
 
-const HEAD_FIT: Record<string, Rig['head']> = { kid: { w: 2.5, h: 3.0, cx: 0.5, cy: 0.4, lift: 7 }, toddler: { w: 2.6, h: 2.9, cx: 0.5, cy: 0.42, lift: 5.5 } };
+const HEAD_FIT: Record<string, Rig['head']> = { kid: { w: 2.5, h: 3.0, cx: 0.5, cy: 0.4, lift: 6, skin: '#d9a184' }, toddler: { w: 2.6, h: 2.9, cx: 0.5, cy: 0.42, lift: 4.5, skin: '#e0a98c' } };
 
 /** re-bake a boy's sheet from his painted parts (textures ai_<key>_<part>); false when any part is missing */
 export function bakePuppet(scene: Phaser.Scene, key: 'kid' | 'toddler'): boolean {

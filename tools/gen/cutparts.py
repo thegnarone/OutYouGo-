@@ -38,6 +38,17 @@ def cut(name,part):
     im=key(Image.open(src))
     if part=='torso': im=fillholes(im)
     im=im.crop(bbox(im,40))
+    if part=='torso':
+        a=np.asarray(im).astype(np.float32).copy(); op=a[...,3]>128; den=op&(a[...,2]>a[...,0]*1.08)&(a[...,2]>a[...,1])
+        frac=den.sum(1)/np.maximum(op.sum(1),1); h=a.shape[0]
+        rows=[y for y in range(h//2,h-12) if frac[y:y+12].min()>0.6]; y0=rows[0] if rows else int(h*0.75)
+        if name=='kid':
+            # the pullover body takes the colour of its sleeves
+            u=key(Image.open('parts/kid_upper.png')); ua=np.asarray(u).astype(np.float32); tgt=ua[ua[...,3]>200][:,:3].mean(0)
+            m=op&~den; m[y0:]=False; mean=a[m][:,:3].mean(0); a[m,:3]+= (tgt-mean)*0.8
+        # keep the waistband and the top of the seat; the thighs make the hips
+        y1=min(h,int(y0/0.8)); a=a[:y1]; n=int((y1-y0)*0.5); a[y1-n:,:,3]*=np.linspace(1,0,n)[:,None]
+        im=Image.fromarray(a.clip(0,255).astype(np.uint8),'RGBA'); print(name,'waist at',round(y0/y1,3))
     if part=='shoe' and name=='kid': im=im.crop((0,int(im.height*0.26),im.width,im.height)); im=im.crop(bbox(im,40))
     if part=='head' and name!='dog':
         # keep the face soft: blur the skin of the face, leave the hair crisp
