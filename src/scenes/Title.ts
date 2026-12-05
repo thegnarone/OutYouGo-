@@ -28,7 +28,7 @@ export class Title extends Phaser.Scene {
     const t = title(this, 640, 170, 'Out You Go!', 120, '#7a4a32');
     t.setStroke('#fdf6e3', 14).setShadow(0, 6, 'rgba(90,60,40,0.25)', 8, true, false);
     this.tweens.add({ targets: t, y: 178, duration: 2200, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    label(this, 640, 262, 'A backyard adventure for two', 34, '#7a5a42');
+    label(this, 640, 262, 'A backyard adventure for two', 34, '#5a3a26', { stroke: '#fdf6e3', strokeThickness: 7 });
 
     const kid = this.add.sprite(560, 520, 'kid').setOrigin(0.5, 164 / 176).setScale(1.5).play('kid_idle');
     const tod = this.add.sprite(470, 520, 'toddler').setOrigin(0.5, 118 / 128).setScale(1.5).play('toddler_cheer');

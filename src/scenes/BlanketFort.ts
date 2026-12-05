@@ -273,12 +273,13 @@ export class BlanketFort extends Phaser.Scene {
     this.keep(this.add.text(640, 172, this.pieces.length ? (ready ? 'Drag things around, then throw a blanket over the top' : 'Add something else to hold the blanket up') : 'Build a fort! Drag things onto the rug', { fontFamily: KID_FONT, fontSize: '28px', color: '#4a3a6a', stroke: '#fffaf0', strokeThickness: 7 }).setOrigin(0.5).setDepth(60));
     (['ft_blanket_a', 'ft_blanket_b'] as const).forEach((key, i) => {
       if (!this.textures.exists(key)) return;
-      const x = 1010 + i * 96;
-      const sw = this.keep(this.add.image(x, 52, key).setDepth(64).setDisplaySize(84, 56).setAlpha(ready ? 1 : 0.35));
+      // left of the Done and Clear buttons, so the second blanket is not hidden under them
+      const x = 972 + i * 90;
+      const sw = this.keep(this.add.image(x, 52, key).setDepth(64).setDisplaySize(84, 56).setAlpha(ready ? 1 : 0.55));
       void sw;
       this.nav.add(x, 52, 88, 60, () => (ready ? this.throwBlanket(key) : Audio.sfx('nope')));
     });
-    this.keep(label(this, 1058, 96, 'Blanket!', 24, '#6b5544', { fontFamily: KID_FONT }).setDepth(64).setAlpha(ready ? 1 : 0.4));
+    this.keep(label(this, 1017, 96, 'Blanket!', 24, '#6b5544', { fontFamily: KID_FONT, stroke: '#fffaf0', strokeThickness: 5 }).setDepth(64).setAlpha(ready ? 1 : 0.75));
     this.pill(1200, 50, 'Done', () => this.leave(), 0xffffff, 0.5);
     this.pill(1200, 100, 'Clear', () => {
       this.pieces.forEach((p) => p.img.destroy());

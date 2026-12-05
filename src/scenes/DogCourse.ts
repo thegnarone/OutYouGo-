@@ -228,7 +228,8 @@ export class DogCourse extends Phaser.Scene {
           marks.strokePath();
         }
       });
-      go.forEach((o) => (o as any).setAlpha(this.count() >= 2 ? 1 : 0.4));
+      // not ready yet: greyed, but still clearly a Go! button
+      go.forEach((o, n) => (o as any).setAlpha(this.count() >= 2 ? 1 : n ? 0.75 : 0.55));
     };
     this.buildChanged = redraw;
     SLOTS.forEach((x, i) => this.keep(this.add.text(x, GY + 46, `${i + 1}`, { fontFamily: KID_FONT, fontSize: '34px', color: '#fffaf0' }).setOrigin(0.5).setDepth(3).setAlpha(0.9), false));

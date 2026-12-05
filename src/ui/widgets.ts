@@ -56,6 +56,13 @@ export function boil(scene: Phaser.Scene, items: () => Phaser.GameObjects.Image[
 export function label(scene: Phaser.Scene, x: number, y: number, text: string, size = 28, color = INK, extra: Phaser.Types.GameObjects.Text.TextStyle = {}) {
   return scene.add.text(x, y, text, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center', ...extra }).setOrigin(0.5);
 }
+/** a little paper tag for names on furniture and doorways: dark ink, easy to read on wallpaper */
+export function signTag(scene: Phaser.Scene, x: number, y: number, text: string, size = 24) {
+  return scene.add
+    .text(x, y, text, { fontFamily: KID_FONT, fontSize: `${size}px`, color: '#4a3a2a', backgroundColor: '#fbf1d8', padding: { x: 10, y: 3 }, align: 'center' })
+    .setOrigin(0.5)
+    .setAngle(((x * 7) % 5) - 2);
+}
 export function title(scene: Phaser.Scene, x: number, y: number, text: string, size = 48, color = INK) {
   return scene.add.text(x, y, text, { fontFamily: TITLE_FONT, fontSize: `${size}px`, color, align: 'center', fontStyle: '600' }).setOrigin(0.5);
 }

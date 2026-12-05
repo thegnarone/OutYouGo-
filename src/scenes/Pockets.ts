@@ -98,20 +98,23 @@ export class Pockets extends Phaser.Scene {
     });
 
     // ---- finds, loose in the pocket
-    const cols = 8;
-    const cell = 86;
+    // every find has to fit inside the pocket, however many there are
+    const cols = 10;
+    const rows = Math.ceil(COLLECTIBLES.length / cols);
+    const cell = Math.min(72, Math.floor(316 / Math.max(1, rows - 1)));
+    const half = Math.round(cell * 0.43);
     COLLECTIBLES.forEach((c, i) => {
-      const x = 146 + (i % cols) * cell;
-      const y = 300 + Math.floor(i / cols) * cell;
+      const x = 448 - ((cols - 1) / 2) * cell + (i % cols) * cell;
+      const y = 292 + Math.floor(i / cols) * cell;
       const found = Save.has(c.id);
       const sg = this.add.graphics();
       sg.fillStyle(found ? 0xfdf6e3 : 0x2c4868, found ? 0.95 : 0.55);
-      sg.fillRoundedRect(x - 36, y - 36, 72, 72, 16);
+      sg.fillRoundedRect(x - half, y - half, half * 2, half * 2, 14);
       const img = this.add.image(x, y, found ? `col_${c.id}` : 'col_unknown');
-      img.setScale(58 / Math.max(img.width, img.height)).setAngle(found ? ((i * 37) % 17) - 8 : 0);
+      img.setScale((half * 1.62) / Math.max(img.width, img.height)).setAngle(found ? ((i * 37) % 17) - 8 : 0);
       if (!found) img.setAlpha(0.35);
-      if (found && c.rare) this.add.image(x + 26, y - 26, 'p_star').setScale(0.7);
-      this.nav.add(x, y, 76, 76, () => this.showFind(i, true));
+      if (found && c.rare) this.add.image(x + half - 6, y - half + 6, 'p_star').setScale(0.6);
+      this.nav.add(x, y, cell - 4, cell - 4, () => this.showFind(i, true));
     });
 
     // ---- a note pinned on the right with the details
