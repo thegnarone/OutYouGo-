@@ -231,7 +231,7 @@ export class UI extends Phaser.Scene {
       const g = this.disc(x, y, key, rad * 2.06);
       const base = g.scaleX;
       const draw = (down: boolean) => g.setScale(base * (down ? 0.9 : 1)).setTint(down ? 0xd8d0c0 : 0xffffff);
-      const ic = this.add.image(x, y - (prop === 'interact' ? 12 : 0), icon).setScale(iconScale).setAlpha(prop === 'jump' || prop === 'hands' ? 0 : 1);
+      const ic = this.add.image(x, y - (prop === 'interact' ? 16 : 0), icon).setScale(iconScale).setAlpha(prop === 'jump' || prop === 'hands' ? 0 : 1);
       const zone = this.add.zone(x, y, rad * 2.3, rad * 2.3).setInteractive();
       const set = (v: boolean) => {
         if (prop !== 'item') controls.touch[prop] = v;
@@ -246,7 +246,7 @@ export class UI extends Phaser.Scene {
     };
     btn(1180, 600, 62, 'jump', 'ui_jump', 0.62);
     const act = btn(1030, 640, 66, 'interact', 'ui_hand', 0.5);
-    this.actionText = label(this, 1030, 676, '', 22, INK, { fontFamily: KID_FONT });
+    this.actionText = label(this, 1030, 686, '', 22, INK, { fontFamily: KID_FONT, stroke: '#fff6dc', strokeThickness: 6 });
     this.actionBtn = act;
     this.touchLayer.add(this.actionText);
     const hands = btn(1196, 462, 40, 'hands', 'ui_heart', 0.4);
@@ -260,6 +260,12 @@ export class UI extends Phaser.Scene {
     this.wobbly.push(this.stickKnob);
     this.touchLayer.add([this.stickBase, this.stickKnob]);
     this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+      // the page hears about the first touch only after this, so the very first drag would
+      // otherwise do nothing: count it as touch play right away
+      if (p.wasTouch && !controls.touchSeen) {
+        controls.touchSeen = true;
+        if (this.touchWanted()) this.touchLayer.setVisible(true);
+      }
       if (!this.touchLayer.visible || this.stickId >= 0 || over.length) return;
       if (p.y < 96 && (p.x > 900 || p.x < 400)) return;
       this.stickId = p.id;
@@ -289,6 +295,13 @@ export class UI extends Phaser.Scene {
     const end = (p: Phaser.Input.Pointer) => p.id === this.stickId && this.stickEnd();
     this.input.on('pointerup', end);
     this.input.on('pointerupoutside', end);
+  }
+
+  /** touch buttons show while the boys can walk around and no menu is open */
+  private touchWanted() {
+    const modal = !!this.game.registry.get('modal');
+    const walking = this.game.scene.getScenes(true).some((sc) => (sc as any).kid1) || this.game.scene.isActive('MeteorDodge');
+    return controls.touchSeen && !modal && walking;
   }
 
   private drawStick(dx: number, dy: number) {
@@ -369,8 +382,7 @@ export class UI extends Phaser.Scene {
     const modal = !!this.game.registry.get('modal');
     const scenes = this.game.scene.getScenes(true);
     const play = scenes.find((sc) => (sc as any).kid1) as any;
-    const walking = !!play || this.game.scene.isActive('MeteorDodge');
-    const show = controls.touchSeen && !modal && walking;
+    const show = this.touchWanted();
     if (this.touchLayer.visible !== show) {
       this.touchLayer.setVisible(show);
       if (!show) {

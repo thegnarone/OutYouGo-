@@ -6,7 +6,7 @@ import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
 import { CARS } from '../config/collectibles';
 import { PlayScene } from './PlayScene';
-import { label, tileStrip } from '../ui/widgets';
+import { label, signTag, tileStrip } from '../ui/widgets';
 
 const W = 1760;
 const FLOOR = 600;
@@ -15,7 +15,7 @@ const FLOOR = 600;
 export function doorway(scene: Phaser.Scene, x: number, floor: number, name: string) {
   if (scene.textures.exists('doorway')) {
     scene.add.image(x, floor + 2, 'doorway').setOrigin(0.5, 1).setDepth(-39).setCrop(12, 0, 166, 330);
-    label(scene, x, floor - 352, name, 24, '#a07a52').setDepth(-38);
+    signTag(scene, x, floor - 352, name, 24).setDepth(-38);
     return;
   }
   const g = scene.add.graphics().setDepth(-39);
@@ -25,7 +25,7 @@ export function doorway(scene: Phaser.Scene, x: number, floor: number, name: str
   // a strip of the next room's floor, catching the light
   g.fillStyle(0xc9924e, 0.9).fillRect(x - 76, floor - 30, 152, 30);
   g.fillStyle(0xffe2a8, 0.25).fillTriangle(x - 76, floor, x + 76, floor, x + 76, floor - 120);
-  label(scene, x, floor - 344, name, 24, '#a07a52').setDepth(-38);
+  signTag(scene, x, floor - 344, name, 24).setDepth(-38);
 }
 
 export class Bedroom extends PlayScene {
@@ -58,10 +58,11 @@ export class Bedroom extends PlayScene {
 
     const has = (k: string) => T.exists(k);
     // ---- bunk beds: the older boy sleeps on top
-    if (has('bunk')) this.add.image(330, FLOOR + 6, 'bunk').setOrigin(0.5, 1).setDepth(2);
-    this.addInteract({ label: 'Bunks', x: 330, y: FLOOR - 90, r: 120, enabled: () => !this.napping, action: () => this.bunks() });
+    // sized to the boys: about two metres tall, so the older boy just fits on top
+    if (has('bunk')) this.add.image(260, FLOOR + 6, 'bunk').setOrigin(0.5, 1).setDepth(2).setScale(0.65);
+    this.addInteract({ label: 'Bunks', x: 260, y: FLOOR - 90, r: 120, enabled: () => !this.napping, action: () => this.bunks() });
     if (has('poster')) this.add.image(700, 190, 'poster').setDepth(-40).setAngle(-2);
-    if (has('dresser')) this.add.image(700, FLOOR + 2, 'dresser').setOrigin(0.5, 1).setDepth(2);
+    if (has('dresser')) this.add.image(680, FLOOR + 2, 'dresser').setOrigin(0.5, 1).setDepth(2).setScale(0.75);
 
     // ---- the toy car collection
     if (has('car_shelf')) this.add.image(985, FLOOR + 2, 'car_shelf').setOrigin(0.5, 1).setDepth(2);
@@ -70,7 +71,7 @@ export class Bedroom extends PlayScene {
       const img = this.add.image(985 - 82 + (i % 5) * 41, FLOOR - 330 + 62 + Math.floor(i / 5) * 69, `col_${c.id}`).setOrigin(0.5, 1).setDepth(3);
       img.setScale(36 / img.width);
     });
-    label(this, 985, FLOOR - 356, 'Toy Cars', 26, '#a07a52').setDepth(2);
+    signTag(this, 985, FLOOR - 356, 'Toy Cars', 24).setDepth(2);
     this.addInteract({ label: 'Look', x: 985, y: FLOOR - 80, r: 95, action: () => this.overlay('Collection', { kind: 'garage' }) });
 
     // ---- play mat and ramp: race two cars
@@ -123,23 +124,23 @@ export class Bedroom extends PlayScene {
   private bunks() {
     this.napping = true;
     this.busy = true;
-    const spots: [typeof this.kid1, number, number][] = [[this.kid1, 300, FLOOR - 262], [this.kid2, 290, FLOOR - 92]];
+    const spots: [typeof this.kid1, number, number][] = [[this.kid1, 240, FLOOR - 166], [this.kid2, 220, FLOOR - 56]];
     spots.forEach(([k, x, y], i) => {
       k.setRiding(true);
       k.setFlipX(true);
       k.setDepth(1.5);
-      this.tweens.add({ targets: k, x: 505, y: y + 20, duration: 380, delay: i * 200, ease: 'Sine.out', onComplete: () => this.tweens.add({ targets: k, x, y, duration: 420, ease: 'Sine.inOut' }) });
+      this.tweens.add({ targets: k, x: 390, y: y + 20, duration: 380, delay: i * 200, ease: 'Sine.out', onComplete: () => this.tweens.add({ targets: k, x, y, duration: 420, ease: 'Sine.inOut' }) });
     });
     this.time.delayedCall(1200, () => {
       Audio.sfx('giggle');
-      this.say({ x: 300, y: FLOOR - 300 }, 'Top bunk!', 1600, -40);
-      const z = this.time.addEvent({ delay: 420, repeat: 5, callback: () => this.fx.note.emitParticleAt(Phaser.Math.Between(240, 360), FLOOR - (Math.random() < 0.5 ? 300 : 130), 1) });
+      this.say({ x: 240, y: FLOOR - 300 }, 'Top bunk!', 1600, -40);
+      const z = this.time.addEvent({ delay: 420, repeat: 5, callback: () => this.fx.note.emitParticleAt(Phaser.Math.Between(170, 330), FLOOR - (Math.random() < 0.5 ? 210 : 90), 1) });
       this.events.once('shutdown', () => z.remove());
     });
     this.time.delayedCall(4200, () => {
       spots.forEach(([k], i) => {
         k.setDepth(k.toddler ? 21 : 22);
-        this.tweens.add({ targets: k, x: 560 + i * 60, y: FLOOR - 4, duration: 420, ease: 'Sine.in', onComplete: () => {
+        this.tweens.add({ targets: k, x: 470 + i * 60, y: FLOOR - 4, duration: 420, ease: 'Sine.in', onComplete: () => {
           k.setRiding(false);
           (k.body as Phaser.Physics.Arcade.Body).reset(k.x, FLOOR - 4);
         } });

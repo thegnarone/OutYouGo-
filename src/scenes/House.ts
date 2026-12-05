@@ -7,7 +7,7 @@ import { Audio } from '../core/Audio';
 import { Save } from '../core/Save';
 import { COLLECTIBLES, displayOf, Display, STICKERS } from '../config/collectibles';
 import { PlayScene } from './PlayScene';
-import { label, tileStrip } from '../ui/widgets';
+import { signTag, tileStrip } from '../ui/widgets';
 import { doorway } from './Bedroom';
 
 const W = 2760;
@@ -81,12 +81,13 @@ export class House extends PlayScene {
     this.addInteract({ label: 'Ride', x: 1476, y: FLOOR - 90, r: 100, enabled: () => !this.dusk && !this.riding, action: () => this.rideHorse() });
 
     // ---- kitchen (right)
-    this.add.image(1960, FLOOR, 'fridge').setOrigin(0.5, 1).setDepth(2);
+    // kitchen things at real size next to the boys (the paintings came in a little big)
+    this.add.image(1960, FLOOR, 'fridge').setOrigin(0.5, 1).setDepth(2).setScale(0.72);
     this.fridgeArt();
-    this.add.image(2160, FLOOR, 'stove').setOrigin(0.5, 1).setDepth(2);
+    this.add.image(2150, FLOOR, 'stove').setOrigin(0.5, 1).setDepth(2).setScale(0.76);
     this.beat(1820, () => {
       // the kettle comes to the boil as they walk into the kitchen
-      const steam = this.add.particles(2186, FLOOR - 168, 'p_dust', { speedY: { min: -90, max: -50 }, speedX: { min: -14, max: 14 }, lifespan: 1500, scale: { start: 0.25, end: 1.3 }, alpha: { start: 0.7, end: 0 }, frequency: 90, tint: 0xffffff }).setDepth(3);
+      const steam = this.add.particles(2170, FLOOR - 128, 'p_dust', { speedY: { min: -90, max: -50 }, speedX: { min: -14, max: 14 }, lifespan: 1500, scale: { start: 0.25, end: 1.3 }, alpha: { start: 0.7, end: 0 }, frequency: 90, tint: 0xffffff }).setDepth(3);
       Audio.sfx('whistle');
       this.time.delayedCall(700, () => Audio.sfx('whistle'));
       this.time.delayedCall(5200, () => steam.stop());
@@ -96,9 +97,9 @@ export class House extends PlayScene {
       Audio.sfx('star');
       this.time.delayedCall(350, () => Audio.sfx('star'));
     });
-    this.addInteract({ label: 'Cook', x: 2160, y: FLOOR - 110, r: 95, action: () => this.go('Pancakes', { x: 2160 }) });
-    this.add.image(2440, FLOOR + 4, 'table').setDepth(1).setOrigin(0.5, 1).setDepth(2);
-    this.add.image(2496, FLOOR - 128, 'vase_flowers').setOrigin(0.5, 1).setDepth(3);
+    this.addInteract({ label: 'Cook', x: 2150, y: FLOOR - 90, r: 95, action: () => this.go('Pancakes', { x: 2150 }) });
+    this.add.image(2440, FLOOR + 4, 'table').setOrigin(0.5, 1).setDepth(2).setScale(0.74);
+    this.add.image(2482, FLOOR - 94, 'vase_flowers').setOrigin(0.5, 1).setDepth(3).setScale(0.85);
     this.pois.push({ x: 2320 });
 
     this.mom = this.add.sprite(2330, FLOOR + 2, 'mom', 0).setOrigin(66 / 140, 250 / 260).setDepth(10);
@@ -158,7 +159,7 @@ export class House extends PlayScene {
       }
     }
     const names = { stickers: 'Stickers', box: 'Treasures', shelf: 'Rocks', jars: 'Bugs' };
-    label(this, x, FLOOR - img.height - 26, names[kind], 26, '#a07a52').setDepth(2);
+    signTag(this, x, FLOOR - img.height * img.scaleY - 26, names[kind], 24).setDepth(2);
     this.addInteract({ label: 'Look', x, y: FLOOR - 80, r: 100, action: () => this.overlay('Collection', { kind }) });
     return img;
   }
@@ -190,10 +191,10 @@ export class House extends PlayScene {
   private fridgeArt() {
     // kid drawings held up by magnets (the painting easel arrives in a later milestone)
     const cols = [0xd98f8f, 0x7fa3b8, 0xe2b46a];
-    [[1930, FLOOR - 250, -5], [1992, FLOOR - 236, 4]].forEach(([x, y, a], i) => {
-      this.add.image(x, y, 'art_paper').setAngle(a).setDepth(3);
-      this.add.image(x, y + 4, i ? 'p_heart' : 'p_star').setScale(i ? 0.8 : 1.3).setTint(cols[i]).setAngle(a).setDepth(3);
-      this.add.circle(x, y - 30, 4, cols[2 - i]).setDepth(3);
+    [[1938, FLOOR - 180, -5], [1982, FLOOR - 170, 4]].forEach(([x, y, a], i) => {
+      this.add.image(x, y, 'art_paper').setAngle(a).setDepth(3).setScale(0.72);
+      this.add.image(x, y + 3, i ? 'p_heart' : 'p_star').setScale(i ? 0.6 : 0.95).setTint(cols[i]).setAngle(a).setDepth(3);
+      this.add.circle(x, y - 22, 3, cols[2 - i]).setDepth(3);
     });
   }
 

@@ -713,5 +713,15 @@ export function makeScenery(scene: Phaser.Scene) {
       P(c, [40 + k, 0, 280 - k, 0, 560 - k * 1.6, 440, 130 + k * 1.6, 440]);
       c.fill();
     }
+    // fade the top in, so the beam has no hard edge where it starts on the wall
+    c.globalCompositeOperation = 'destination-in';
+    const f = c.createLinearGradient(0, 0, 0, 440);
+    f.addColorStop(0, 'rgba(0,0,0,0)');
+    f.addColorStop(0.3, 'rgba(0,0,0,1)');
+    f.addColorStop(0.85, 'rgba(0,0,0,1)');
+    f.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = f;
+    c.fillRect(0, 0, 560, 440);
+    c.globalCompositeOperation = 'source-over';
   });
 }

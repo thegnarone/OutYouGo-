@@ -48,7 +48,8 @@ export class Cowboy extends PlayScene {
     // ---- scenery
     [[620, 1], [1500, 0.8], [2650, 1.1], [3300, 0.7], [4500, 0.9]].forEach(([x, s]) => this.add.image(x, G + 8, 'cactus').setOrigin(0.5, 1).setDepth(-12).setScale(s));
     [[880, 0.9], [2050, 1], [3640, 0.8], [4470, 1.1]].forEach(([x, s]) => this.add.image(x, G + 6, 'cactus_small').setOrigin(0.5, 1).setDepth(3).setScale(s));
-    this.add.image(2300, G + 10, 'cabin').setOrigin(0.5, 1).setDepth(-15);
+    // buildings at grown-up size: the door is taller than a dad, not level with the boys
+    this.add.image(2300, G + 10, 'cabin').setOrigin(0.5, 1).setDepth(-15).setScale(1.38);
     this.add.image(3540, G + 10, 'boulder').setOrigin(0.5, 1).setDepth(-11);
 
     // ---- the way home: the rocking horse, standing in the desert
@@ -151,9 +152,9 @@ export class Cowboy extends PlayScene {
     }
     this.addPlatform(6820, G - 100, 'hay', 6).setOrigin(0.5, 0);
     // the frontier street: a water tower and the general store, lamps lit for the evening
-    if (has('water_tower')) this.add.image(6990, G + 10, 'water_tower').setOrigin(0.5, 1).setDepth(-14);
+    if (has('water_tower')) this.add.image(6930, G + 10, 'water_tower').setOrigin(0.5, 1).setDepth(-14).setScale(1.25);
     if (has('saloon')) {
-      this.add.image(7400, G + 14, 'saloon').setOrigin(0.5, 1).setDepth(-15);
+      this.add.image(7420, G + 14, 'saloon').setOrigin(0.5, 1).setDepth(-15).setScale(1.32);
       this.addInteract({ label: 'Knock', x: 7400, y: G - 90, r: 110, action: (k) => this.storeMusic(k) });
     }
     this.add.image(7990, G + 10, 'boulder').setOrigin(0.5, 1).setDepth(-11);
@@ -183,8 +184,8 @@ export class Cowboy extends PlayScene {
     });
     this.beat(2120, () => {
       // somebody is home in the cabin: smoke starts up the chimney
-      this.add.particles(2372, G - 318, 'p_dust', { speedY: { min: -60, max: -30 }, speedX: { min: 4, max: 26 }, lifespan: 3200, scale: { start: 0.5, end: 2.2 }, alpha: { start: 0.5, end: 0 }, frequency: 240, tint: 0xd9c8c0 }).setDepth(-14);
-      this.say({ x: 2300, y: G - 150 }, 'Howdy, partners!', 2000, -60, true);
+      this.add.particles(2399, G - 442, 'p_dust', { speedY: { min: -60, max: -30 }, speedX: { min: 4, max: 26 }, lifespan: 3200, scale: { start: 0.5, end: 2.2 }, alpha: { start: 0.5, end: 0 }, frequency: 240, tint: 0xd9c8c0 }).setDepth(-14);
+      this.say({ x: 2300, y: G - 210 }, 'Howdy, partners!', 2000, -60, true);
     });
     this.beat(2680, () => {
       // a gust: the windmill races, dust blows and tumbleweeds come bowling through

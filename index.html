@@ -16,10 +16,16 @@
       #game { width: 100%; height: 100%; }
       canvas { display: block; outline: none; }
       body.pixel canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+      /* a phone held upright shows the game as a thin strip: ask for it sideways */
+      #turn { display: none; position: fixed; inset: 0; z-index: 10; background: #2e2a33; color: #fdf3dc; font: 30px "Gochi Hand", "Patrick Hand", sans-serif; text-align: center; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; box-sizing: border-box; }
+      #turn .phone { width: 64px; height: 108px; border: 6px solid #f0b848; border-radius: 14px; animation: turn 2.4s ease-in-out infinite; }
+      @keyframes turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+      @media (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) { #turn { display: flex; } }
     </style>
   </head>
   <body>
     <div id="game"></div>
+    <div id="turn"><div class="phone"></div><div>Turn your phone sideways to play!</div></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
